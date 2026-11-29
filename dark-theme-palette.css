@@ -1,0 +1,84 @@
+/* -------------------------------------------------
+   Dark‑theme palette refinements – additive overrides
+   ------------------------------------------------- */
+
+/* Adjust custom properties for better contrast */
+body.dark-theme,
+body[data-theme="dark"] {
+  /* Darker background for deeper contrast */
+  --color-bg-1: #0A0A0A;   /* keep deepest */
+  --color-bg-2: #151515;   /* slightly darker than before */
+  --color-bg-3: #1E1E1E;   /* medium dark */
+  --color-bg-4: #2A2A2A;   /* lighter dark for surfaces */
+
+  /* Text color – brighter for readability */
+  --color-text: #F5F5F5;   /* near‑white */
+  --color-muted: #AAAAAA; /* softer gray */
+
+  /* Accent colors – adjust cyan for less harshness */
+  --color-primary: #7A3CBF;   /* keep violet but slightly muted */
+  --color-accent: #00D1D1;    /* softer cyan */
+}
+
+/* Ensure links are clearly visible */
+body.dark-theme a,
+body[data-theme="dark"] a {
+  color: var(--color-accent) !important;
+  text-decoration: underline;
+}
+body.dark-theme a:hover,
+body[data-theme="dark"] a:hover {
+  color: #66E0E0 !important;
+}
+
+/* Buttons – improve contrast and remove overly bright hover */
+body.dark-theme button,
+body[data‑theme="dark"] button,
+body.dark-theme .cta,
+body[data‑theme="dark"] .cta {
+  background: var(--color-accent) !important;
+  color: var(--color-bg-1) !important;
+  border: 1px solid rgba(255,255,255,0.2) !important;
+}
+body.dark-theme button:hover,
+body[data‑theme="dark"] button:hover,
+body.dark-theme .cta:hover,
+body[data‑theme="dark"] .cta:hover {
+  background: #00E0E0 !important;
+  box-shadow: 0 3px 8px rgba(0,225,225,0.4) !important;
+}
+
+/* Header – keep primary background but boost text contrast */
+body.dark-theme header,
+body[data‑theme="dark"] header {
+  background: var(--color-primary) !important;
+  color: var(--color-text) !important;
+}
+
+/* Feature cards – use lighter surface and clearer text */
+body.dark-theme .feature-card,
+body[data‑theme="dark"] .feature-card {
+  background: var(--color-bg-3) !important;
+  color: var(--color-text) !important;
+}
+body.dark-theme .feature-card h3,
+body[data‑theme="dark"] .feature-card h3 {
+  color: var(--color-primary) !important;
+}
+
+/* Footer – dark surface with readable links */
+body.dark-theme footer,
+body[data‑theme="dark"] footer {
+  background: var(--color-bg-3) !important;
+  color: var(--color-muted) !important;
+}
+body.dark-theme footer a,
+body[data‑theme="dark"] footer a {
+  color: var(--color-accent) !important;
+}
+body.dark-theme footer a:hover,
+body[data‑theme="dark"] footer a:hover {
+  color: #66E0E0 !important;
+}
+
+/* End of palette refinements */

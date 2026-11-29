@@ -1,0 +1,76 @@
+/* -------------------------------------------------
+   Dark‑theme layout fixes – additive overrides
+   ------------------------------------------------- */
+
+/* 1️⃣ Prevent brand text overflow on large screens */
+body.dark-theme .brand-text,
+body[data-theme="dark"] .brand-text {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Ensure the brand tag wraps onto its own line */
+body.dark-theme .brand-tag,
+body[data-theme="dark"] .brand-tag {
+  display: block;
+  margin-top: 2px;
+}
+
+/* 2️⃣ Fix call‑button stacking – allow flex wrap */
+body.dark-theme .nav-actions,
+body[data-theme="dark"] .nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Ensure buttons keep their original styling */
+body.dark-theme .nav-actions .btn,
+body[data-theme="dark"] .nav-actions .btn {
+  margin: 0;
+}
+
+/* 3️⃣ Make hamburger menu icon visible */
+body.dark-theme .menu-toggle,
+body[data-theme="dark"] .menu-toggle {
+  background: transparent !important;
+}
+
+body.dark-theme .menu-toggle svg,
+body[data-theme="dark"] .menu-toggle svg {
+  stroke: var(--color-text) !important;
+  fill: var(--color-text) !important;
+}
+
+/* Ensure individual lines inside the SVG are visible */
+body.dark-theme .menu-toggle svg line,
+body.dark-theme .menu-toggle svg path,
+body.dark-theme .menu-toggle svg polyline,
+body[data-theme="dark"] .menu-toggle svg line,
+body[data-theme="dark"] .menu-toggle svg path,
+body[data-theme="dark"] .menu-toggle svg polyline {
+  stroke: var(--color-text) !important;
+}
+
+/* 4️⃣ Prevent hero title overflow on narrow viewports */
+body.dark-theme .hero-title,
+body[data-theme="dark"] .hero-title {
+  word-break: break-word;
+}
+
+/* 5️⃣ Ensure mobile drawer links have readable color */
+body.dark-theme .mobile-drawer a,
+body[data-theme="dark"] .mobile-drawer a {
+  color: var(--color-text) !important;
+}
+
+/* 6️⃣ Minor tweak: guarantee icons inside buttons stay visible */
+body.dark-theme button svg,
+body[data-theme="dark"] button svg {
+  stroke: var(--color-text) !important;
+  fill: var(--color-text) !important;
+}
+
+/* End of layout fixes */

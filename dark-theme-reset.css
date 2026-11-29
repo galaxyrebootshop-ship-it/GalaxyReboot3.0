@@ -1,0 +1,65 @@
+/* -------------------------------------------------
+   Reset additive dark theme – restore original look
+   ------------------------------------------------- */
+
+/* 1️⃣ Restore original gradient animation speed */
+body.dark-theme,
+body[data-theme="dark"] {
+  animation-duration: 30s !important; /* original speed */
+}
+
+/* 2️⃣ Revert heading colors to default primary (violet) */
+body.dark-theme h1,
+body.dark-theme h2,
+body.dark-theme h3,
+body[data-theme="dark"] h1,
+body[data-theme="dark"] h2,
+body[data-theme="dark"] h3 {
+  color: var(--color-primary) !important;
+  text-shadow: none !important;
+}
+
+/* 3️⃣ Remove extra button border and focus outline */
+body.dark-theme button,
+body.dark-theme .cta,
+body[data-theme="dark"] button,
+body[data-theme="dark"] .cta {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 4️⃣ Restore star‑field overlay opacity */
+body.dark-theme::before,
+body[data-theme="dark"]::before {
+  opacity: 0.12 !important;
+}
+
+/* 5️⃣ Reset image opacity to default (no forced opacity) */
+body.dark-theme img,
+body[data-theme="dark"] img {
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+/* 6️⃣ Footer link hover color back to original cyan */
+body.dark-theme footer a:hover,
+body[data-theme="dark"] footer a:hover {
+  color: #00e5e5 !important;
+}
+
+/* 7️⃣ Restore placeholder color to original translucent white */
+body.dark-theme input::placeholder,
+body.dark-theme textarea::placeholder,
+body[data-theme="dark"] input::placeholder,
+body[data-theme="dark"] textarea::placeholder {
+  color: rgba(224,224,224,0.4) !important;
+}
+
+/* 8️⃣ Reset feature‑card border radius to original (0.5rem) */
+body.dark-theme .feature-card,
+body[data-theme="dark"] .feature-card {
+  border-radius: 0.5rem !important;
+}
+
+/* End of reset overrides */

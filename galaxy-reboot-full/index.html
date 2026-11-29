@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy Reboot — Doorstep Laptop &amp; Desktop PC Service | Kalyani &amp; Kolkata</title>
+  <meta
+    name="description"
+    content="Galaxy Reboot provides trusted doorstep laptop and desktop PC servicing (full dusting, ports &amp; connectors cleaning, thermal paste), hardware upgrades, Windows OS setup with free MS Office &amp; software, and chip-level lab pick-up across Kalyani, Nadia, Habra, Bongaon, Barrackpore &amp; Kolkata."
+  />
+  <meta name="theme-color" content="#0b1324" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Animated Galaxy-Circuit Backdrop -->
+  <canvas id="galaxy-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+  <div class="ambient-orb orb-3" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand-link" aria-label="Galaxy Reboot Home">
+        <span class="logo-badge">
+          <img src="./assets/logo.png" alt="Galaxy Reboot GR Logo" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Galaxy Reboot</span>
+          <span class="brand-tag">DOORSTEP LAPTOP &amp; PC CARE</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#simulator">Service Check</a>
+        <a href="#services">Services</a>
+        <a href="#areas">Service Areas</a>
+        <a href="#faq">FAQ</a>
+        <a href="#book">Book Visit</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="install-btn" id="install-app-btn" title="Install Galaxy Reboot App">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install App
+        </button>
+        <a href="tel:+918918552814" class="btn btn-primary btn-sm">
+          Call 89185 52814
+        </a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-label="Open menu"
+          aria-expanded="false"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer">
+      <a href="#simulator">Interactive Service Check</a>
+      <a href="#how-it-works">How We Work</a>
+      <a href="#services">PC Services &amp; Windows OS</a>
+      <a href="#areas">Kalyani &amp; Kolkata Areas</a>
+      <a href="#faq">FAQ &amp; ₹300 Policy</a>
+      <a href="#book">Book Doorstep Visit</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="live-status-pill" id="live-status-pill">
+            <span class="pulse-dot"></span>
+            <span id="live-status-text">Open Daily • 8:30 AM – 11:30 PM</span>
+          </div>
+
+          <h1 class="hero-title">
+            Fast, Honest <span class="text-gradient">Doorstep Care</span> for Laptops &amp; Desktop PCs
+          </h1>
+
+          <p class="hero-description">
+            No carrying heavy computers in traffic. <strong>Galaxy Reboot</strong> brings full dusting, internal, ports &amp; connectors cleaning, thermal paste change, hardware upgrades, and <strong>Windows OS setup (with FREE MS Office &amp; software)</strong> right to your home across <strong>Kalyani, Nadia, Habra, Bongaon &amp; entire Kolkata</strong>.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#book" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Book Home Visit
+            </a>
+            <a
+              href="https://wa.me/918918552814?text=Hello%20Galaxy%20Reboot%2C%20I%20need%20help%20with%20my%20laptop%20or%20desktop."
+              target="_blank"
+              rel="noopener"
+              class="btn btn-whatsapp"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              WhatsApp Now
+            </a>
+            <a href="tel:+918918552814" class="btn btn-ghost">
+              Call +91 89185 52814
+            </a>
+          </div>
+
+          <div class="hero-trust-strip">
+            <div class="trust-mini-card">
+              <strong>₹0 Visit Fee*</strong>
+              <span>Waived when you take service</span>
+            </div>
+            <div class="trust-mini-card">
+              <strong>8:30 AM – 11:30 PM</strong>
+              <span>Open every day, even late night</span>
+            </div>
+            <div class="trust-mini-card">
+              <strong>Free MS Office</strong>
+              <span>Included with Windows OS install</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Hero Console Inspector -->
+        <div class="hero-visual">
+          <div class="system-console-card">
+            <div class="console-inner">
+              <div class="console-topbar">
+                <div class="console-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="console-badge">INTERACTIVE INSPECTOR • TAP CARDS</span>
+              </div>
+
+              <div class="hero-svg-stage">
+                <div class="hero-brand-showcase">
+                  <div class="hero-logo-large">
+                    <img src="./assets/logo.png" alt="Galaxy Reboot Official Logo" />
+                  </div>
+                  <div>
+                    <div style="font-family: var(--font-display); font-weight: 700; font-size: 1.15rem;">
+                      Galaxy Reboot Dispatch
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                      Kalyani Hub • Laptops &amp; Desktops First
+                    </div>
+                    <div style="font-size: 0.78rem; color: #6ee7b7; margin-top: 4px; font-weight: 600;">
+                      ● Tap any module below to inspect what's included
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Animated Hardware SVG Graphic -->
+                <svg viewBox="0 0 380 155" width="100%" aria-label="Laptop cooling and SSD upgrade graphic">
+                  <defs>
+                    <linearGradient id="screenGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#1e3a8a" />
+                      <stop offset="100%" stop-color="#0284c7" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="44" y="16" width="176" height="104" rx="10" fill="#0b1529" stroke="#5ca4eb" stroke-width="2" />
+                  <rect x="54" y="26" width="156" height="84" rx="6" fill="url(#screenGrad)" opacity="0.35" />
+                  <rect x="68" y="40" width="76" height="8" rx="4" fill="#7dd3fc" opacity="0.85" />
+                  <rect x="68" y="56" width="118" height="6" rx="3" fill="#cbd5e1" opacity="0.45" />
+                  <rect x="68" y="69" width="96" height="6" rx="3" fill="#cbd5e1" opacity="0.35" />
+                  <rect x="68" y="84" width="64" height="14" rx="7" fill="#10b981" opacity="0.85" />
+                  <text x="100" y="94" text-anchor="middle" fill="#042f2e" font-size="8.5" font-weight="700" font-family="sans-serif">OPTIMIZED</text>
+                  <path d="M26 122 L238 122 L226 135 L38 135 Z" fill="#1e293b" stroke="#4385c6" stroke-width="1.5" />
+
+                  <g transform="translate(298, 74)">
+                    <circle cx="0" cy="0" r="42" fill="#0b1529" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4" />
+                    <g>
+                      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="5s" repeatCount="indefinite" />
+                      <path d="M0 0 C-8 -22, 12 -30, 18 -14 C12 -6, 6 -2, 0 0 Z" fill="#5ca4eb" opacity="0.9" />
+                      <path d="M0 0 C22 -8, 30 12, 14 18 C6 12, 2 6, 0 0 Z" fill="#38bdf8" opacity="0.9" />
+                      <path d="M0 0 C8 22, -12 30, -18 14 C-12 6, -6 2, 0 0 Z" fill="#5ca4eb" opacity="0.9" />
+                      <path d="M0 0 C-22 8, -30 -12, -14 -18 C-6 -12, -2 -6, 0 0 Z" fill="#38bdf8" opacity="0.9" />
+                    </g>
+                    <circle cx="0" cy="0" r="7" fill="#f8fafc" stroke="#0f172a" stroke-width="2" />
+                    <text x="0" y="58" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">COOLING &amp; PASTE</text>
+                  </g>
+                </svg>
+
+                <div class="diagnostic-grid">
+                  <button type="button" class="diag-item active" data-inspect="thermal">
+                    <div class="diag-label">Full PC Service</div>
+                    <div class="diag-val">Dusting &amp; Paste</div>
+                    <div class="diag-bar"><span style="width: 96%;"></span></div>
+                  </button>
+                  <button type="button" class="diag-item" data-inspect="upgrades">
+                    <div class="diag-label">SSD / RAM / Parts</div>
+                    <div class="diag-val">Doorstep Swap</div>
+                    <div class="diag-bar"><span style="width: 92%;"></span></div>
+                  </button>
+                  <button type="button" class="diag-item" data-inspect="windows">
+                    <div class="diag-label">Windows OS Setup</div>
+                    <div class="diag-val">Free MS Office</div>
+                    <div class="diag-bar"><span style="width: 100%; background: #38bdf8;"></span></div>
+                  </button>
+                  <button type="button" class="diag-item" data-inspect="pickup">
+                    <div class="diag-label">Chip-Level &amp; Fee</div>
+                    <div class="diag-val">₹0 on Service</div>
+                    <div class="diag-bar"><span style="width: 100%; background: #10b981;"></span></div>
+                  </button>
+                </div>
+
+                <div class="inspector-detail-box" id="inspector-detail-box">
+                  <strong>Full PC / Laptop Servicing:</strong> Includes full dusting, internal dusting &amp; cleaning, cooling fan lubrication, ports cleaning, internal connectors cleaning, and fresh thermal paste.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clear ₹300 Policy Banner -->
+    <section style="padding: 12px 0 40px;">
+      <div class="container reveal">
+        <div class="fee-banner">
+          <div>
+            <span class="section-kicker" style="margin-bottom: 10px;">Transparent Pricing Rule</span>
+            <div class="fee-highlight-num">₹300 Inspection Fee</div>
+            <p style="color: var(--text-secondary); margin-top: 8px; font-size: 0.96rem;">
+              No surprises, no hidden charges. You always know where your money goes.
+            </p>
+          </div>
+          <div class="fee-points">
+            <div class="fee-point">
+              <div class="fee-icon green">✓</div>
+              <div>
+                <strong>Proceed with Service / Repair = ₹0 Visit Fee</strong>
+                <p style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 3px;">
+                  If you get any servicing, upgrade, or repair done, the ₹300 visiting charge is <strong>completely waived</strong>. Pay only your service bill.
+                </p>
+              </div>
+            </div>
+            <div class="fee-point">
+              <div class="fee-icon blue">i</div>
+              <div>
+                <strong>Only Checking / Declined = ₹300</strong>
+                <p style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 3px;">
+                  If you only want a doorstep inspection or decide not to proceed after seeing the estimate, just pay the ₹300 visiting charge.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Before / After Full PC Service Simulator -->
+    <section id="simulator" style="padding-top: 36px;">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Interactive Demo</span>
+          <h2 class="section-title">See What a Full PC Service Changes</h2>
+          <p class="section-subtitle">
+            Toggle between a clogged system and a freshly serviced PC to see why full dusting, ports &amp; connectors cleaning, and thermal paste matter.
+          </p>
+        </div>
+
+        <div class="simulator-card reveal" id="simulator-card" data-mode="after">
+          <div>
+            <div class="sim-toggle-group" role="group" aria-label="Before and After Service Toggle">
+              <button type="button" class="sim-btn" data-state="before" aria-pressed="false">Before Service (Dusty)</button>
+              <button type="button" class="sim-btn active" data-state="after" aria-pressed="true">After Galaxy Reboot</button>
+            </div>
+
+            <h3 style="font-family: var(--font-display); font-size: 1.5rem; margin-bottom: 8px;">
+              6-Point Full Laptop &amp; Desktop Servicing
+            </h3>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+              Over time, dust blocks airflow and old thermal paste dries out—making fans loud and slowing down your processor. Here is everything we clean &amp; refresh right at your table:
+            </p>
+
+            <div class="sim-checklist">
+              <div class="sim-check-chip">✓ Full Exterior &amp; Body Dusting</div>
+              <div class="sim-check-chip">✓ Deep Internal Dusting</div>
+              <div class="sim-check-chip">✓ Internal &amp; Heatsink Cleaning</div>
+              <div class="sim-check-chip">✓ USB / HDMI / Power Ports Cleaning</div>
+              <div class="sim-check-chip">✓ Internal Connectors Cleaning</div>
+              <div class="sim-check-chip">✓ Thermal Paste &amp; Fan Lubrication</div>
+            </div>
+          </div>
+
+          <div class="sim-visual-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
+              <span id="sim-status-label" style="font-size: 0.76rem; font-weight: 800; letter-spacing: 0.04em;">
+                CLEAN PORTS &amp; CONNECTORS • FRESH THERMAL PASTE
+              </span>
+            </div>
+
+            <svg viewBox="0 0 340 160" width="100%" aria-label="Interactive PC cooling and thermal paste visualization">
+              <rect x="12" y="10" width="316" height="140" rx="14" fill="#070e1d" stroke="rgba(148,163,184,0.22)" />
+              <!-- Motherboard Trace Lines -->
+              <path d="M40 45 H115 L135 65 H170 M40 115 H110 L130 95 H170" stroke="#1e3a8a" stroke-width="2" fill="none" />
+              <!-- Ports on left edge -->
+              <rect x="20" y="36" width="18" height="18" rx="3" fill="#0f172a" stroke="#5ca4eb" stroke-width="1.5" />
+              <rect x="20" y="68" width="18" height="24" rx="3" fill="#0f172a" stroke="#5ca4eb" stroke-width="1.5" />
+              <rect x="20" y="106" width="18" height="18" rx="3" fill="#0f172a" stroke="#5ca4eb" stroke-width="1.5" />
+              <text x="29" y="140" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">PORTS</text>
+
+              <!-- CPU + Thermal Paste Die -->
+              <rect x="155" y="48" width="64" height="64" rx="10" fill="#0f172a" stroke="#4385c6" stroke-width="2" />
+              <circle id="sim-paste-glow" cx="187" cy="80" r="17" fill="#38bdf8" opacity="0.9" />
+              <text x="187" y="83" text-anchor="middle" fill="#050a14" font-size="8.5" font-weight="800" font-family="sans-serif">PASTE</text>
+              <text x="187" y="128" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="sans-serif">CPU &amp; CONNECTORS</text>
+
+              <!-- Cooling Fan -->
+              <g transform="translate(274, 80)">
+                <circle cx="0" cy="0" r="36" fill="#0b1529" stroke="#38bdf8" stroke-width="2" />
+                <g>
+                  <animateTransform id="sim-fan-spin" attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="4.2s" repeatCount="indefinite" />
+                  <path d="M0 0 C-7 -18, 10 -25, 15 -11 C10 -5, 5 -2, 0 0 Z" fill="#5ca4eb" />
+                  <path d="M0 0 C18 -7, 25 10, 11 15 C5 10, 2 5, 0 0 Z" fill="#38bdf8" />
+                  <path d="M0 0 C7 18, -10 25, -15 11 C-10 5, -5 2, 0 0 Z" fill="#5ca4eb" />
+                  <path d="M0 0 C-18 7, -25 -10, -11 -15 C-5 -10, -2 -5, 0 0 Z" fill="#38bdf8" />
+                </g>
+                <circle cx="0" cy="0" r="6" fill="#f8fafc" />
+              </g>
+
+              <!-- Dust Particles Overlay (visible in 'before' state) -->
+              <g id="sim-dust-layer" opacity="0.05" style="transition: opacity 0.45s ease;">
+                <circle cx="48" cy="44" r="5" fill="#94a3b8" />
+                <circle cx="66" cy="82" r="7" fill="#64748b" />
+                <circle cx="132" cy="52" r="6" fill="#94a3b8" />
+                <circle cx="164" cy="64" r="8" fill="#64748b" />
+                <circle cx="206" cy="96" r="7" fill="#94a3b8" />
+                <circle cx="255" cy="58" r="9" fill="#64748b" />
+                <circle cx="290" cy="100" r="8" fill="#94a3b8" />
+                <circle cx="272" cy="76" r="6" fill="#cbd5e1" />
+              </g>
+            </svg>
+
+            <div class="sim-metrics">
+              <div class="sim-metric">
+                <strong id="sim-temp">56°C</strong>
+                <span>CPU Temp</span>
+              </div>
+              <div class="sim-metric">
+                <strong id="sim-fan">2,150 RPM</strong>
+                <span>Fan Noise</span>
+              </div>
+              <div class="sim-metric">
+                <strong id="sim-airflow">98%</strong>
+                <span>Airflow</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How Our Honest 2-Tier Service Works -->
+    <section id="how-it-works">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Honest &amp; Reliable</span>
+          <h2 class="section-title">How Galaxy Reboot Fixes Your PC</h2>
+          <p class="section-subtitle">
+            Our primary focus is <strong>Laptops &amp; Desktops</strong>. Regular servicing, hardware upgrades, and Windows OS setups happen right in front of you—and complex board faults go straight to our specialist lab technicians.
+          </p>
+        </div>
+
+        <div class="promise-grid reveal">
+          <article class="promise-card">
+            <span class="promise-badge home">● Level 1 • Done Right at Your Home</span>
+            <h3>Doorstep PC Service, Upgrades &amp; Windows Setup</h3>
+            <p>
+              Watch every step at your own table. Ideal for keeping your laptop or desktop fast, cool, and running smoothly without leaving home.
+            </p>
+            <ul class="check-list">
+              <li><span class="check-dot">✓</span> Full dusting, internal cleaning, ports &amp; connectors cleaning</li>
+              <li><span class="check-dot">✓</span> Thermal paste change &amp; cooling fan lubrication</li>
+              <li><span class="check-dot">✓</span> Laptop SSD, RAM, battery &amp; keyboard replacements</li>
+              <li><span class="check-dot">✓</span> Desktop CPU, RAM, fan, SMPS swaps &amp; custom PC assembly</li>
+              <li><span class="check-dot">✓</span> Windows OS install (Windows only) + FREE MS Office &amp; softwares</li>
+            </ul>
+          </article>
+
+          <article class="promise-card">
+            <span class="promise-badge lab">● Level 2 • Pick-Up &amp; Specialist Lab</span>
+            <h3>Chip-Level Board Repairs &amp; Printer Queries</h3>
+            <p>
+              If your laptop or desktop has a deep motherboard or IC issue—or if you have a printer query—we handle it safely at our workshop instead of guessing on-site.
+            </p>
+            <ul class="check-list">
+              <li><span class="check-dot">✓</span> Safe doorstep pick-up for motherboard / chip-level faults</li>
+              <li><span class="check-dot">✓</span> Root-level diagnosis by our specialist technician team</li>
+              <li><span class="check-dot">✓</span> Clear repair bill estimate shared before any work starts</li>
+              <li><span class="check-dot">✓</span> Printer queries supported via consultation or Kalyani workshop (not doorstep)</li>
+              <li><span class="check-dot">✓</span> Walk-in drop-off also welcome at our Kalyani shop</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Explorer -->
+    <section id="services">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">What We Do</span>
+          <h2 class="section-title">Complete Care for Laptops &amp; Desktops</h2>
+          <p class="section-subtitle">
+            Tap a category below to explore our PC services, Windows OS + Free MS Office packs, and secondary printer query support.
+          </p>
+        </div>
+
+        <div class="service-tabs reveal" role="tablist" aria-label="Service Categories">
+          <button type="button" class="tab-btn active" data-tab="laptop" role="tab" aria-selected="true">Laptops</button>
+          <button type="button" class="tab-btn" data-tab="desktop" role="tab" aria-selected="false">Desktops &amp; PCs</button>
+          <button type="button" class="tab-btn" data-tab="windows" role="tab" aria-selected="false">Windows OS &amp; Free Software</button>
+          <button type="button" class="tab-btn" data-tab="printer" role="tab" aria-selected="false">Printers (On Query)</button>
+        </div>
+
+        <div class="services-grid" id="services-grid"></div>
+      </div>
+    </section>
+
+    <!-- Service Coverage Areas -->
+    <section id="areas">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Where We Serve</span>
+          <h2 class="section-title">Kalyani Base • Serving Nadia to Entire Kolkata</h2>
+          <p class="section-subtitle">
+            Tap your city or area below to select it in the booking form.
+          </p>
+        </div>
+
+        <div class="area-layout reveal">
+          <div class="map-card">
+            <svg class="route-svg" viewBox="0 0 520 340" aria-label="Galaxy Reboot Service Route Map from Krishnanagar and Bongaon through Kalyani to Kolkata">
+              <rect x="0" y="0" width="520" height="340" rx="18" fill="#070e1d" />
+              <g stroke="rgba(148,163,184,0.08)" stroke-width="1">
+                <line x1="0" y1="85" x2="520" y2="85" />
+                <line x1="0" y1="170" x2="520" y2="170" />
+                <line x1="0" y1="255" x2="520" y2="255" />
+                <line x1="130" y1="0" x2="130" y2="340" />
+                <line x1="260" y1="0" x2="260" y2="340" />
+                <line x1="390" y1="0" x2="390" y2="340" />
+              </g>
+
+              <path class="route-line" d="M120 46 L145 92 L175 135 L210 175 L205 220 L195 256 L175 298" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+              <path class="route-line" d="M210 175 L340 165 L435 128" fill="none" stroke="#4385c6" stroke-width="2.5" />
+              <path class="route-line" d="M340 165 L175 298" fill="none" stroke="#10b981" stroke-width="2" opacity="0.65" />
+
+              <g fill="#e2e8f0" font-family="sans-serif" font-size="12" font-weight="700">
+                <circle cx="120" cy="46" r="6" fill="#38bdf8" />
+                <text x="134" y="50">Krishnanagar</text>
+
+                <circle cx="145" cy="92" r="6" fill="#38bdf8" />
+                <text x="159" y="96">Ranaghat</text>
+
+                <circle cx="175" cy="135" r="6" fill="#38bdf8" />
+                <text x="189" y="139">Chakdaha</text>
+
+                <circle cx="210" cy="175" r="14" fill="rgba(56,189,248,0.22)" />
+                <circle cx="210" cy="175" r="8" fill="#10b981" stroke="#ffffff" stroke-width="2" />
+                <text x="64" y="179" fill="#6ee7b7" font-size="13">★ Kalyani (Base Hub)</text>
+
+                <circle cx="205" cy="220" r="6" fill="#5ca4eb" />
+                <text x="219" y="224">Naihati</text>
+
+                <circle cx="195" cy="256" r="6" fill="#5ca4eb" />
+                <text x="209" y="260">Barrackpore</text>
+
+                <circle cx="175" cy="298" r="9" fill="#4385c6" stroke="#ffffff" stroke-width="2" />
+                <text x="192" y="303" fill="#ffffff" font-size="13">Entire Kolkata</text>
+
+                <circle cx="340" cy="165" r="7" fill="#38bdf8" />
+                <text x="330" y="190">Habra</text>
+
+                <circle cx="435" cy="128" r="7" fill="#38bdf8" />
+                <text x="382" y="114">Bongaon (Banga)</text>
+              </g>
+            </svg>
+          </div>
+
+          <div>
+            <h3 style="font-family: var(--font-display); font-size: 1.55rem; margin-bottom: 10px;">
+              Doorstep Coverage Across Every Major Belt
+            </h3>
+            <p style="color: var(--text-secondary);">
+              Based in <strong>Kalyani</strong>, we travel daily for laptop &amp; desktop doorstep services across Nadia, North 24 Parganas, and all zones of Kolkata—from <strong>8:30 AM to 11:30 PM</strong>.
+            </p>
+
+            <div class="area-chips">
+              <button type="button" class="area-chip hub" data-area="Kalyani">★ Kalyani (Base Shop)</button>
+              <button type="button" class="area-chip" data-area="Entire Kolkata">Entire Kolkata</button>
+              <button type="button" class="area-chip" data-area="Habra">Habra</button>
+              <button type="button" class="area-chip" data-area="Bongaon (Banga)">Bongaon (Banga)</button>
+              <button type="button" class="area-chip" data-area="Chakdaha">Chakdaha</button>
+              <button type="button" class="area-chip" data-area="Ranaghat">Ranaghat</button>
+              <button type="button" class="area-chip" data-area="Krishnanagar">Krishnanagar</button>
+              <button type="button" class="area-chip" data-area="Naihati">Naihati</button>
+              <button type="button" class="area-chip" data-area="Barrackpore">Barrackpore</button>
+            </div>
+
+            <div style="padding: 16px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle);">
+              <strong style="display: block; margin-bottom: 4px;">Prefer Dropping Off at Our Kalyani Shop?</strong>
+              <span style="font-size: 0.9rem; color: var(--text-secondary);">
+                While we specialize in doorstep laptop &amp; desktop home visits, you are also welcome to bring your PC or printer directly to our Kalyani location by appointment.
+              </span>
+              <div style="margin-top: 12px;">
+                <a id="shop-maps-link" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+                  View Kalyani Area on Map →
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust Steps & Certified Credential -->
+    <section>
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Simple Process</span>
+          <h2 class="section-title">From Call to Fixed in 4 Easy Steps</h2>
+        </div>
+
+        <div class="steps-grid reveal">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <h4>Book on WhatsApp or Call</h4>
+            <p>Tell us your laptop or PC problem and area. Available every day between 8:30 AM and 11:30 PM.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <h4>Doorstep Visit &amp; Check</h4>
+            <p>We arrive at your home and diagnose the issue clearly before touching any paid work.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <h4>On-Site Fix or Lab Pick-Up</h4>
+            <p>Full dusting, ports/connectors cleaning, thermal paste, parts &amp; Windows happen on-site. Deep board faults go to our specialist lab.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">04</div>
+            <h4>Pay Only After Testing</h4>
+            <p>Test your device properly. The ₹300 inspection fee is waived whenever you proceed with service.</p>
+          </div>
+        </div>
+
+        <!-- Certified Technician Trust Banner -->
+        <!-- Add your Computer Service Technician certificate image/modal link here whenever ready -->
+        <div class="credential-banner reveal">
+          <div class="credential-left">
+            <div class="shield-badge">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <div>
+              <h3 style="font-family: var(--font-display); font-size: 1.25rem;">
+                Certified Computer Service Technician
+              </h3>
+              <p style="color: var(--text-secondary); font-size: 0.93rem;">
+                Safe handling of laptops and desktops—backed by formal Computer Service Technician training and transparent lab escalation for chip-level repairs.
+              </p>
+            </div>
+          </div>
+          <a href="#book" class="btn btn-primary btn-sm">Schedule Inspection</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Common Questions</span>
+          <h2 class="section-title">Everything You Should Know</h2>
+        </div>
+
+        <div class="faq-list reveal">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger">
+              <span>How does the ₹300 visiting / checking charge work?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-body">
+              <p>
+                If you take any servicing, cleaning, Windows setup, part replacement, or repair from us, the ₹300 visiting charge is <strong>100% waived</strong>—you only pay the final service bill. The ₹300 charge applies only if you want inspection alone or decide not to proceed after getting the estimate.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger">
+              <span>What is included in a Full Laptop or Desktop Service?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-body">
+              <p>
+                Our full service includes exterior &amp; deep internal dusting, internal cleaning, cooling fan lubrication, USB/HDMI/power <strong>ports cleaning</strong>, internal <strong>connectors cleaning</strong>, and fresh <strong>thermal paste</strong>—all done right in front of you at home.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger">
+              <span>Do you install Windows, Mac OS, or MS Office?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-body">
+              <p>
+                We install <strong>Windows OS only</strong> (not macOS). Windows OS reinstallation is an affordable add-on service, and when you get Windows OS installed, <strong>Microsoft Office and available essential softwares are included completely FREE</strong> at no extra software cost.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger">
+              <span>Do you provide doorstep printer repair?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-body">
+              <p>
+                Our main focus is <strong>Laptops &amp; Desktops</strong>. Printer servicing is not done at the customer's home—however, if you have a printer query, message us on WhatsApp or visit our Kalyani workshop by appointment and we'll guide you on the best fix.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger">
+              <span>What happens if my laptop has a motherboard or chip-level problem?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-body">
+              <p>
+                We never experiment blindly on your motherboard. If an issue needs chip-level or board-level repair, we pick up the system safely and hand it to our specialist root-level technicians. We share the exact repair cost with you first—work only proceeds once you approve.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Booking & Contact Section -->
+    <section id="book">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Book Now</span>
+          <h2 class="section-title">Build Your Service Plan &amp; Book</h2>
+          <p class="section-subtitle">
+            Tap what you need in the interactive builder, or fill out the quick form directly to send via WhatsApp or Email.
+          </p>
+        </div>
+
+        <!-- Interactive Custom Service Bundle Builder -->
+        <div class="bundle-card reveal">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+            <div>
+              <h3 style="font-family: var(--font-display); font-size: 1.3rem;">Interactive Service Bundle Builder</h3>
+              <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                Select multiple items—selecting <strong>Windows OS Installation</strong> automatically unlocks FREE MS Office &amp; Software!
+              </p>
+            </div>
+            <span class="console-badge">TAP TO SELECT</span>
+          </div>
+
+          <div class="bundle-grid">
+            <button type="button" class="bundle-tile" data-bundle-id="full-service" data-bundle-label="Full PC/Laptop Service" aria-pressed="false">
+              <div class="bundle-tile-top">
+                <span>Full PC / Laptop Service</span>
+                <span class="bundle-check" aria-hidden="true"></span>
+              </div>
+              <small>Full dusting, internal cleaning, ports &amp; connectors cleaning, thermal paste, fan lubrication.</small>
+            </button>
+
+            <button type="button" class="bundle-tile" data-bundle-id="parts-upgrade" data-bundle-label="Parts Upgrade / Replacement" aria-pressed="false">
+              <div class="bundle-tile-top">
+                <span>Hardware Upgrade / Parts</span>
+                <span class="bundle-check" aria-hidden="true"></span>
+              </div>
+              <small>Laptop SSD, RAM, battery, keyboard—or Desktop CPU, RAM, cooling fan &amp; PC assembly.</small>
+            </button>
+
+            <button type="button" class="bundle-tile" data-bundle-id="windows-os" data-bundle-label="Windows OS Installation" aria-pressed="false">
+              <div class="bundle-tile-top">
+                <span>Windows OS Installation</span>
+                <span class="bundle-check" aria-hidden="true"></span>
+              </div>
+              <small>Windows only (not Mac). Budget-friendly add-on—unlocks FREE MS Office &amp; softwares!</small>
+            </button>
+
+            <button type="button" class="bundle-tile" data-bundle-id="chip-level" data-bundle-label="Chip-Level Lab Pick-Up" aria-pressed="false">
+              <div class="bundle-tile-top">
+                <span>Chip-Level / No Power</span>
+                <span class="bundle-check" aria-hidden="true"></span>
+              </div>
+              <small>Safe doorstep pick-up to our specialist motherboard repair lab with upfront bill quote.</small>
+            </button>
+
+            <button type="button" class="bundle-tile" data-bundle-id="printer-query" data-bundle-label="Printer Query (Workshop)" aria-pressed="false">
+              <div class="bundle-tile-top">
+                <span>Printer Query (Workshop)</span>
+                <span class="bundle-check" aria-hidden="true"></span>
+              </div>
+              <small>Secondary support via WhatsApp or Kalyani shop drop-off (not doorstep service).</small>
+            </button>
+          </div>
+
+          <div class="bundle-bonus-banner" id="bundle-bonus-banner">
+            <strong style="font-size: 1.15rem;">★</strong>
+            <div>
+              <strong>FREE Bonus Unlocked:</strong> Microsoft Office &amp; available essential softwares are included at <strong>₹0 extra cost</strong> with your Windows OS installation!
+            </div>
+          </div>
+
+          <div class="bundle-summary-bar">
+            <div id="bundle-summary-text" style="font-size: 0.92rem; color: var(--text-secondary);">
+              Tap 1 or more services above to build your custom plan.
+            </div>
+            <button type="button" id="apply-bundle-btn" class="btn btn-primary btn-sm">
+              Add to Booking Form ↓
+            </button>
+          </div>
+        </div>
+
+        <div class="booking-grid reveal">
+          <form class="booking-card" id="booking-form" novalidate>
+            <div class="form-grid two-col">
+              <div class="field">
+                <label for="customer-name">Your Name</label>
+                <input type="text" id="customer-name" placeholder="e.g. Subham Das" required />
+              </div>
+              <div class="field">
+                <label for="customer-phone">Mobile / WhatsApp Number</label>
+                <input type="tel" id="customer-phone" placeholder="10-digit mobile number" required />
+              </div>
+            </div>
+
+            <div class="form-grid two-col" style="margin-top: 16px;">
+              <div class="field">
+                <label for="service-area">Your Location / Area</label>
+                <select id="service-area">
+                  <option value="Kalyani">Kalyani</option>
+                  <option value="Entire Kolkata">Kolkata (Specify locality below)</option>
+                  <option value="Habra">Habra</option>
+                  <option value="Bongaon (Banga)">Bongaon (Banga)</option>
+                  <option value="Chakdaha">Chakdaha</option>
+                  <option value="Ranaghat">Ranaghat</option>
+                  <option value="Krishnanagar">Krishnanagar</option>
+                  <option value="Naihati">Naihati</option>
+                  <option value="Barrackpore">Barrackpore</option>
+                  <option value="Other Nearby Area">Other Nearby Area</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="device-type">Device Type</label>
+                <select id="device-type">
+                  <option value="Laptop">Laptop</option>
+                  <option value="Desktop PC">Desktop PC</option>
+                  <option value="Laptop / Desktop (Windows OS)">Laptop / Desktop (Windows OS)</option>
+                  <option value="Printer (Query / Workshop)">Printer (Query / Workshop)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 16px;">
+              <label for="service-needed">Primary Service Needed</label>
+              <select id="service-needed">
+                <option value="Full PC/Laptop Service (Dusting, Ports, Connectors, Thermal Paste)">Full PC/Laptop Service (Dusting, Ports, Connectors, Thermal Paste)</option>
+                <option value="Parts Upgrade / Replacement / PC Assembly">Parts Upgrade / Replacement / PC Assembly</option>
+                <option value="Windows OS Install + FREE MS Office & Software (Windows Only)">Windows OS Install + FREE MS Office &amp; Software (Windows Only)</option>
+                <option value="Chip-Level / Motherboard Lab Repair (Pick-Up)">Chip-Level / Motherboard Lab Repair (Pick-Up)</option>
+                <option value="Printer Query (Workshop / Consultation)">Printer Query (Workshop / Consultation)</option>
+                <option value="General Check-Up / Other">General Check-Up / Other</option>
+              </select>
+            </div>
+
+            <div class="field" style="margin-top: 16px;">
+              <label>Service Preference</label>
+              <div class="visit-type-group">
+                <label class="radio-pill">
+                  <input type="radio" name="visit-mode" value="Home Doorstep Visit" checked />
+                  <span>Home Doorstep Visit</span>
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="visit-mode" value="Kalyani Shop Drop-Off" />
+                  <span>Kalyani Shop Drop-Off</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 16px;">
+              <label for="issue-notes">Exact Address / Issue Details</label>
+              <textarea
+                id="issue-notes"
+                rows="3"
+                placeholder="Share your locality, laptop/PC model, or problem (e.g. overheating, slow speed, Windows + MS Office needed)..."
+              ></textarea>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px;">
+              <button type="submit" class="btn btn-whatsapp" style="flex: 1; min-width: 210px;">
+                Send Booking on WhatsApp →
+              </button>
+              <button type="button" id="send-email-btn" class="btn btn-ghost">
+                Send via Email
+              </button>
+            </div>
+          </form>
+
+          <aside class="contact-card">
+            <h3 style="font-family: var(--font-display); font-size: 1.4rem;">Direct Contact</h3>
+            <p style="color: var(--text-secondary); font-size: 0.92rem; margin-top: 6px;">
+              Need urgent PC support tonight or want to talk directly before booking? Reach out anytime between <strong>8:30 AM and 11:30 PM</strong>.
+            </p>
+
+            <div class="contact-list">
+              <a href="tel:+918918552814" class="contact-item">
+                <div class="contact-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <div>
+                  <div style="font-size: 0.78rem; color: var(--text-muted);">Phone &amp; WhatsApp</div>
+                  <strong>+91 89185 52814</strong>
+                </div>
+              </a>
+
+              <a href="mailto:galaxy.reboot.shop@gmail.com" class="contact-item">
+                <div class="contact-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                </div>
+                <div>
+                  <div style="font-size: 0.78rem; color: var(--text-muted);">Email</div>
+                  <strong style="font-size: 0.88rem; overflow-wrap: break-word;">galaxy.reboot.shop@gmail.com</strong>
+                </div>
+              </a>
+
+              <div class="contact-item" style="cursor: default;">
+                <div class="contact-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div>
+                  <div style="font-size: 0.78rem; color: var(--text-muted);">Working Hours</div>
+                  <strong>Daily: 8:30 AM – 11:30 PM</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="social-row">
+              <button type="button" id="copy-phone-btn" class="btn btn-ghost btn-sm">Copy Number</button>
+              <a id="social-instagram" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Instagram • Galaxy Reboot</a>
+              <a id="social-facebook" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Facebook • Galaxy Reboot</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div class="brand-link">
+        <span class="logo-badge" style="width: 38px; height: 38px;">
+          <img src="./assets/logo.png" alt="Galaxy Reboot" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" style="font-size: 1rem;">Galaxy Reboot</span>
+          <span class="brand-tag">Kalyani • Nadia • Entire Kolkata</span>
+        </span>
+      </div>
+      <div class="footer-note">
+        Doorstep Laptop &amp; Desktop PC Care • Call/WhatsApp: +91 89185 52814
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Sticky CTA -->
+  <div class="mobile-sticky-bar">
+    <a href="tel:+918918552814" class="btn btn-primary btn-sm">Call Now</a>
+    <a
+      href="https://wa.me/918918552814?text=Hello%20Galaxy%20Reboot%2C%20I%20would%20like%20to%20book%20a%20doorstep%20PC%20service."
+      target="_blank"
+      rel="noopener"
+      class="btn btn-whatsapp btn-sm"
+    >
+      WhatsApp Book
+    </a>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
