@@ -18,5 +18,5 @@ kv_namespaces = [
 [[routes]]
 # Replace <YOUR_PAGES_DOMAIN> with the domain Cloudflare gave you,
 # e.g. galaxy-reboot.pages.dev
-pattern = "https://<YOUR_PAGES_DOMAIN>/api/*"
+pattern = "https://galaxy-reboot.pages.dev/api/*"
 script = "src/index.js"
