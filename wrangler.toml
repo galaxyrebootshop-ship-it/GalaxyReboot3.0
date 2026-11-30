@@ -2,11 +2,10 @@
 # Cloudflare Pages + Worker configuration
 # -------------------------------------------------
 
-# 1️⃣ Project name – any identifier you like
+# 1️⃣ Project name (any identifier you like)
 name = "galaxy-reboot-login"
 
-# 2️⃣ Directory that Pages will serve as static assets
-#    (the repository root, because all your HTML/CSS/JS are there)
+# 2️⃣ Directory that Pages will serve as static assets (the repo root)
 pages_build_output_dir = "./"
 
 # 3️⃣ KV binding – connects the worker to the KV namespace you created
@@ -14,9 +13,8 @@ kv_namespaces = [
   { binding = "LOGIN_USERS", id = "982d9bc4e97c4b3eb6b156c0a2ac2d50" }
 ]
 
-# 4️⃣ Route all API calls (used by auth.js) to the worker script
+# 4️⃣ Route all API calls used by auth.js to the worker script
 [[routes]]
-# Replace <YOUR_PAGES_DOMAIN> with the domain Cloudflare gave you,
-# e.g. galaxy-reboot.pages.dev
+# Use the exact domain that Cloudflare assigned to your Pages site
 pattern = "https://galaxy-reboot.pages.dev/api/*"
 script = "src/index.js"
