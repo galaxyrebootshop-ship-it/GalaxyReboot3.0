@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login – Galaxy Reboot</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+<body class="login-page">
+  <div class="login-container">
+    <h1>Sign in</h1>
+    <form id="login-form">
+      <!-- Full name -->
+      <label for="name">Full name</label>
+      <input type="text"
+             id="name"
+             name="name"
+             required
+             autocomplete="name">
+
+      <!-- Mobile number -->
+      <label for="phone">Mobile number</label>
+      <input type="tel"
+             id="phone"
+             name="phone"
+             required
+             placeholder="+1‑555‑123‑4567">
+
+      <!-- Password -->
+      <label for="password">Password</label>
+      <input type="password"
+             id="password"
+             name="password"
+             required
+             autocomplete="current-password">
+
+      <button type="submit">Log In</button>
+    </form>
+  </div>
+
+  <!-- client‑side script -->
+  <script src="/auth.js"></script>
+</body>
+</html>
