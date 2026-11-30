@@ -1,0 +1,14 @@
+# -------------------------------------------------
+# Cloudflare Pages + Worker configuration
+# -------------------------------------------------
+
+name = "galaxy-reboot-login"
+pages_build_output_dir = "./"
+
+kv_namespaces = [
+  { binding = "LOGIN_USERS", id = "982d9bc4e97c4b3eb6b156c0a2ac2d50" }
+]
+
+[[routes]]
+pattern = "https://galaxy-reboot.pages.dev/api/*"
+script = "src/index.js"
