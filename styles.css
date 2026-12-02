@@ -2298,3 +2298,116 @@ footer {
 .policy-link:hover {
   color: var(--brand-cyan);
 }
+
+/* Amazon / Flipkart Style Delivery Segment Cards */
+.delivery-segments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.delivery-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.delivery-card input[type="radio"] {
+  margin-top: 4px;
+  accent-color: var(--brand-cyan);
+}
+
+.delivery-card:hover:not(.disabled) {
+  border-color: var(--border-glow);
+}
+
+.delivery-card:has(input:checked) {
+  border-color: var(--brand-cyan);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.delivery-card.premium {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(56, 189, 248, 0.07));
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+.delivery-card.premium:has(input:checked) {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(56, 189, 248, 0.12));
+  box-shadow: 0 8px 24px -10px rgba(245, 158, 11, 0.45);
+}
+
+.delivery-card.disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.delivery-card-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.delivery-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.delivery-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.delivery-badge.regular {
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--text-secondary);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.delivery-badge.premium {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #050a14;
+}
+
+.delivery-price {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.delivery-title {
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
+
+.delivery-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.pin-eligibility {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--brand-cyan);
+}
+
+.pin-eligibility.ok {
+  color: #6ee7b7;
+}
+
+.pin-eligibility.no {
+  color: #fca5a5;
+}
