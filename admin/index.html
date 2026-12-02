@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy Reboot — Owner Studio</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .admin-shell { max-width: 1120px; margin: 0 auto; padding: 28px 20px 72px; }
+    .admin-topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 26px;
+    }
+    .admin-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+    .admin-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .admin-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .admin-login-box { max-width: 420px; margin: 72px auto; }
+    .badge-soft {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      background: rgba(56, 189, 248, 0.14); color: var(--brand-cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="brand-link">
+        <span class="logo-badge"><img src="../assets/logo.png" alt="Galaxy Reboot" /></span>
+        <span class="brand-text">
+          <span class="brand-name">Galaxy Reboot — Owner Studio</span>
+          <span class="brand-tag">PRODUCTS • ORDERS • REVIEWS</span>
+        </span>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="../" class="btn btn-ghost btn-sm">← Back to Website</a>
+        <button type="button" id="logout-btn" class="btn btn-ghost btn-sm hidden">Lock Studio</button>
+      </div>
+    </header>
+
+    <!-- Login Gate -->
+    <section id="login-gate" class="booking-card admin-login-box" style="padding:26px;">
+      <h2 style="font-family:var(--font-display); margin-bottom:8px;">Owner Verification</h2>
+      <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:16px;">
+        Enter your Cloudflare <code>ADMIN_SECRET</code> password to add products, manage orders, or edit reviews.
+      </p>
+      <form id="admin-login-form">
+        <div class="field">
+          <label for="admin-secret-input">Admin Secret Password</label>
+          <input type="password" id="admin-secret-input" placeholder="Enter ADMIN_SECRET" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:14px;">
+          Unlock Owner Studio →
+        </button>
+      </form>
+    </section>
+
+    <!-- Main Dashboard -->
+    <main id="admin-dashboard" class="hidden">
+      <div class="admin-tabs">
+        <button type="button" class="tab-btn active" data-pane="products">Store Products</button>
+        <button type="button" class="tab-btn" data-pane="orders">Customer Orders</button>
+        <button type="button" class="tab-btn" data-pane="reviews">Customer Reviews</button>
+      </div>
+
+      <!-- Pane 1: Products -->
+      <section id="pane-products">
+        <form id="product-form" class="booking-card" style="margin-bottom:24px;" novalidate>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h3 id="product-form-title" style="font-family:var(--font-display);">Add New Product</h3>
+            <button type="button" id="product-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="prod-id" />
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="prod-name">Product Name</label>
+              <input type="text" id="prod-name" placeholder="e.g. 1TB Crucial NVMe SSD" required />
+            </div>
+            <div class="field">
+              <label for="prod-category">Category</label>
+              <select id="prod-category">
+                <option value="SSDs & Storage">SSDs &amp; Storage</option>
+                <option value="RAM & Memory">RAM &amp; Memory</option>
+                <option value="Chargers & Batteries">Chargers &amp; Batteries</option>
+                <option value="Laptops">Laptops</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="prod-price">Selling Price (₹)</label>
+              <input type="number" id="prod-price" min="1" placeholder="e.g. 3199" required />
+            </div>
+            <div class="field">
+              <label for="prod-mrp">MRP / Original Price (₹, optional)</label>
+              <input type="number" id="prod-mrp" min="0" placeholder="e.g. 4299" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="prod-stock">Stock Quantity</label>
+              <input type="number" id="prod-stock" min="0" value="5" required />
+            </div>
+            <div class="field">
+              <label for="prod-condition">Condition</label>
+              <select id="prod-condition">
+                <option value="Brand New">Brand New</option>
+                <option value="Tested Refurbished">Tested Refurbished</option>
+                <option value="Open Box">Open Box</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="prod-warranty">Warranty Label</label>
+              <input type="text" id="prod-warranty" placeholder="e.g. 3 Years Brand Warranty" value="1 Year Warranty" />
+            </div>
+            <div class="field">
+              <label for="prod-image">Image URL (optional)</label>
+              <input type="url" id="prod-image" placeholder="https://... or ./assets/..." />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="prod-desc">Short Description</label>
+            <textarea id="prod-desc" rows="2" placeholder="Key specs, compatibility, or installation details..." required></textarea>
+          </div>
+
+          <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.9rem; color:var(--text-secondary); cursor:pointer;">
+            <input type="checkbox" id="prod-featured" />
+            <span>Pin as Featured Product (appears first)</span>
+          </label>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:16px;">Save Product →</button>
+        </form>
+
+        <div id="admin-products-list" class="admin-grid"></div>
+      </section>
+
+      <!-- Pane 2: Orders -->
+      <section id="pane-orders" class="hidden">
+        <div id="admin-orders-list" class="admin-grid"></div>
+      </section>
+
+      <!-- Pane 3: Reviews -->
+      <section id="pane-reviews" class="hidden">
+        <div id="admin-reviews-list" class="admin-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    let adminKey = sessionStorage.getItem('gr_admin_key') || '';
+    const loginGate = document.getElementById('login-gate');
+    const dashboard = document.getElementById('admin-dashboard');
+    const logoutBtn = document.getElementById('logout-btn');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = { ...(options.headers || {}), 'x-admin-key': adminKey };
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    async function unlockStudio(secret) {
+      adminKey = secret;
+      const check = await apiFetch('/api/products');
+      if (!check.isAdmin) {
+        adminKey = '';
+        sessionStorage.removeItem('gr_admin_key');
+        throw new Error('Wrong ADMIN_SECRET password.');
+      }
+      sessionStorage.setItem('gr_admin_key', adminKey);
+      loginGate.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+      loadAll();
+    }
+
+    document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await unlockStudio(document.getElementById('admin-secret-input').value.trim());
+        showToast('Owner Studio unlocked!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      adminKey = '';
+      sessionStorage.removeItem('gr_admin_key');
+      dashboard.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+      loginGate.classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.admin-tabs .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.admin-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['products', 'orders', 'reviews'].forEach((pane) => {
+          document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
+        });
+      });
+    });
+
+    // Products CRUD
+    const prodForm = document.getElementById('product-form');
+    const prodCancelBtn = document.getElementById('product-cancel-edit');
+
+    function resetProductForm() {
+      prodForm.reset();
+      document.getElementById('prod-id').value = '';
+      document.getElementById('product-form-title').textContent = 'Add New Product';
+      prodCancelBtn.classList.add('hidden');
+    }
+    prodCancelBtn.addEventListener('click', resetProductForm);
+
+    prodForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const payload = {
+        id: id ? Number(id) : undefined,
+        name: document.getElementById('prod-name').value.trim(),
+        category: document.getElementById('prod-category').value,
+        price: Number(document.getElementById('prod-price').value),
+        mrp: Number(document.getElementById('prod-mrp').value) || 0,
+        stock: Number(document.getElementById('prod-stock').value) || 0,
+        condition: document.getElementById('prod-condition').value,
+        warranty: document.getElementById('prod-warranty').value.trim(),
+        image_url: document.getElementById('prod-image').value.trim(),
+        description: document.getElementById('prod-desc').value.trim(),
+        featured: document.getElementById('prod-featured').checked
+      };
+      try {
+        await apiFetch('/api/products', {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+        showToast(id ? 'Product updated!' : 'Product added to store!');
+        resetProductForm();
+        loadProductsAdmin();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    async function loadProductsAdmin() {
+      const container = document.getElementById('admin-products-list');
+      const data = await apiFetch('/api/products');
+      container.innerHTML = '';
+      (data.products || []).forEach((p) => {
+        const card = document.createElement('article');
+        card.className = 'admin-card';
+
+        const top = document.createElement('div');
+        top.style.display = 'flex';
+        top.style.justifyContent = 'space-between';
+        const badge = document.createElement('span');
+        badge.className = 'badge-soft';
+        badge.textContent = `${p.category} • Stock: ${p.stock}`;
+        top.appendChild(badge);
+
+        const title = document.createElement('h4');
+        title.textContent = p.name;
+        const price = document.createElement('div');
+        price.style.fontWeight = '700';
+        price.textContent = `₹${Number(p.price).toLocaleString('en-IN')}${p.mrp ? ` (MRP ₹${p.mrp})` : ''} • ${p.condition}`;
+        const desc = document.createElement('p');
+        desc.style.fontSize = '0.85rem';
+        desc.style.color = 'var(--text-secondary)';
+        desc.textContent = p.description;
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-card-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-ghost btn-sm';
+        editBtn.textContent = 'Edit';
+        editBtn.addEventListener('click', () => {
+          document.getElementById('prod-id').value = p.id;
+          document.getElementById('prod-name').value = p.name;
+          document.getElementById('prod-category').value = p.category;
+          document.getElementById('prod-price').value = p.price;
+          document.getElementById('prod-mrp').value = p.mrp || '';
+          document.getElementById('prod-stock').value = p.stock;
+          document.getElementById('prod-condition').value = p.condition;
+          document.getElementById('prod-warranty').value = p.warranty;
+          document.getElementById('prod-image').value = p.image_url || '';
+          document.getElementById('prod-desc').value = p.description;
+          document.getElementById('prod-featured').checked = Boolean(p.featured);
+          document.getElementById('product-form-title').textContent = `Editing: ${p.name}`;
+          prodCancelBtn.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'review-delete-btn';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete "${p.name}"?`)) return;
+          await apiFetch(`/api/products?id=${p.id}`, { method: 'DELETE' });
+          showToast('Product deleted.');
+          loadProductsAdmin();
+        });
+
+        actions.append(editBtn, delBtn);
+        card.append(top, title, price, desc, actions);
+        container.appendChild(card);
+      });
+    }
+
+    // Orders Admin
+    async function loadOrdersAdmin() {
+      const container = document.getElementById('admin-orders-list');
+      const data = await apiFetch('/api/orders');
+      container.innerHTML = '';
+      if (!data.orders || data.orders.length === 0) {
+        container.textContent = 'No store orders yet.';
+        return;
+      }
+      data.orders.forEach((o) => {
+        const card = document.createElement('article');
+        card.className = 'admin-card';
+
+        const head = document.createElement('div');
+        head.style.display = 'flex';
+        head.style.justifyContent = 'space-between';
+        const code = document.createElement('strong');
+        code.textContent = `${o.order_code} • ₹${Number(o.total).toLocaleString('en-IN')}`;
+        const date = document.createElement('span');
+        date.style.fontSize = '0.78rem';
+        date.style.color = 'var(--text-muted)';
+        date.textContent = o.created_at;
+        head.append(code, date);
+
+        const cust = document.createElement('div');
+        cust.style.fontSize = '0.88rem';
+        cust.textContent = `${o.customer_name} (${o.phone}) — ${o.address}, PIN ${o.pincode}`;
+
+        const items = JSON.parse(o.items_json || '[]');
+        const itemsEl = document.createElement('div');
+        itemsEl.style.fontSize = '0.84rem';
+        itemsEl.style.color = 'var(--text-secondary)';
+        itemsEl.textContent = items.map((i) => `${i.name} ×${i.qty}`).join(', ');
+
+        const payInfo = document.createElement('div');
+        payInfo.style.fontSize = '0.8rem';
+        payInfo.style.color = 'var(--brand-cyan)';
+        payInfo.textContent = `${o.delivery_mode} • ${o.payment_method}`;
+
+        const statusSel = document.createElement('select');
+        ['New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'].forEach((st) => {
+          const opt = document.createElement('option');
+          opt.value = st;
+          opt.textContent = `Order: ${st}`;
+          if (o.status === st) opt.selected = true;
+          statusSel.appendChild(opt);
+        });
+
+        const paySel = document.createElement('select');
+        ['Awaiting UPI Verification', 'Paid (Online)', 'Paid (UPI)', 'COD Due', 'COD Collected'].forEach((ps) => {
+          const opt = document.createElement('option');
+          opt.value = ps;
+          opt.textContent = `Pay: ${ps}`;
+          if (o.payment_status === ps) opt.selected = true;
+          paySel.appendChild(opt);
+        });
+
+        const trackIn = document.createElement('input');
+        trackIn.type = 'text';
+        trackIn.placeholder = 'Shiprocket AWB / Tracking ID';
+        trackIn.value = o.tracking_id || '';
+
+        [statusSel, paySel, trackIn].forEach((el) => {
+          el.style.padding = '8px 10px';
+          el.style.borderRadius = '8px';
+          el.style.background = 'var(--bg-surface)';
+          el.style.color = 'var(--text-primary)';
+          el.style.border = '1px solid var(--border-subtle)';
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-card-actions';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'btn btn-primary btn-sm';
+        saveBtn.textContent = 'Update Order';
+        saveBtn.addEventListener('click', async () => {
+          await apiFetch('/api/orders', {
+            method: 'PUT',
+            body: JSON.stringify({
+              id: o.id,
+              status: statusSel.value,
+              payment_status: paySel.value,
+              tracking_id: trackIn.value.trim()
+            })
+          });
+          showToast(`Updated ${o.order_code}`);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'review-delete-btn';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete order ${o.order_code}?`)) return;
+          await apiFetch(`/api/orders?id=${o.id}`, { method: 'DELETE' });
+          showToast('Order deleted.');
+          loadOrdersAdmin();
+        });
+
+        actions.append(saveBtn, delBtn);
+        card.append(head, cust, itemsEl, payInfo, statusSel, paySel, trackIn, actions);
+        container.appendChild(card);
+      });
+    }
+
+    // Reviews Admin
+    async function loadReviewsAdmin() {
+      const container = document.getElementById('admin-reviews-list');
+      const data = await apiFetch('/api/reviews');
+      container.innerHTML = '';
+      (data.reviews || []).forEach((r) => {
+        const card = document.createElement('article');
+        card.className = 'admin-card';
+        const title = document.createElement('strong');
+        title.textContent = `${r.name} (${r.area}) • ${'★'.repeat(r.rating)}`;
+        const meta = document.createElement('div');
+        meta.style.fontSize = '0.8rem';
+        meta.style.color = 'var(--text-muted)';
+        meta.textContent = `${r.service} • ${r.date}`;
+        const text = document.createElement('textarea');
+        text.rows = 2;
+        text.value = r.feedback;
+        text.style.padding = '8px';
+        text.style.borderRadius = '8px';
+        text.style.background = 'var(--bg-surface)';
+        text.style.color = 'var(--text-primary)';
+        text.style.border = '1px solid var(--border-subtle)';
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-card-actions';
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'btn btn-primary btn-sm';
+        saveBtn.textContent = 'Save Edit';
+        saveBtn.addEventListener('click', async () => {
+          await apiFetch('/api/reviews', {
+            method: 'PUT',
+            body: JSON.stringify({ ...r, feedback: text.value.trim() })
+          });
+          showToast('Review updated.');
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'review-delete-btn';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm('Delete this review?')) return;
+          await apiFetch(`/api/reviews?id=${r.id}`, { method: 'DELETE' });
+          showToast('Review deleted.');
+          loadReviewsAdmin();
+        });
+
+        actions.append(saveBtn, delBtn);
+        card.append(title, meta, text, actions);
+        container.appendChild(card);
+      });
+    }
+
+    function loadAll() {
+      loadProductsAdmin().catch((e) => showToast(e.message));
+      loadOrdersAdmin().catch(() => {});
+      loadReviewsAdmin().catch(() => {});
+    }
+
+    if (adminKey) {
+      unlockStudio(adminKey).catch(() => {});
+    }
+  </script>
+</body>
+</html>
