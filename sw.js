@@ -1,4 +1,4 @@
-const CACHE_NAME = 'galaxy-reboot-v4';
+const CACHE_NAME = 'galaxy-reboot-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
