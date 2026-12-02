@@ -46,6 +46,7 @@
         <a href="#simulator">Service Check</a>
         <a href="#services">Services</a>
         <a href="#areas">Service Areas</a>
+        <a href="#reviews">Reviews</a>        
         <a href="#faq">FAQ</a>
         <a href="#book">Book Visit</a>
       </nav>
@@ -75,6 +76,7 @@
       <a href="#how-it-works">How We Work</a>
       <a href="#services">PC Services &amp; Windows OS</a>
       <a href="#areas">Kalyani &amp; Kolkata Areas</a>
+      <a href="#reviews">Customer Reviews</a>
       <a href="#faq">FAQ &amp; ₹300 Policy</a>
       <a href="#book">Book Doorstep Visit</a>
     </div>
@@ -578,7 +580,89 @@
         </div>
       </div>
     </section>
+<section id="reviews">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Customer Feedback</span>
+          <h2 class="section-title">Reviews from Homes &amp; Offices We Served</h2>
+          <div class="reviews-meta-bar">
+            <span class="reviews-summary" id="reviews-summary">Loading reviews...</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="reviews-admin-btn">
+              Owner Login
+            </button>
+          </div>
+        </div>
 
+        <div class="reviews-grid reveal" id="reviews-grid"></div>
+
+        <form class="booking-card reveal" id="review-form" style="margin-top: 28px;" novalidate>
+          <h3 style="font-family: var(--font-display); margin-bottom: 14px;">
+            Share Your Experience
+          </h3>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="review-name">Your Name</label>
+              <input type="text" id="review-name" placeholder="e.g. Anirban Sen" maxlength="60" required />
+            </div>
+            <div class="field">
+              <label for="review-area">Your Area</label>
+              <select id="review-area">
+                <option value="Kalyani">Kalyani</option>
+                <option value="Kolkata">Kolkata</option>
+                <option value="Habra">Habra</option>
+                <option value="Bongaon">Bongaon</option>
+                <option value="Chakdaha">Chakdaha</option>
+                <option value="Ranaghat">Ranaghat</option>
+                <option value="Barrackpore">Barrackpore</option>
+                <option value="Other Nearby Area">Other Nearby Area</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top: 16px;">
+            <div class="field">
+              <label for="review-service">Service Taken</label>
+              <select id="review-service">
+                <option value="Full Laptop / PC Service">Full Laptop / PC Service</option>
+                <option value="SSD / RAM / Battery Upgrade">SSD / RAM / Battery Upgrade</option>
+                <option value="Windows OS + Free Office">Windows OS + Free Office</option>
+                <option value="Chip-Level Lab Repair">Chip-Level Lab Repair</option>
+                <option value="Desktop PC Assembly">Desktop PC Assembly</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Your Rating</label>
+              <div class="star-picker" id="star-picker" role="radiogroup" aria-label="Rating out of 5">
+                <button type="button" class="star-btn active" data-value="1" aria-label="1 star">★</button>
+                <button type="button" class="star-btn active" data-value="2" aria-label="2 stars">★</button>
+                <button type="button" class="star-btn active" data-value="3" aria-label="3 stars">★</button>
+                <button type="button" class="star-btn active" data-value="4" aria-label="4 stars">★</button>
+                <button type="button" class="star-btn active" data-value="5" aria-label="5 stars">★</button>
+              </div>
+              <input type="hidden" id="review-rating" value="5" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top: 16px;">
+            <label for="review-feedback">Your Feedback</label>
+            <textarea
+              id="review-feedback"
+              rows="3"
+              maxlength="500"
+              placeholder="How was the doorstep service, speed, or repair quality?"
+              required
+            ></textarea>
+          </div>
+
+          <div style="margin-top: 18px;">
+            <button type="submit" class="btn btn-primary" id="review-submit-btn">
+              Post Review
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
     <!-- FAQ -->
     <section id="faq">
       <div class="container">
