@@ -4,7 +4,7 @@ const BUSINESS_CONFIG = {
   phoneDisplay: '+91 89185 52814',
   phoneRaw: '918918552814',
   email: 'galaxy.reboot.shop@gmail.com',
-  ShopAddress: 'Galaxy Reboot, Ayespur, Beside Shiv Mandir, P.O- Narayanpur, Haringhata, Nadia, West Bengal - 741249 (Ph: +91 89185 52814)',
+  shopAddress: 'Galaxy Reboot, Ayespur, Beside Shiv Mandir, P.O- Narayanpur, Haringhata, Nadia, West Bengal - 741249 (Ph: +91 89185 52814)',
   instagramUrl: 'https://www.instagram.com/galaxy_reboot/',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61590360587075',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kalyani+West+Bengal', // Replace with your exact shop pin URL
