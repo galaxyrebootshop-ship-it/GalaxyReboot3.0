@@ -433,6 +433,27 @@
           showToast(`Updated ${o.order_code}`);
         });
 
+        const shipBtn = document.createElement('button');
+        shipBtn.type = 'button';
+        shipBtn.className = 'btn btn-ghost btn-sm';
+        shipBtn.textContent = 'Push to Shiprocket';
+        shipBtn.addEventListener('click', async () => {
+          try {
+            shipBtn.disabled = true;
+            const res = await apiFetch('/api/orders', {
+              method: 'POST',
+              body: JSON.stringify({ action: 'push_shiprocket', id: o.id })
+            });
+            trackIn.value = res.tracking_id || '';
+            statusSel.value = 'Confirmed';
+            showToast(`Pushed ${o.order_code} to Shiprocket!`);
+          } catch (err) {
+            showToast(err.message);
+          } finally {
+            shipBtn.disabled = false;
+          }
+        });
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'review-delete-btn';
@@ -444,7 +465,7 @@
           loadOrdersAdmin();
         });
 
-        actions.append(saveBtn, delBtn);
+        actions.append(saveBtn, shipBtn, delBtn);
         card.append(head, cust, itemsEl, payInfo, statusSel, paySel, trackIn, actions);
         container.appendChild(card);
       });
