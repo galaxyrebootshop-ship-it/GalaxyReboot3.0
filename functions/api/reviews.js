@@ -1,0 +1,56 @@
+// functions/api/reviews.js
+
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  const adminKey = request.headers.get('x-admin-key') || url.searchParams.get('adminKey') || '';
+  const isAdmin = Boolean(env.ADMIN_SECRET && adminKey === env.ADMIN_SECRET);
+
+  const { results } = await env.DB.prepare(
+    'SELECT id, date, name, area, service, rating, feedback FROM reviews ORDER BY id DESC'
+  ).all();
+
+  return Response.json({ ok: true, isAdmin, reviews: results || [] });
+}
+
+export async function onRequestPost({ request, env }) {
+  const data = await request.json().catch(() => ({}));
+  const name = String(data.name || '').trim().slice(0, 60);
+  const area = String(data.area || 'Kalyani').trim().slice(0, 50);
+  const service = String(data.service || 'Full Laptop / PC Service').trim().slice(0, 80);
+  const rating = Math.min(5, Math.max(1, Number(data.rating) || 5));
+  const feedback = String(data.feedback || '').trim().slice(0, 500);
+
+  if (!name || !feedback) {
+    return Response.json({ ok: false, error: 'Name and feedback are required.' }, { status: 400 });
+  }
+
+  const date = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+
+  await env.DB.prepare(
+    'INSERT INTO reviews (date, name, area, service, rating, feedback) VALUES (?, ?, ?, ?, ?, ?)'
+  )
+    .bind(date, name, area, service, rating, feedback)
+    .run();
+
+  return Response.json({ ok: true, approved: true }, { status: 201 });
+}
+
+export async function onRequestDelete({ request, env }) {
+  const adminKey = request.headers.get('x-admin-key') || '';
+  if (!env.ADMIN_SECRET || adminKey !== env.ADMIN_SECRET) {
+    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  }
+
+  const url = new URL(request.url);
+  const id = Number(url.searchParams.get('id'));
+  if (!id) {
+    return Response.json({ ok: false, error: 'Missing review id.' }, { status: 400 });
+  }
+
+  await env.DB.prepare('DELETE FROM reviews WHERE id = ?').bind(id).run();
+  return Response.json({ ok: true });
+}
