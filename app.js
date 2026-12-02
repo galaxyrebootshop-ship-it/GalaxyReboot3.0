@@ -4,11 +4,12 @@ const BUSINESS_CONFIG = {
   phoneDisplay: '+91 89185 52814',
   phoneRaw: '918918552814',
   email: 'galaxy.reboot.shop@gmail.com',
-  instagramUrl: 'https://www.instagram.com/', // Replace with your exact @galaxyreboot profile URL
-  facebookUrl: 'https://www.facebook.com/search/top/?q=Galaxy%20Reboot', // Replace with your exact FB Page URL
+  ShopAddress: 'Galaxy Reboot, Ayespur, Beside Shiv Mandir, P.O- Narayanpur, Haringhata, Nadia, West Bengal - 741249 (Ph: +91 89185 52814)',
+  instagramUrl: 'https://www.instagram.com/galaxy_reboot/',
+  facebookUrl: 'https://www.facebook.com/profile.php?id=61590360587075',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kalyani+West+Bengal', // Replace with your exact shop pin URL
-  openHourIST: 8.5,  // 8:30 AM
-  closeHourIST: 23.5 // 11:30 PM
+  openHourIST: 9,  // 9 am
+  closeHourIST: 23 // 11 PM
 };
 
 const INSPECTOR_DETAILS = {
