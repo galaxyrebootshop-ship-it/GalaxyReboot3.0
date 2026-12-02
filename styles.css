@@ -1645,3 +1645,112 @@ footer {
     transition-duration: 0.01ms !important;
   }
 }
+/* Customer Reviews Section */
+.reviews-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.reviews-summary {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 1.25rem;
+}
+
+.review-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+
+.review-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.review-stars {
+  color: var(--brand-amber);
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+}
+
+.review-quote {
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  flex: 1;
+}
+
+.review-author {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 0.96rem;
+}
+
+.review-meta {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.review-delete-btn {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-delete-btn:hover {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.star-picker {
+  display: flex;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.star-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 1.35rem;
+  line-height: 1;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.star-btn.active {
+  color: var(--brand-amber);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.star-btn:hover {
+  transform: translateY(-1px);
+}
