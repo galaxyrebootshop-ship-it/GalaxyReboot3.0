@@ -722,6 +722,165 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${body}`;
     });
   }
+    // Customer Reviews & Owner Controls (/api/reviews)
+  const REVIEWS_API_URL = '/api/reviews';
+  const reviewsGrid = document.getElementById('reviews-grid');
+  const reviewsSummary = document.getElementById('reviews-summary');
+  const reviewForm = document.getElementById('review-form');
+  const reviewSubmitBtn = document.getElementById('review-submit-btn');
+  const reviewRatingInput = document.getElementById('review-rating');
+  const adminBtn = document.getElementById('reviews-admin-btn');
+  let adminKey = sessionStorage.getItem('gr_admin_key') || '';
+
+  // 1. Star rating selector
+  function updateStarUI(val) {
+    document.querySelectorAll('#star-picker .star-btn').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.value) <= val);
+    });
+  }
+  document.querySelectorAll('#star-picker .star-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.dataset.value);
+      reviewRatingInput.value = String(val);
+      updateStarUI(val);
+    });
+  });
+
+  // 2. Load & render reviews safely
+  async function loadReviews() {
+    if (!reviewsGrid) return;
+    try {
+      const res = await fetch(REVIEWS_API_URL, {
+        headers: adminKey ? { 'x-admin-key': adminKey } : {}
+      });
+      const data = await res.json();
+      const list = Array.isArray(data.reviews) ? data.reviews : [];
+
+      if (adminBtn) adminBtn.textContent = data.isAdmin ? 'Exit Owner Mode' : 'Owner Login';
+      if (adminKey && !data.isAdmin) {
+        adminKey = '';
+        sessionStorage.removeItem('gr_admin_key');
+        showToast('Invalid owner password.');
+      }
+
+      reviewsGrid.innerHTML = '';
+      if (!list.length) {
+        if (reviewsSummary) reviewsSummary.textContent = 'Be the first to leave a review!';
+        return;
+      }
+
+      const avg = (list.reduce((s, r) => s + r.rating, 0) / list.length).toFixed(1);
+      if (reviewsSummary) {
+        reviewsSummary.textContent = `★ ${avg} / 5.0 average from ${list.length} review${list.length > 1 ? 's' : ''}`;
+      }
+
+      list.forEach((rev) => {
+        const card = document.createElement('article');
+        card.className = 'review-card';
+
+        const top = document.createElement('div');
+        top.className = 'review-card-top';
+        const stars = document.createElement('div');
+        stars.className = 'review-stars';
+        stars.textContent = '★'.repeat(rev.rating) + '☆'.repeat(5 - rev.rating);
+        top.appendChild(stars);
+
+        if (data.isAdmin) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'review-delete-btn';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', () => deleteReview(rev.id));
+          top.appendChild(delBtn);
+        }
+
+        const quote = document.createElement('p');
+        quote.className = 'review-quote';
+        quote.textContent = `"${rev.feedback}"`;
+
+        const author = document.createElement('div');
+        author.className = 'review-author';
+        author.textContent = `${rev.name} • ${rev.area}`;
+
+        const meta = document.createElement('div');
+        meta.className = 'review-meta';
+        meta.textContent = `${rev.service} • ${rev.date}`;
+
+        card.append(top, quote, author, meta);
+        reviewsGrid.appendChild(card);
+      });
+    } catch {
+      if (reviewsSummary) reviewsSummary.textContent = 'Reviews unavailable offline';
+    }
+  }
+
+  // 3. Owner delete
+  async function deleteReview(id) {
+    if (!adminKey || !confirm('Delete this review permanently?')) return;
+    const res = await fetch(`${REVIEWS_API_URL}?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-key': adminKey }
+    });
+    const data = await res.json();
+    if (!data.ok) return showToast(data.error || 'Could not delete review.');
+    showToast('Review deleted.');
+    loadReviews();
+  }
+
+  if (adminBtn) {
+    adminBtn.addEventListener('click', () => {
+      if (adminKey) {
+        adminKey = '';
+        sessionStorage.removeItem('gr_admin_key');
+        adminBtn.textContent = 'Owner Login';
+        return loadReviews();
+      }
+      const entered = window.prompt('Enter your Owner Admin Password:');
+      if (!entered) return;
+      adminKey = entered;
+      sessionStorage.setItem('gr_admin_key', adminKey);
+      loadReviews();
+    });
+  }
+
+  // 4. Customer review submit
+  if (reviewForm) {
+    reviewForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('review-name').value.trim();
+      const area = document.getElementById('review-area').value;
+      const service = document.getElementById('review-service').value;
+      const rating = Number(reviewRatingInput.value) || 5;
+      const feedback = document.getElementById('review-feedback').value.trim();
+
+      if (!name || !feedback) return showToast('Please enter your name and feedback.');
+
+      reviewSubmitBtn.disabled = true;
+      reviewSubmitBtn.textContent = 'Posting...';
+      try {
+        const res = await fetch(REVIEWS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, area, service, rating, feedback })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        reviewForm.reset();
+        reviewRatingInput.value = '5';
+        updateStarUI(5);
+        showToast('Thank you! Your review is live.');
+        loadReviews();
+      } catch {
+        showToast('Could not submit review right now.');
+      } finally {
+        reviewSubmitBtn.disabled = false;
+        reviewSubmitBtn.textContent = 'Post Review';
+      }
+    });
+  }
+
+  loadReviews();
 
   // PWA Install Prompt
   let deferredPrompt = null;
