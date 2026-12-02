@@ -31,11 +31,104 @@ function isAuthorized(request, env) {
   return Boolean(env.ADMIN_SECRET && adminKey === env.ADMIN_SECRET);
 }
 
+function isNearbyPincode(pincode) {
+  return /^7(412|431|432|00)\d{2}$/.test(String(pincode || '').trim());
+}
+
 function computeShippingFee(deliveryMode, paymentMethod) {
-  if (deliveryMode === 'Kalyani Shop Pickup') return 0;
   if (deliveryMode === 'Same-Day Bike Delivery') return 99;
   if (paymentMethod === 'Cash on Delivery (COD)') return 119;
-  return 69; // Shiprocket Prepaid Standard
+  return 69;
+}
+
+async function resolveCityState(pincode) {
+  try {
+    const res = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(pincode)}`);
+    const json = await res.json();
+    const po = json && json[0] && json[0].PostOffice && json[0].PostOffice[0];
+    if (po) {
+      return {
+        city: po.District || 'Kalyani',
+        state: po.State || 'West Bengal'
+      };
+    }
+  } catch {}
+  return {
+    city: isNearbyPincode(pincode) ? 'Kalyani' : 'Kolkata',
+    state: 'West Bengal'
+  };
+}
+
+async function pushOrderToShiprocket(env, orderRecord) {
+  if (!env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
+    throw new Error('Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Cloudflare Secrets to auto-push orders.');
+  }
+
+  const loginRes = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: env.SHIPROCKET_EMAIL,
+      password: env.SHIPROCKET_PASSWORD
+    })
+  });
+  const loginData = await loginRes.json();
+  if (!loginRes.ok || !loginData.token) {
+    throw new Error(loginData.message || 'Shiprocket login failed.');
+  }
+
+  const parts = String(orderRecord.customer_name || 'Customer').trim().split(/\s+/);
+  const firstName = parts[0] || 'Customer';
+  const lastName = parts.slice(1).join(' ') || '.';
+  const { city, state } = await resolveCityState(orderRecord.pincode);
+  const items = Array.isArray(orderRecord.items)
+    ? orderRecord.items
+    : JSON.parse(orderRecord.items_json || '[]');
+
+  const now = new Date();
+  const orderDate = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')} ${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`;
+
+  const createRes = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/adhoc', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${loginData.token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      order_id: orderRecord.order_code,
+      order_date: orderDate,
+      pickup_location: env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
+      billing_customer_name: firstName,
+      billing_last_name: lastName,
+      billing_address: orderRecord.address,
+      billing_city: city,
+      billing_pincode: orderRecord.pincode,
+      billing_state: state,
+      billing_country: 'India',
+      billing_email: env.SHIPROCKET_FALLBACK_EMAIL || 'galaxy.reboot.shop@gmail.com',
+      billing_phone: String(orderRecord.phone || '').replace(/\D/g, '').slice(-10),
+      shipping_is_billing: true,
+      order_items: items.map((item) => ({
+        name: item.name,
+        sku: `GR-${item.id}`,
+        units: item.qty,
+        selling_price: item.price
+      })),
+      payment_method: orderRecord.payment_method === 'Cash on Delivery (COD)' ? 'COD' : 'Prepaid',
+      sub_total: orderRecord.subtotal,
+      length: 25,
+      breadth: 20,
+      height: 10,
+      weight: 0.8
+    })
+  });
+
+  const createData = await createRes.json();
+  if (!createRes.ok || !createData.order_id) {
+    throw new Error(createData.message || 'Shiprocket rejected order creation.');
+  }
+
+  return `SR-${createData.order_id}${createData.shipment_id ? ` / SHP-${createData.shipment_id}` : ''}`;
 }
 
 async function verifyRazorpaySignature(orderId, paymentId, signature, secret) {
@@ -101,7 +194,12 @@ export async function onRequestGet({ request, env }) {
       const { results } = await env.DB.prepare(
         'SELECT * FROM orders ORDER BY id DESC LIMIT 200'
       ).all();
-      return Response.json({ ok: true, isAdmin: true, orders: results || [] });
+      return Response.json({
+        ok: true,
+        isAdmin: true,
+        shiprocketEnabled: Boolean(env.SHIPROCKET_EMAIL && env.SHIPROCKET_PASSWORD),
+        orders: results || []
+      });
     }
 
     const orderCode = (url.searchParams.get('order_code') || '').trim().toUpperCase();
@@ -129,8 +227,37 @@ export async function onRequestPost({ request, env }) {
   try {
     await ensureOrdersTable(env.DB);
     const data = await request.json().catch(() => ({}));
-    const deliveryMode = String(data.deliveryMode || 'Shiprocket Standard Delivery').slice(0, 60);
+
+    // Admin action: Push an existing order to Shiprocket
+    if (data.action === 'push_shiprocket') {
+      if (!isAuthorized(request, env)) {
+        return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+      }
+      const id = Number(data.id);
+      const orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
+      if (!orderRow) {
+        return Response.json({ ok: false, error: 'Order not found.' }, { status: 404 });
+      }
+      const trackingId = await pushOrderToShiprocket(env, orderRow);
+      await env.DB.prepare('UPDATE orders SET tracking_id = ?, status = ? WHERE id = ?')
+        .bind(trackingId, 'Confirmed', id)
+        .run();
+      return Response.json({ ok: true, tracking_id: trackingId });
+    }
+
+    const deliveryMode =
+      data.deliveryMode === 'Same-Day Bike Delivery'
+        ? 'Same-Day Bike Delivery'
+        : 'Shiprocket Standard Delivery';
     const paymentMethod = String(data.paymentMethod || 'UPI / Instant QR').slice(0, 60);
+    const pincode = String(data.pincode || '').trim().slice(0, 10);
+
+    if (deliveryMode === 'Same-Day Bike Delivery' && !isNearbyPincode(pincode)) {
+      return Response.json(
+        { ok: false, error: 'Same-Day Bike Delivery is only available for nearby Nadia/Kolkata PINs.' },
+        { status: 400 }
+      );
+    }
 
     const { verifiedItems, subtotal } = await resolveVerifiedCart(env.DB, data.items);
     const shippingFee = computeShippingFee(deliveryMode, paymentMethod);
@@ -171,14 +298,13 @@ export async function onRequestPost({ request, env }) {
     const customerName = String(data.customerName || '').trim().slice(0, 80);
     const phone = String(data.phone || '').trim().slice(0, 20);
     const address = String(data.address || '').trim().slice(0, 300);
-    const pincode = String(data.pincode || '').trim().slice(0, 10);
     const notes = String(data.notes || '').trim().slice(0, 300);
 
     if (!customerName || phone.replace(/\D/g, '').length < 10) {
       return Response.json({ ok: false, error: 'Please enter a valid name and 10-digit mobile number.' }, { status: 400 });
     }
-    if (deliveryMode !== 'Kalyani Shop Pickup' && (!address || pincode.length < 6)) {
-      return Response.json({ ok: false, error: 'Please enter full delivery address and 6-digit PIN code.' }, { status: 400 });
+    if (!address || !/^\d{6}$/.test(pincode)) {
+      return Response.json({ ok: false, error: 'Please enter full delivery address and a 6-digit PIN code.' }, { status: 400 });
     }
 
     let paymentStatus = paymentMethod === 'Cash on Delivery (COD)' ? 'COD Due' : 'Awaiting UPI Verification';
@@ -218,6 +344,29 @@ export async function onRequestPost({ request, env }) {
       minute: '2-digit'
     });
 
+    let initialStatus = 'New';
+    let trackingId = '';
+    if (
+      deliveryMode === 'Shiprocket Standard Delivery' &&
+      env.SHIPROCKET_EMAIL &&
+      env.SHIPROCKET_PASSWORD &&
+      (paymentStatus === 'Paid (Online)' || paymentStatus === 'COD Due')
+    ) {
+      try {
+        trackingId = await pushOrderToShiprocket(env, {
+          order_code: orderCode,
+          customer_name: customerName,
+          address,
+          pincode,
+          phone,
+          items: verifiedItems,
+          payment_method: paymentMethod,
+          subtotal
+        });
+        initialStatus = 'Confirmed';
+      } catch {}
+    }
+
     await env.DB.prepare(
       `INSERT INTO orders (
         order_code, customer_name, phone, address, pincode, delivery_mode,
@@ -229,8 +378,8 @@ export async function onRequestPost({ request, env }) {
         orderCode,
         customerName,
         phone,
-        address || 'Kalyani Shop Pickup',
-        pincode || '741249',
+        address,
+        pincode,
         deliveryMode,
         paymentMethod,
         paymentStatus,
@@ -240,8 +389,8 @@ export async function onRequestPost({ request, env }) {
         subtotal,
         shippingFee,
         total,
-        'New',
-        '',
+        initialStatus,
+        trackingId,
         notes,
         createdAt
       )
@@ -257,6 +406,7 @@ export async function onRequestPost({ request, env }) {
           delivery_mode: deliveryMode,
           payment_method: paymentMethod,
           payment_status: paymentStatus,
+          tracking_id: trackingId,
           items: verifiedItems,
           subtotal,
           shipping_fee: shippingFee,
