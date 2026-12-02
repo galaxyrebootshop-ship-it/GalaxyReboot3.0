@@ -678,6 +678,65 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('booking-form');
   const emailBtn = document.getElementById('send-email-btn');
 
+   // Courier Pickup & Drop Panel Logic
+  const courierPanel = document.getElementById('courier-panel');
+  const courierPackagingEl = document.getElementById('courier-packaging');
+  const courierGuidanceEl = document.getElementById('courier-guidance');
+  const courierPincodeWrap = document.getElementById('courier-pincode-wrap');
+  const shopAddressPreview = document.getElementById('shop-address-preview');
+  const copyAddressBtn = document.getElementById('copy-shop-address-btn');
+
+  if (shopAddressPreview) {
+    shopAddressPreview.textContent = BUSINESS_CONFIG.shopAddress;
+  }
+
+  function updateCourierGuidance() {
+    if (!courierPackagingEl || !courierGuidanceEl) return;
+    const val = courierPackagingEl.value;
+
+    if (val.startsWith('Self-Packed')) {
+      if (courierPincodeWrap) courierPincodeWrap.hidden = false;
+      courierGuidanceEl.innerHTML =
+        '<strong>How it works:</strong> Pack your powered-off laptop/part snugly in a sturdy box with bubble wrap. Enter your Pin Code above and send this booking on WhatsApp—we will check the Shiprocket rate, share a <strong>Prepaid UPI link</strong>, and schedule pickup from your home.';
+    } else if (val.includes('Same-Day Bike Pickup')) {
+      if (courierPincodeWrap) courierPincodeWrap.hidden = false;
+      courierGuidanceEl.innerHTML =
+        '<strong>How it works:</strong> Keep your laptop powered off inside a <strong>padded laptop bag/backpack</strong> (no box needed). Send this booking on WhatsApp and we will arrange a direct bike pickup after prepaid UPI confirmation.<br/><br/>' +
+        '<em>Prefer booking bike delivery yourself?</em> Copy our shop address below and book via <a href="https://quick.shiprocket.in/" target="_blank" rel="noopener">Shiprocket Quick →</a>, then share the tracking link on WhatsApp.';
+    } else {
+      if (courierPincodeWrap) courierPincodeWrap.hidden = true;
+      courierGuidanceEl.innerHTML =
+        '<strong>DTDC Counter Instructions (No Packing Material Needed):</strong><br/>' +
+        '1. Power off your device and keep charger/accessories separate.<br/>' +
+        '2. Visit your nearest <strong>DTDC branch</strong> and tell the counter:<br/>' +
+        '<em>"I want to send a fragile laptop/computer part to Kalyani, WB. I don\'t have packing material—please pack it securely in a box with bubble wrap and book it as <strong>Fragile (Prepaid)</strong> to Galaxy Reboot."</em><br/>' +
+        '3. Send a photo of the DTDC tracking receipt to <strong>+91 89185 52814</strong> on WhatsApp. After repair, we return it via Shiprocket (Prepaid or COD).';
+    }
+  }
+
+  document.querySelectorAll('input[name="visit-mode"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      const isCourier = radio.checked && radio.value === 'Courier Pickup & Drop';
+      if (courierPanel) courierPanel.hidden = !isCourier;
+    });
+  });
+
+  if (courierPackagingEl) {
+    courierPackagingEl.addEventListener('change', updateCourierGuidance);
+    updateCourierGuidance();
+  }
+
+  if (copyAddressBtn) {
+    copyAddressBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(BUSINESS_CONFIG.shopAddress);
+        showToast('Shop address copied!');
+      } catch {
+        showToast(BUSINESS_CONFIG.shopAddress);
+      }
+    });
+  }
+
   function buildBookingSummary() {
     const name = document.getElementById('customer-name')?.value.trim() || 'Customer';
     const phone = document.getElementById('customer-phone')?.value.trim() || 'Not provided';
@@ -688,12 +747,24 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector('input[name="visit-mode"]:checked')?.value || 'Home Doorstep Visit';
     const notes = document.getElementById('issue-notes')?.value.trim() || 'Please contact me to confirm.';
 
+    let courierDetails = '';
+    if (visitMode === 'Courier Pickup & Drop') {
+      const packChoice = courierPackagingEl?.value || 'Self-Packed';
+      const pincode = document.getElementById('courier-pincode')?.value.trim() || 'Not provided';
+      const returnPay = document.getElementById('return-payment')?.value || 'Prepaid (UPI)';
+      courierDetails =
+        `• Courier Option: ${packChoice}\n` +
+        `• Pickup Pin Code: ${pincode}\n` +
+        `• Return Payment: ${returnPay}\n`;
+    }
+
     return (
       `Hello Galaxy Reboot! I would like to book a service:\n\n` +
       `• Name: ${name}\n` +
       `• Phone: ${phone}\n` +
       `• Area: ${area}\n` +
       `• Visit Type: ${visitMode}\n` +
+      courierDetails +
       `• Device: ${device}\n` +
       `• Service Needed: ${service}\n` +
       `• Details / Bundle: ${notes}\n\n` +
