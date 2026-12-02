@@ -954,6 +954,674 @@ document.addEventListener('DOMContentLoaded', () => {
 
   loadReviews();
 
+  // =========================================================
+  // Galaxy Reboot Store, Cart Drawer, Checkout & Policies
+  // =========================================================
+  const PRODUCTS_API_URL = '/api/products';
+  const ORDERS_API_URL = '/api/orders';
+  const FALLBACK_PRODUCTS = [
+    {
+      id: 1,
+      name: '512GB NVMe M.2 Gen3 SSD (High-Speed)',
+      category: 'SSDs & Storage',
+      price: 3199,
+      mrp: 4299,
+      stock: 6,
+      condition: 'Brand New',
+      warranty: '3 Years Brand Warranty',
+      image_url: '',
+      description: 'Up to 5x faster boot and app loading vs SATA HDD. Free doorstep fitting available in Kalyani & nearby areas.'
+    },
+    {
+      id: 2,
+      name: '8GB DDR4 3200MHz Laptop SO-DIMM RAM',
+      category: 'RAM & Memory',
+      price: 1699,
+      mrp: 2499,
+      stock: 8,
+      condition: 'Brand New',
+      warranty: '3 Years Brand Warranty',
+      image_url: '',
+      description: 'Instant multitasking boost for Windows 10/11 laptops. Checked for compatibility before dispatch.'
+    },
+    {
+      id: 3,
+      name: '65W USB-C / Pin Laptop Fast Adapter',
+      category: 'Chargers & Batteries',
+      price: 1199,
+      mrp: 1699,
+      stock: 5,
+      condition: 'Brand New',
+      warranty: '1 Year Replacement Warranty',
+      image_url: '',
+      description: 'Original-grade surge-protected 65W adapter with power cord for HP, Dell, Lenovo, Asus, and Acer.'
+    },
+    {
+      id: 4,
+      name: 'Dell Latitude / ThinkPad Business Laptop (i5 8th Gen, 16GB/512GB)',
+      category: 'Laptops',
+      price: 21499,
+      mrp: 29999,
+      stock: 2,
+      condition: 'Tested Refurbished',
+      warranty: '6 Months Galaxy Reboot Warranty',
+      image_url: '',
+      description: '18-point lab tested, freshly serviced with new thermal paste, Windows 11 + MS Office ready to use.'
+    }
+  ];
+
+  let storeProducts = [];
+  let razorpayEnabled = false;
+  let activeCategory = 'All';
+  let searchQuery = '';
+  let cart = [];
+  try {
+    cart = JSON.parse(localStorage.getItem('gr_cart_v1') || '[]');
+    if (!Array.isArray(cart)) cart = [];
+  } catch {
+    cart = [];
+  }
+
+  const productsGrid = document.getElementById('products-grid');
+  const shopSearchInput = document.getElementById('shop-search');
+  const cartCountEl = document.getElementById('cart-count');
+  const cartSubtitleEl = document.getElementById('cart-subtitle');
+  const cartDrawer = document.getElementById('cart-drawer');
+  const cartBackdrop = document.getElementById('cart-backdrop');
+  const openCartBtn = document.getElementById('open-cart-btn');
+  const closeCartBtn = document.getElementById('close-cart-btn');
+  const cartItemsList = document.getElementById('cart-items-list');
+  const checkoutForm = document.getElementById('checkout-form');
+  const checkoutDelivery = document.getElementById('checkout-delivery');
+  const checkoutAddressGroup = document.getElementById('checkout-address-group');
+  const cartSubtotalEl = document.getElementById('cart-subtotal');
+  const cartShippingEl = document.getElementById('cart-shipping');
+  const cartTotalEl = document.getElementById('cart-total');
+  const placeOrderBtn = document.getElementById('place-order-btn');
+  const orderSuccessBox = document.getElementById('order-success-box');
+
+  function formatINR(amount) {
+    return `₹${Number(amount || 0).toLocaleString('en-IN')}`;
+  }
+
+  function saveCart() {
+    try {
+      localStorage.setItem('gr_cart_v1', JSON.stringify(cart));
+    } catch {}
+    updateCartBadge();
+  }
+
+  function updateCartBadge() {
+    const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+    if (cartCountEl) cartCountEl.textContent = String(totalQty);
+    if (cartSubtitleEl) {
+      cartSubtitleEl.textContent = `${totalQty} item${totalQty === 1 ? '' : 's'} selected`;
+    }
+  }
+
+  function categorySvgMarkup(cat) {
+    const label = (cat || '').toLowerCase();
+    if (label.includes('laptop')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>';
+    }
+    if (label.includes('ssd') || label.includes('ram')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>';
+    }
+    if (label.includes('charger') || label.includes('batter')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+    }
+    return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+  }
+
+  function renderProducts() {
+    if (!productsGrid) return;
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = storeProducts.filter((p) => {
+      const catMatch = activeCategory === 'All' || p.category === activeCategory;
+      const textMatch =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q);
+      return catMatch && textMatch;
+    });
+
+    productsGrid.innerHTML = '';
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cart-empty-state';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = 'No matching products found. Try another category or keyword.';
+      productsGrid.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((p) => {
+      const card = document.createElement('article');
+      card.className = 'product-card';
+
+      const media = document.createElement('div');
+      media.className = 'product-media';
+      if (p.image_url) {
+        const img = document.createElement('img');
+        img.src = p.image_url;
+        img.alt = p.name;
+        img.loading = 'lazy';
+        img.onerror = () => {
+          img.remove();
+          media.insertAdjacentHTML('beforeend', categorySvgMarkup(p.category));
+        };
+        media.appendChild(img);
+      } else {
+        media.insertAdjacentHTML('beforeend', categorySvgMarkup(p.category));
+      }
+
+      const badges = document.createElement('div');
+      badges.className = 'product-badges-top';
+      const condPill = document.createElement('span');
+      const isNew = (p.condition || '').toLowerCase().includes('new');
+      condPill.className = `prod-pill ${isNew ? 'new' : 'refurb'}`;
+      condPill.textContent = p.condition || 'Brand New';
+      badges.appendChild(condPill);
+
+      if (Number(p.mrp) > Number(p.price)) {
+        const pct = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+        const discPill = document.createElement('span');
+        discPill.className = 'prod-pill discount';
+        discPill.textContent = `${pct}% OFF`;
+        badges.appendChild(discPill);
+      }
+      media.appendChild(badges);
+
+      const body = document.createElement('div');
+      body.className = 'product-body';
+
+      const catEl = document.createElement('div');
+      catEl.className = 'product-cat';
+      catEl.textContent = p.category;
+
+      const titleEl = document.createElement('h3');
+      titleEl.className = 'product-title';
+      titleEl.textContent = p.name;
+
+      const descEl = document.createElement('p');
+      descEl.className = 'product-desc';
+      descEl.textContent = p.description;
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'product-meta-row';
+      const warrantyEl = document.createElement('span');
+      warrantyEl.textContent = p.warranty || 'Warranty Included';
+      const stockEl = document.createElement('span');
+      const stockNum = Number(p.stock) || 0;
+      stockEl.className = `stock-dot ${stockNum === 0 ? 'out' : stockNum <= 2 ? 'low' : 'in'}`;
+      stockEl.textContent = stockNum === 0 ? 'Out of Stock' : stockNum <= 2 ? `Only ${stockNum} left` : 'In Stock';
+      metaRow.append(warrantyEl, stockEl);
+
+      const priceRow = document.createElement('div');
+      priceRow.className = 'product-price-row';
+      const priceEl = document.createElement('span');
+      priceEl.className = 'product-price';
+      priceEl.textContent = formatINR(p.price);
+      priceRow.appendChild(priceEl);
+      if (Number(p.mrp) > Number(p.price)) {
+        const mrpEl = document.createElement('span');
+        mrpEl.className = 'product-mrp';
+        mrpEl.textContent = formatINR(p.mrp);
+        priceRow.appendChild(mrpEl);
+      }
+
+      const ctaRow = document.createElement('div');
+      ctaRow.className = 'product-cta-row';
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn btn-ghost btn-sm';
+      addBtn.textContent = stockNum === 0 ? 'Sold Out' : 'Add to Cart';
+      addBtn.disabled = stockNum === 0;
+      addBtn.addEventListener('click', () => addToCart(p, false));
+
+      const buyBtn = document.createElement('button');
+      buyBtn.type = 'button';
+      buyBtn.className = 'btn btn-primary btn-sm';
+      buyBtn.textContent = 'Buy Now';
+      buyBtn.disabled = stockNum === 0;
+      buyBtn.addEventListener('click', () => addToCart(p, true));
+
+      ctaRow.append(addBtn, buyBtn);
+      body.append(catEl, titleEl, descEl, metaRow, priceRow, ctaRow);
+      card.append(media, body);
+      productsGrid.appendChild(card);
+    });
+  }
+
+  function addToCart(product, openDrawerAfter) {
+    const existing = cart.find((c) => Number(c.id) === Number(product.id));
+    const maxStock = Number(product.stock) || 1;
+    if (existing) {
+      if (existing.qty >= maxStock) {
+        showToast(`Maximum available stock (${maxStock}) reached.`);
+        if (openDrawerAfter) openCart();
+        return;
+      }
+      existing.qty += 1;
+    } else {
+      cart.push({
+        id: product.id,
+        name: product.name,
+        price: Number(product.price),
+        stock: maxStock,
+        qty: 1
+      });
+    }
+    saveCart();
+    renderCart();
+    if (openDrawerAfter) {
+      openCart();
+    } else {
+      showToast(`${product.name} added to cart!`);
+    }
+  }
+
+  function getShippingFee() {
+    const mode = checkoutDelivery?.value || 'Shiprocket Standard Delivery';
+    const pay = document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
+    if (mode === 'Kalyani Shop Pickup') return 0;
+    if (mode === 'Same-Day Bike Delivery') return 99;
+    if (pay === 'Cash on Delivery (COD)') return 119;
+    return 69;
+  }
+
+  function renderCart() {
+    if (!cartItemsList) return;
+    if (orderSuccessBox) orderSuccessBox.hidden = true;
+    cartItemsList.innerHTML = '';
+
+    if (cart.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'cart-empty-state';
+      empty.textContent = 'Your cart is empty. Add any SSD, RAM, laptop, or accessory from the Store!';
+      cartItemsList.appendChild(empty);
+      if (checkoutForm) checkoutForm.hidden = true;
+      updateCartBadge();
+      return;
+    }
+
+    if (checkoutForm) checkoutForm.hidden = false;
+
+    let subtotal = 0;
+    cart.forEach((item, idx) => {
+      subtotal += Number(item.price) * Number(item.qty);
+      const row = document.createElement('div');
+      row.className = 'cart-item-row';
+
+      const info = document.createElement('div');
+      const title = document.createElement('div');
+      title.style.fontWeight = '700';
+      title.style.fontSize = '0.9rem';
+      title.textContent = item.name;
+      const sub = document.createElement('div');
+      sub.style.fontSize = '0.82rem';
+      sub.style.color = 'var(--text-muted)';
+      sub.textContent = `${formatINR(item.price)} × ${item.qty} = ${formatINR(item.price * item.qty)}`;
+      info.append(title, sub);
+
+      const controls = document.createElement('div');
+      controls.className = 'cart-qty-controls';
+      const minus = document.createElement('button');
+      minus.type = 'button';
+      minus.className = 'qty-btn';
+      minus.textContent = '−';
+      minus.addEventListener('click', () => {
+        if (item.qty > 1) item.qty -= 1;
+        else cart.splice(idx, 1);
+        saveCart();
+        renderCart();
+      });
+
+      const qtyText = document.createElement('span');
+      qtyText.style.minWidth = '18px';
+      qtyText.style.textAlign = 'center';
+      qtyText.textContent = String(item.qty);
+
+      const plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'qty-btn';
+      plus.textContent = '+';
+      plus.addEventListener('click', () => {
+        if (item.qty < (item.stock || 10)) {
+          item.qty += 1;
+          saveCart();
+          renderCart();
+        } else {
+          showToast('No more stock available for this item.');
+        }
+      });
+
+      controls.append(minus, qtyText, plus);
+      row.append(info, controls);
+      cartItemsList.appendChild(row);
+    });
+
+    const shipping = getShippingFee();
+    if (cartSubtotalEl) cartSubtotalEl.textContent = formatINR(subtotal);
+    if (cartShippingEl) cartShippingEl.textContent = shipping === 0 ? 'FREE' : formatINR(shipping);
+    if (cartTotalEl) cartTotalEl.textContent = formatINR(subtotal + shipping);
+    if (checkoutAddressGroup && checkoutDelivery) {
+      checkoutAddressGroup.hidden = checkoutDelivery.value === 'Kalyani Shop Pickup';
+    }
+    updateCartBadge();
+  }
+
+  function openCart() {
+    renderCart();
+    if (cartBackdrop) cartBackdrop.hidden = false;
+    if (cartDrawer) cartDrawer.hidden = false;
+  }
+
+  function closeCart() {
+    if (cartBackdrop) cartBackdrop.hidden = true;
+    if (cartDrawer) cartDrawer.hidden = true;
+  }
+
+  if (openCartBtn) openCartBtn.addEventListener('click', openCart);
+  if (closeCartBtn) closeCartBtn.addEventListener('click', closeCart);
+  if (cartBackdrop) cartBackdrop.addEventListener('click', closeCart);
+
+  if (checkoutDelivery) checkoutDelivery.addEventListener('change', renderCart);
+  document.querySelectorAll('input[name="checkout-payment"]').forEach((r) => {
+    r.addEventListener('change', renderCart);
+  });
+
+  document.querySelectorAll('#shop-filters .tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#shop-filters .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCategory = btn.dataset.category || 'All';
+      renderProducts();
+    });
+  });
+
+  if (shopSearchInput) {
+    shopSearchInput.addEventListener('input', () => {
+      searchQuery = shopSearchInput.value || '';
+      renderProducts();
+    });
+  }
+
+  async function loadProducts() {
+    if (!productsGrid) return;
+    try {
+      const res = await fetch(PRODUCTS_API_URL);
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.products)) {
+        storeProducts = data.products;
+        razorpayEnabled = Boolean(data.razorpayEnabled);
+      } else {
+        storeProducts = FALLBACK_PRODUCTS;
+      }
+    } catch {
+      storeProducts = FALLBACK_PRODUCTS;
+    }
+    renderProducts();
+  }
+
+  function ensureRazorpayLoaded() {
+    return new Promise((resolve, reject) => {
+      if (window.Razorpay) return resolve();
+      const s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('Could not load Razorpay'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function showOrderConfirmation(order) {
+    if (!orderSuccessBox) return;
+    cart = [];
+    saveCart();
+    if (cartItemsList) cartItemsList.innerHTML = '';
+    if (checkoutForm) checkoutForm.hidden = true;
+
+    const itemLines = (order.items || [])
+      .map((i) => `${i.name} × ${i.qty} (${formatINR(i.lineTotal)})`)
+      .join('\n• ');
+
+    const waMsg = encodeURIComponent(
+      `Hello Galaxy Reboot! I placed an order:\n\n` +
+        `• Order ID: ${order.order_code}\n` +
+        `• Name: ${order.customer_name}\n` +
+        `• Phone: ${order.phone}\n` +
+        `• Delivery: ${order.delivery_mode}\n` +
+        `• Payment: ${order.payment_method} (${order.payment_status})\n` +
+        `• Items:\n• ${itemLines}\n` +
+        `• Total: ${formatINR(order.total)}`
+    );
+
+    orderSuccessBox.innerHTML = '';
+    const title = document.createElement('h4');
+    title.style.fontFamily = 'var(--font-display)';
+    title.style.fontSize = '1.15rem';
+    title.textContent = `Order Confirmed: ${order.order_code}`;
+
+    const summary = document.createElement('p');
+    summary.style.fontSize = '0.9rem';
+    summary.style.color = 'var(--text-secondary)';
+    summary.textContent = `Total: ${formatINR(order.total)} • Payment: ${order.payment_method} (${order.payment_status}). Save your Order ID to track delivery anytime.`;
+
+    const waBtn = document.createElement('a');
+    waBtn.href = `https://wa.me/${BUSINESS_CONFIG.phoneRaw}?text=${waMsg}`;
+    waBtn.target = '_blank';
+    waBtn.rel = 'noopener';
+    waBtn.className = 'btn btn-whatsapp btn-sm';
+    waBtn.textContent =
+      order.payment_status === 'Paid (Online)'
+        ? 'Get Receipt on WhatsApp →'
+        : 'Confirm & Get UPI / Dispatch Link on WhatsApp →';
+
+    const doneBtn = document.createElement('button');
+    doneBtn.type = 'button';
+    doneBtn.className = 'btn btn-ghost btn-sm';
+    doneBtn.textContent = 'Continue Shopping';
+    doneBtn.addEventListener('click', closeCart);
+
+    orderSuccessBox.append(title, summary, waBtn, doneBtn);
+    orderSuccessBox.hidden = false;
+    loadProducts();
+  }
+
+  async function submitFinalOrder(payload) {
+    const res = await fetch(ORDERS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Order failed');
+    showOrderConfirmation(data.order);
+  }
+
+  if (checkoutForm) {
+    checkoutForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const customerName = document.getElementById('checkout-name').value.trim();
+      const phone = document.getElementById('checkout-phone').value.trim();
+      const pincode = document.getElementById('checkout-pincode').value.trim();
+      const address = document.getElementById('checkout-address').value.trim();
+      const notes = document.getElementById('checkout-notes').value.trim();
+      const deliveryMode = checkoutDelivery.value;
+      const paymentMethod =
+        document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
+
+      if (!customerName || phone.replace(/\D/g, '').length < 10) {
+        return showToast('Please enter your name and valid 10-digit phone number.');
+      }
+      if (deliveryMode !== 'Kalyani Shop Pickup' && (!address || pincode.length < 6)) {
+        return showToast('Please enter full address and 6-digit PIN code.');
+      }
+
+      const payload = {
+        customerName,
+        phone,
+        pincode,
+        address,
+        notes,
+        deliveryMode,
+        paymentMethod,
+        items: cart.map((c) => ({ id: c.id, qty: c.qty }))
+      };
+
+      placeOrderBtn.disabled = true;
+      placeOrderBtn.textContent = 'Processing...';
+      try {
+        if (paymentMethod !== 'Cash on Delivery (COD)' && razorpayEnabled) {
+          await ensureRazorpayLoaded();
+          const initRes = await fetch(ORDERS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...payload, action: 'create_razorpay_order' })
+          });
+          const initData = await initRes.json();
+          if (!initData.ok) throw new Error(initData.error || 'Could not start online checkout');
+
+          const rzp = new window.Razorpay({
+            key: initData.keyId,
+            amount: initData.amount,
+            currency: initData.currency,
+            name: 'Galaxy Reboot Store',
+            description: 'PC Parts & Electronics Order',
+            order_id: initData.razorpayOrderId,
+            prefill: { name: customerName, contact: phone },
+            theme: { color: '#4385c6' },
+            handler: async (response) => {
+              try {
+                await submitFinalOrder({
+                  ...payload,
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature
+                });
+              } catch (err) {
+                showToast(err.message || 'Payment verification failed.');
+              }
+            }
+          });
+          rzp.open();
+        } else {
+          await submitFinalOrder(payload);
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not place order right now.');
+      } finally {
+        placeOrderBtn.disabled = false;
+        placeOrderBtn.textContent = 'Place Order →';
+      }
+    });
+  }
+
+  // Order Tracking & Store Policy Modal
+  const infoBackdrop = document.getElementById('info-modal-backdrop');
+  const infoTitle = document.getElementById('info-modal-title');
+  const infoBody = document.getElementById('info-modal-body');
+  const closeInfoModal = document.getElementById('close-info-modal');
+  const openTrackBtn = document.getElementById('open-track-btn');
+
+  function openInfoModal(title, htmlContent) {
+    if (!infoBackdrop || !infoTitle || !infoBody) return;
+    infoTitle.textContent = title;
+    infoBody.innerHTML = htmlContent;
+    infoBackdrop.hidden = false;
+  }
+
+  if (closeInfoModal) {
+    closeInfoModal.addEventListener('click', () => {
+      if (infoBackdrop) infoBackdrop.hidden = true;
+    });
+  }
+  if (infoBackdrop) {
+    infoBackdrop.addEventListener('click', (e) => {
+      if (e.target === infoBackdrop) infoBackdrop.hidden = true;
+    });
+  }
+
+  if (openTrackBtn) {
+    openTrackBtn.addEventListener('click', () => {
+      openInfoModal(
+        'Track Your Store Order',
+        `<form id="track-order-form" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="field"><label for="track-code">Order ID</label><input id="track-code" type="text" placeholder="e.g. GR-123456" required /></div>
+          <div class="field"><label for="track-phone">10-Digit Mobile Number</label><input id="track-phone" type="tel" placeholder="Mobile used at checkout" required /></div>
+          <button type="submit" class="btn btn-primary btn-sm">Check Order Status</button>
+        </form>
+        <div id="track-result" style="margin-top:14px;"></div>`
+      );
+      const trackForm = document.getElementById('track-order-form');
+      const trackResult = document.getElementById('track-result');
+      if (trackForm && trackResult) {
+        trackForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const code = document.getElementById('track-code').value.trim();
+          const phone = document.getElementById('track-phone').value.trim();
+          trackResult.textContent = 'Checking...';
+          try {
+            const res = await fetch(
+              `${ORDERS_API_URL}?order_code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`
+            );
+            const data = await res.json();
+            if (!data.ok) {
+              trackResult.textContent = data.error || 'Order not found.';
+              return;
+            }
+            const o = data.order;
+            trackResult.innerHTML = '';
+            const box = document.createElement('div');
+            box.className = 'courier-guide-box';
+            box.textContent = `Order ${o.order_code} • Status: ${o.status} • Payment: ${o.payment_status} • Total: ${formatINR(o.total)}${o.tracking_id ? ` • Tracking ID: ${o.tracking_id}` : ''}`;
+            trackResult.appendChild(box);
+          } catch {
+            trackResult.textContent = 'Unable to check order right now.';
+          }
+        });
+      }
+    });
+  }
+
+  const POLICY_DOCS = {
+    shipping: {
+      title: 'Shipping & COD Policy',
+      body: `<p><strong>Dispatch Time:</strong> In-stock items ship within 24–48 business hours via Shiprocket or Same-Day Bike Delivery (Kalyani / Kolkata nearby).</p>
+             <p style="margin-top:10px;"><strong>Shipping & COD:</strong> Prepaid orders enjoy lower shipping fees. Cash on Delivery (COD) is available on eligible pin codes with an additional COD handling fee.</p>
+             <p style="margin-top:10px;"><strong>Service Pickups:</strong> For repair courier pickups sent to our shop, pickup shipping is prepaid prior to dispatch.</p>`
+    },
+    refund: {
+      title: 'Return, Replacement & Warranty Policy',
+      body: `<p><strong>7-Day DOA Replacement:</strong> Physical damage or Dead-On-Arrival parts reported within 48 hours of delivery with an unboxing video qualify for free replacement or full refund.</p>
+             <p style="margin-top:10px;"><strong>Warranty:</strong> Brand-new sealed parts carry official manufacturer warranty. Tested refurbished laptops/parts carry the Galaxy Reboot warranty shown on the product card.</p>
+             <p style="margin-top:10px;"><strong>Cancellations:</strong> Orders can be cancelled before dispatch by contacting +91 89185 52814 or galaxy.reboot.shop@gmail.com.</p>`
+    },
+    privacy: {
+      title: 'Privacy Policy',
+      body: `<p>Galaxy Reboot collects only the name, phone number, delivery address, and device details needed to fulfill your repair booking or store order.</p>
+             <p style="margin-top:10px;">We never sell or share customer details with third parties other than authorized logistics partners (Shiprocket / DTDC) and payment processors needed to complete your order.</p>`
+    },
+    terms: {
+      title: 'Terms & Conditions',
+      body: `<p>Operated by <strong>Galaxy Reboot</strong> (${BUSINESS_CONFIG.shopAddress}).</p>
+             <p style="margin-top:10px;">Doorstep ₹300 inspection charge is waived whenever you proceed with a paid service. Store product prices are listed in INR and stock is confirmed upon order placement.</p>`
+    }
+  };
+
+  document.querySelectorAll('.policy-link[data-policy]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const doc = POLICY_DOCS[btn.dataset.policy];
+      if (doc) openInfoModal(doc.title, doc.body);
+    });
+  });
+
+  updateCartBadge();
+  loadProducts();
+
   // PWA Install Prompt
   let deferredPrompt = null;
   const installBtn = document.getElementById('install-app-btn');
