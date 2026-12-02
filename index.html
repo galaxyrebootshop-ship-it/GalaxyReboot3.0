@@ -877,9 +877,60 @@
                   <input type="radio" name="visit-mode" value="Kalyani Shop Drop-Off" />
                   <span>Kalyani Shop Drop-Off</span>
                 </label>
+                <label class="radio-pill">
+                  <input type="radio" name="visit-mode" value="Courier Pickup & Drop" />
+                  <span>Courier Pickup &amp; Drop</span>
+                </label>
               </div>
             </div>
 
+            <!-- Courier Pickup & Drop Options (shown only when Courier is selected) -->
+            <div class="courier-panel" id="courier-panel" hidden>
+              <div class="courier-rule-banner">
+                <strong>Courier Rules:</strong> Pickup shipping to our shop must be <strong>Prepaid</strong> before dispatch. After repair, return delivery can be <strong>Prepaid (UPI)</strong> or <strong>Cash on Delivery (COD)</strong>.
+              </div>
+
+              <div class="field" style="margin-top: 12px;">
+                <label for="courier-packaging">Packaging &amp; Pickup Option</label>
+                <select id="courier-packaging">
+                  <option value="Self-Packed — Shiprocket Pickup (Prepaid)">
+                    Yes, I have a box &amp; bubble wrap — Book Shiprocket Pickup (Prepaid)
+                  </option>
+                  <option value="No Packing Material (Kolkata/Kalyani) — Same-Day Bike Pickup in Laptop Bag (Prepaid)">
+                    No packing material (Kolkata / Kalyani nearby) — Same-Day Bike Pickup in Laptop Bag (Prepaid)
+                  </option>
+                  <option value="No Packing Material (Outside Area) — Drop at DTDC Counter (Prepaid)">
+                    No packing material (Outside area) — I will drop at nearest DTDC Counter
+                  </option>
+                </select>
+              </div>
+
+              <div class="form-grid two-col" style="margin-top: 12px;">
+                <div class="field" id="courier-pincode-wrap">
+                  <label for="courier-pincode">Your Pickup Pin Code</label>
+                  <input type="text" id="courier-pincode" maxlength="6" inputmode="numeric" placeholder="e.g. 741235" />
+                </div>
+                <div class="field">
+                  <label for="return-payment">Return Delivery Payment</label>
+                  <select id="return-payment">
+                    <option value="Prepaid (UPI — No COD Fee)">Prepaid via UPI (Lower Fee)</option>
+                    <option value="Cash on Delivery (COD)">Cash on Delivery (COD — Extra Fee Applies)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="courier-guide-box" id="courier-guidance"></div>
+
+              <div class="courier-address-bar">
+                <div>
+                  <span style="font-size: 0.78rem; color: var(--text-muted); display: block;">Galaxy Reboot Shop Address:</span>
+                  <strong id="shop-address-preview" style="font-size: 0.88rem;"></strong>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="copy-shop-address-btn">
+                  Copy Address
+                </button>
+              </div>
+            </div>
             <div class="field" style="margin-top: 16px;">
               <label for="issue-notes">Exact Address / Issue Details</label>
               <textarea
