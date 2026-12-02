@@ -39,6 +39,33 @@ export async function onRequestPost({ request, env }) {
   return Response.json({ ok: true, approved: true }, { status: 201 });
 }
 
+export async function onRequestPut({ request, env }) {
+  const adminKey = request.headers.get('x-admin-key') || '';
+  if (!env.ADMIN_SECRET || adminKey !== env.ADMIN_SECRET) {
+    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  }
+
+  const data = await request.json().catch(() => ({}));
+  const id = Number(data.id);
+  const name = String(data.name || '').trim().slice(0, 60);
+  const area = String(data.area || 'Kalyani').trim().slice(0, 50);
+  const service = String(data.service || 'Full Laptop / PC Service').trim().slice(0, 80);
+  const rating = Math.min(5, Math.max(1, Number(data.rating) || 5));
+  const feedback = String(data.feedback || '').trim().slice(0, 500);
+
+  if (!id || !name || !feedback) {
+    return Response.json({ ok: false, error: 'Valid id, name, and feedback are required.' }, { status: 400 });
+  }
+
+  await env.DB.prepare(
+    'UPDATE reviews SET name = ?, area = ?, service = ?, rating = ?, feedback = ? WHERE id = ?'
+  )
+    .bind(name, area, service, rating, feedback, id)
+    .run();
+
+  return Response.json({ ok: true });
+}
+
 export async function onRequestDelete({ request, env }) {
   const adminKey = request.headers.get('x-admin-key') || '';
   if (!env.ADMIN_SECRET || adminKey !== env.ADMIN_SECRET) {
