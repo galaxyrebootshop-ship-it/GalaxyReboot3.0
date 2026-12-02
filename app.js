@@ -709,7 +709,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '<strong>DTDC Counter Instructions (No Packing Material Needed):</strong><br/>' +
         '1. Power off your device and keep charger/accessories separate.<br/>' +
         '2. Visit your nearest <strong>DTDC branch</strong> and tell the counter:<br/>' +
-        '<em>"I want to send a fragile laptop/computer part to Kalyani, WB. I don\'t have packing material—please pack it securely in a box with bubble wrap and book it as <strong>Fragile (Prepaid)</strong> to Galaxy Reboot."</em><br/>' +
+        '<em>"I want to send a fragile laptop/computer part to Haringhata / Kalyani, Nadia, WB (741249). I don\'t have packing material—please pack it securely in a box with bubble wrap and book it as <strong>Fragile (Prepaid)</strong> to Galaxy Reboot."</em><br/>' +
         '3. Send a photo of the DTDC tracking receipt to <strong>+91 89185 52814</strong> on WhatsApp. After repair, we return it via Shiprocket (Prepaid or COD).';
     }
   }
@@ -1032,8 +1032,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const closeCartBtn = document.getElementById('close-cart-btn');
   const cartItemsList = document.getElementById('cart-items-list');
   const checkoutForm = document.getElementById('checkout-form');
-  const checkoutDelivery = document.getElementById('checkout-delivery');
-  const checkoutAddressGroup = document.getElementById('checkout-address-group');
+  const checkoutPincodeInput = document.getElementById('checkout-pincode');
+  const standardCardEl = document.getElementById('standard-card');
+  const samedayCardEl = document.getElementById('sameday-card');
+  const samedayRadioEl = document.getElementById('sameday-radio');
+  const samedayPinStatusEl = document.getElementById('sameday-pin-status');
+  const stdFeeLabelEl = document.getElementById('std-fee-label');
   const cartSubtotalEl = document.getElementById('cart-subtotal');
   const cartShippingEl = document.getElementById('cart-shipping');
   const cartTotalEl = document.getElementById('cart-total');
@@ -1223,10 +1227,55 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function isNearbyPincode(pin) {
+    return /^7(412|431|432|00)\d{2}$/.test(String(pin || '').trim());
+  }
+
+  function getSelectedDeliveryMode() {
+    return (
+      document.querySelector('input[name="checkout-delivery"]:checked')?.value ||
+      'Shiprocket Standard Delivery'
+    );
+  }
+
+  function updateDeliverySegments() {
+    const pin = (checkoutPincodeInput?.value || '').trim();
+    const pay =
+      document.querySelector('input[name="checkout-payment"]:checked')?.value ||
+      'UPI / Instant QR';
+    const stdFee = pay === 'Cash on Delivery (COD)' ? 119 : 69;
+    if (stdFeeLabelEl) stdFeeLabelEl.textContent = formatINR(stdFee);
+
+    if (!samedayCardEl || !samedayRadioEl || !samedayPinStatusEl) return;
+
+    samedayPinStatusEl.classList.remove('ok', 'no');
+    if (pin.length < 6) {
+      samedayCardEl.classList.remove('disabled');
+      samedayRadioEl.disabled = false;
+      samedayPinStatusEl.textContent = 'Enter 6-digit PIN above to check eligibility';
+      return;
+    }
+
+    if (isNearbyPincode(pin)) {
+      samedayCardEl.classList.remove('disabled');
+      samedayRadioEl.disabled = false;
+      samedayPinStatusEl.classList.add('ok');
+      samedayPinStatusEl.textContent = `✓ Instant Same-Day Express available for PIN ${pin}!`;
+    } else {
+      samedayCardEl.classList.add('disabled');
+      samedayRadioEl.disabled = true;
+      samedayPinStatusEl.classList.add('no');
+      samedayPinStatusEl.textContent = `Not available for PIN ${pin} — Standard Delivery selected`;
+      const stdRadio = standardCardEl?.querySelector('input[type="radio"]');
+      if (samedayRadioEl.checked && stdRadio) {
+        stdRadio.checked = true;
+      }
+    }
+  }
+
   function getShippingFee() {
-    const mode = checkoutDelivery?.value || 'Shiprocket Standard Delivery';
+    const mode = getSelectedDeliveryMode();
     const pay = document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
-    if (mode === 'Kalyani Shop Pickup') return 0;
     if (mode === 'Same-Day Bike Delivery') return 99;
     if (pay === 'Cash on Delivery (COD)') return 119;
     return 69;
@@ -1303,13 +1352,11 @@ document.addEventListener('DOMContentLoaded', () => {
       cartItemsList.appendChild(row);
     });
 
+    updateDeliverySegments();
     const shipping = getShippingFee();
     if (cartSubtotalEl) cartSubtotalEl.textContent = formatINR(subtotal);
-    if (cartShippingEl) cartShippingEl.textContent = shipping === 0 ? 'FREE' : formatINR(shipping);
+    if (cartShippingEl) cartShippingEl.textContent = formatINR(shipping);
     if (cartTotalEl) cartTotalEl.textContent = formatINR(subtotal + shipping);
-    if (checkoutAddressGroup && checkoutDelivery) {
-      checkoutAddressGroup.hidden = checkoutDelivery.value === 'Kalyani Shop Pickup';
-    }
     updateCartBadge();
   }
 
@@ -1328,7 +1375,15 @@ document.addEventListener('DOMContentLoaded', () => {
   if (closeCartBtn) closeCartBtn.addEventListener('click', closeCart);
   if (cartBackdrop) cartBackdrop.addEventListener('click', closeCart);
 
-  if (checkoutDelivery) checkoutDelivery.addEventListener('change', renderCart);
+  if (checkoutPincodeInput) {
+    checkoutPincodeInput.addEventListener('input', () => {
+      updateDeliverySegments();
+      renderCart();
+    });
+  }
+  document.querySelectorAll('input[name="checkout-delivery"]').forEach((r) => {
+    r.addEventListener('change', renderCart);
+  });
   document.querySelectorAll('input[name="checkout-payment"]').forEach((r) => {
     r.addEventListener('change', renderCart);
   });
@@ -1450,15 +1505,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const pincode = document.getElementById('checkout-pincode').value.trim();
       const address = document.getElementById('checkout-address').value.trim();
       const notes = document.getElementById('checkout-notes').value.trim();
-      const deliveryMode = checkoutDelivery.value;
+      const deliveryMode = getSelectedDeliveryMode();
       const paymentMethod =
         document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
 
       if (!customerName || phone.replace(/\D/g, '').length < 10) {
         return showToast('Please enter your name and valid 10-digit phone number.');
       }
-      if (deliveryMode !== 'Kalyani Shop Pickup' && (!address || pincode.length < 6)) {
-        return showToast('Please enter full address and 6-digit PIN code.');
+      if (!address || !/^\d{6}$/.test(pincode)) {
+        return showToast('Please enter full address and a valid 6-digit PIN code.');
+      }
+      if (deliveryMode === 'Same-Day Bike Delivery' && !isNearbyPincode(pincode)) {
+        return showToast('Same-Day Bike Delivery is only available for nearby Nadia/Kolkata PINs.');
       }
 
       const payload = {
