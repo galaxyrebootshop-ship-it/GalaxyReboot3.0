@@ -1085,18 +1085,9 @@
       <div id="cart-items-list" class="cart-items-list"></div>
 
       <form id="checkout-form" class="checkout-form" hidden novalidate>
-        <h4 class="checkout-heading">Delivery &amp; Payment</h4>
+        <h4 class="checkout-heading">Delivery Address &amp; Speed</h4>
 
-        <div class="field">
-          <label for="checkout-delivery">Delivery Method</label>
-          <select id="checkout-delivery">
-            <option value="Shiprocket Standard Delivery">Shiprocket Standard Delivery (All India)</option>
-            <option value="Same-Day Bike Delivery">Same-Day Bike Delivery (Kalyani / Kolkata — ₹99)</option>
-            <option value="Kalyani Shop Pickup">Pickup from Haringhata / Kalyani Shop (FREE)</option>
-          </select>
-        </div>
-
-        <div class="form-grid two-col" style="margin-top: 12px;">
+        <div class="form-grid two-col">
           <div class="field">
             <label for="checkout-name">Full Name</label>
             <input type="text" id="checkout-name" placeholder="Your name" required />
@@ -1107,20 +1098,49 @@
           </div>
         </div>
 
-        <div id="checkout-address-group" style="margin-top: 12px;">
-          <div class="form-grid two-col">
-            <div class="field">
-              <label for="checkout-pincode">Pin Code</label>
-              <input type="text" id="checkout-pincode" maxlength="6" inputmode="numeric" placeholder="e.g. 741249" />
-            </div>
-            <div class="field">
-              <label for="checkout-notes">Note (Optional)</label>
-              <input type="text" id="checkout-notes" placeholder="e.g. Need fitting too" />
-            </div>
+        <div class="form-grid two-col" style="margin-top: 12px;">
+          <div class="field">
+            <label for="checkout-pincode">Delivery Pin Code (6 digits)</label>
+            <input type="text" id="checkout-pincode" maxlength="6" inputmode="numeric" placeholder="e.g. 741249" required />
           </div>
-          <div class="field" style="margin-top: 12px;">
-            <label for="checkout-address">Full Delivery Address</label>
-            <textarea id="checkout-address" rows="2" placeholder="House/Flat no., street, landmark, city..."></textarea>
+          <div class="field">
+            <label for="checkout-notes">Note (Optional)</label>
+            <input type="text" id="checkout-notes" placeholder="e.g. Need fitting too" />
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 12px;">
+          <label for="checkout-address">Full Delivery Address</label>
+          <textarea id="checkout-address" rows="2" placeholder="House/Flat no., street, landmark, city, state..." required></textarea>
+        </div>
+
+        <div class="field" style="margin-top: 14px;">
+          <label>Choose Delivery Speed</label>
+          <div class="delivery-segments">
+            <label class="delivery-card regular" id="standard-card">
+              <input type="radio" name="checkout-delivery" value="Shiprocket Standard Delivery" checked />
+              <div class="delivery-card-content">
+                <div class="delivery-card-top">
+                  <span class="delivery-badge regular">REGULAR • ALL INDIA</span>
+                  <strong class="delivery-price" id="std-fee-label">₹69</strong>
+                </div>
+                <strong class="delivery-title">Standard Delivery (Shiprocket)</strong>
+                <small class="delivery-sub">Estimated 2–5 business days • Tracked courier</small>
+              </div>
+            </label>
+
+            <label class="delivery-card premium" id="sameday-card">
+              <input type="radio" name="checkout-delivery" id="sameday-radio" value="Same-Day Bike Delivery" />
+              <div class="delivery-card-content">
+                <div class="delivery-card-top">
+                  <span class="delivery-badge premium">⚡ PREMIUM • EXPRESS</span>
+                  <strong class="delivery-price">₹99</strong>
+                </div>
+                <strong class="delivery-title">Same-Day Bike Delivery</strong>
+                <small class="delivery-sub">Priority Shiprocket Quick rider today • Nearby Nadia &amp; Kolkata</small>
+                <span class="pin-eligibility" id="sameday-pin-status">Enter 6-digit PIN above to check eligibility</span>
+              </div>
+            </label>
           </div>
         </div>
 
