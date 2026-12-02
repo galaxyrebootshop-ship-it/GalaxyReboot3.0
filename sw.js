@@ -1,4 +1,4 @@
-const CACHE_NAME = 'galaxy-reboot-v5';
+const CACHE_NAME = 'galaxy-reboot-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -31,11 +31,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first for fresh updates, falling back to cache when offline
+// Network-first for fresh updates, never intercepting /api/ routes
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(event.request)
