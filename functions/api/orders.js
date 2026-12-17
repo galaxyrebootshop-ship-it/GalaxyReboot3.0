@@ -10,6 +10,13 @@ import {
   verifyRazorpaySignature
 } from '../_lib/razorpay.js';
 import { ensureSellerTables } from '../_lib/seller-auth.js';
+import {
+  CATEGORY_TO_TIER,
+  PARCEL_TIERS,
+  computeParcelProfile,
+  computeShippingQuote,
+  getSameDayZoneInfo
+} from '../_lib/shipping.js';
 
 export async function ensureOrdersTable(db) {
   await db.prepare(`
@@ -32,6 +39,7 @@ export async function ensureOrdersTable(db) {
       shipping_fee INTEGER NOT NULL DEFAULT 0,
       promo_code TEXT DEFAULT '',
       discount_amount INTEGER NOT NULL DEFAULT 0,
+      shipping_meta TEXT DEFAULT '',
       total INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'New',
       tracking_id TEXT DEFAULT '',
@@ -51,16 +59,13 @@ export async function ensureOrdersTable(db) {
   try {
     await db.prepare("ALTER TABLE orders ADD COLUMN razorpay_signature TEXT DEFAULT ''").run();
   } catch {}
+  try {
+    await db.prepare("ALTER TABLE orders ADD COLUMN shipping_meta TEXT DEFAULT ''").run();
+  } catch {}
 }
 
 function isNearbyPincode(pincode) {
-  return /^7(412|431|432|00)\d{2}$/.test(String(pincode || '').trim());
-}
-
-function computeShippingFee(deliveryMode, paymentMethod) {
-  if (deliveryMode === 'Same-Day Bike Delivery') return 99;
-  if (paymentMethod === 'Cash on Delivery (COD)') return 119;
-  return 69;
+  return getSameDayZoneInfo(pincode).eligible;
 }
 
 async function resolveCityState(pincode) {
@@ -106,6 +111,7 @@ async function pushOrderToShiprocket(env, orderRecord) {
   const items = Array.isArray(orderRecord.items)
     ? orderRecord.items
     : JSON.parse(orderRecord.items_json || '[]');
+  const parcel = computeParcelProfile(items);
 
   const now = new Date();
   const orderDate = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')} ${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`;
@@ -138,10 +144,11 @@ async function pushOrderToShiprocket(env, orderRecord) {
       })),
       payment_method: orderRecord.payment_method === 'Cash on Delivery (COD)' ? 'COD' : 'Prepaid',
       sub_total: orderRecord.subtotal,
-      length: 25,
-      breadth: 20,
-      height: 10,
-      weight: 0.8
+      shipping_charges: Number(orderRecord.shipping_fee || 0),
+      length: parcel.dimensions.length,
+      breadth: parcel.dimensions.breadth,
+      height: parcel.dimensions.height,
+      weight: parcel.dimensions.weight
     })
   });
 
@@ -204,7 +211,7 @@ async function resolveVerifiedCart(db, rawItems) {
     const productId = Number(item.id);
     const qty = Math.min(20, Math.max(1, Math.round(Number(item.qty) || 1)));
     const product = await db.prepare(
-      'SELECT id, name, price, stock, cod_available, seller_id, seller_name, approved FROM products WHERE id = ?'
+      'SELECT id, name, category, price, stock, cod_available, seller_id, seller_name, approved FROM products WHERE id = ?'
     )
       .bind(productId)
       .first();
@@ -224,6 +231,7 @@ async function resolveVerifiedCart(db, rawItems) {
     verifiedItems.push({
       id: product.id,
       name: product.name,
+      category: product.category || '',
       price: Number(product.price),
       qty,
       lineTotal,
@@ -489,6 +497,8 @@ export async function onRequestGet({ request, env }) {
         razorpayEnabled,
         razorpayMode: razorpayEnabled ? (keyId.startsWith('rzp_live_') ? 'live' : 'test') : 'off',
         razorpayWebhookConfigured: Boolean(env.RAZORPAY_WEBHOOK_SECRET),
+        parcelTiers: PARCEL_TIERS,
+        categoryToTier: CATEGORY_TO_TIER,
         orders: results || []
       });
     }
@@ -641,12 +651,6 @@ export async function onRequestPost({ request, env }) {
     if (!address || !/^\d{6}$/.test(pincode)) {
       return Response.json({ ok: false, error: 'Please enter full delivery address and a 6-digit PIN code.' }, { status: 400 });
     }
-    if (deliveryMode === 'Same-Day Bike Delivery' && !isNearbyPincode(pincode)) {
-      return Response.json(
-        { ok: false, error: 'Same-Day Bike Delivery is only available for nearby Nadia/Kolkata PINs.' },
-        { status: 400 }
-      );
-    }
 
     const { verifiedItems, subtotal, codAllowed } = await resolveVerifiedCart(env.DB, data.items);
     if (paymentMethod === 'Cash on Delivery (COD)' && !codAllowed) {
@@ -656,7 +660,30 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const baseShippingFee = computeShippingFee(deliveryMode, paymentMethod);
+    const shippingQuote = computeShippingQuote({
+      items: verifiedItems,
+      subtotalOverride: subtotal,
+      pincode,
+      deliveryMode,
+      paymentMethod
+    });
+    if (deliveryMode === 'Same-Day Bike Delivery' && !shippingQuote.sameDayEligible) {
+      return Response.json(
+        { ok: false, error: shippingQuote.sameDayReason || 'Same-Day delivery is not available for this address or parcel size.' },
+        { status: 400 }
+      );
+    }
+
+    const baseShippingFee = shippingQuote.activeShippingTotal;
+    const shippingMetaJson = JSON.stringify({
+      parcelTier: shippingQuote.parcelTier,
+      parcelLabel: shippingQuote.parcelLabel,
+      billedWeightKg: shippingQuote.billedWeightKg,
+      courierFee: shippingQuote.activeCourierFee,
+      packagingFee: shippingQuote.packagingFee,
+      codSurcharge: shippingQuote.codSurcharge,
+      zoneLabel: shippingQuote.zoneLabel
+    });
     let promoCode = '';
     let discountAmount = 0;
     let shippingFee = baseShippingFee;
@@ -695,8 +722,8 @@ export async function onRequestPost({ request, env }) {
         `INSERT INTO orders (
           order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
           payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature,
-          items_json, subtotal, shipping_fee, promo_code, discount_amount, total, status, tracking_id, notes, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Online Payment', ?, '', '', ?, ?, ?, ?, ?, ?, 'Awaiting Payment', '', ?, ?)`
+          items_json, subtotal, shipping_fee, promo_code, discount_amount, shipping_meta, total, status, tracking_id, notes, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Online Payment', ?, '', '', ?, ?, ?, ?, ?, ?, ?, 'Awaiting Payment', '', ?, ?)`
       )
         .bind(
           draftOrderCode,
@@ -713,6 +740,7 @@ export async function onRequestPost({ request, env }) {
           shippingFee,
           promoCode,
           discountAmount,
+          shippingMetaJson,
           total,
           notes,
           createdAt
@@ -742,8 +770,8 @@ export async function onRequestPost({ request, env }) {
       `INSERT INTO orders (
         order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
         payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature,
-        items_json, subtotal, shipping_fee, promo_code, discount_amount, total, status, tracking_id, notes, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, ?)`
+        items_json, subtotal, shipping_fee, promo_code, discount_amount, shipping_meta, total, status, tracking_id, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, ?)`
     )
       .bind(
         orderCode,
@@ -763,6 +791,7 @@ export async function onRequestPost({ request, env }) {
         shippingFee,
         promoCode,
         discountAmount,
+        shippingMetaJson,
         total,
         notes,
         createdAt

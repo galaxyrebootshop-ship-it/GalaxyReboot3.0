@@ -207,9 +207,17 @@
 
       <!-- Pane 2: Orders -->
       <section id="pane-orders" class="hidden">
-        <div class="courier-rule-banner" id="razorpay-admin-banner" style="margin-bottom:16px;">
+        <div class="courier-rule-banner" id="razorpay-admin-banner" style="margin-bottom:12px;">
           Checking Razorpay Payment Gateway status...
         </div>
+        <details class="booking-card" id="admin-rate-chart-box" style="margin-bottom:16px;padding:14px 16px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--brand-cyan);">
+            📦 View Live Shiprocket Rate Chart, Packaging Buffer (+₹30/₹45/₹60) &amp; Payout Guide
+          </summary>
+          <div id="admin-rate-chart-body" style="margin-top:12px;font-size:0.84rem;overflow-x:auto;">
+            Loading rate chart...
+          </div>
+        </details>
         <div class="shop-toolbar" style="margin-bottom:18px;">
           <select id="orders-filter-status" style="padding:9px 12px;border-radius:10px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);">
             <option value="All">All Order Statuses</option>
@@ -299,6 +307,14 @@
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     async function apiFetch(url, options = {}) {
@@ -645,6 +661,17 @@
         payInfo.style.color = 'var(--brand-cyan)';
         payInfo.textContent = `${o.delivery_mode} • ${o.payment_method}${o.promo_code ? ` • Code: ${o.promo_code}${o.discount_amount ? ` (−₹${o.discount_amount})` : ''}` : ''}${o.razorpay_payment_id ? ` • RZP: ${o.razorpay_payment_id}` : ''}`;
 
+        let shipBreakdownEl = null;
+        try {
+          const sm = JSON.parse(o.shipping_meta || '{}');
+          if (sm && sm.parcelTier) {
+            shipBreakdownEl = document.createElement('div');
+            shipBreakdownEl.style.fontSize = '0.78rem';
+            shipBreakdownEl.style.color = '#93c5fd';
+            shipBreakdownEl.textContent = `Parcel Tier ${sm.parcelTier} (${sm.billedWeightKg} kg • ${sm.zoneLabel || 'India'}) • Items ₹${Number(o.subtotal || 0)} + Ship/Pack ₹${Number(o.shipping_fee || 0)} (Courier ₹${sm.courierFee || 0} + Pack ₹${sm.packagingFee || 0}${sm.codSurcharge ? ` + COD ₹${sm.codSurcharge}` : ''})`;
+          }
+        } catch {}
+
         const notesEl = o.notes ? document.createElement('div') : null;
         if (notesEl) {
           notesEl.style.fontSize = '0.8rem';
@@ -770,6 +797,7 @@
         }
         actions.appendChild(delBtn);
         card.append(head, cust, itemsEl, payInfo);
+        if (shipBreakdownEl) card.appendChild(shipBreakdownEl);
         if (notesEl) card.appendChild(notesEl);
         card.append(statusSel, paySel, trackIn, actions);
         container.appendChild(card);
@@ -791,6 +819,43 @@
         } else {
           rzpBanner.innerHTML = `<strong>Razorpay Not Connected Yet:</strong> Add <code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, and <code>RAZORPAY_WEBHOOK_SECRET</code> in Cloudflare Pages → Settings → Environment variables.`;
         }
+      }
+      const rateBody = document.getElementById('admin-rate-chart-body');
+      if (rateBody && data.parcelTiers) {
+        const tiers = Object.values(data.parcelTiers);
+        const rows = tiers
+          .map((t) => {
+            const wbStd = t.wbBaseCourier + t.packagingFee;
+            const inStd = t.indiaBaseCourier + t.packagingFee;
+            const quick = t.sameDayAllowed
+              ? `₹${t.sameDayCourierByZone[1] + t.packagingFee} / ₹${t.sameDayCourierByZone[2] + t.packagingFee} / ₹${t.sameDayCourierByZone[3] + t.packagingFee}`
+              : 'Disabled (> 5 kg)';
+            return `<tr>
+              <td style="padding:7px 8px;border-bottom:1px solid rgba(148,163,184,0.16);"><strong>Tier ${escapeHtml(t.code)}</strong><br/><small style="opacity:0.75;">${escapeHtml(t.label)}</small></td>
+              <td style="padding:7px 8px;border-bottom:1px solid rgba(148,163,184,0.16);">${t.lengthCm}×${t.breadthCm}×${t.heightCm} cm<br/><small>${t.unitWeightKg} kg</small></td>
+              <td style="padding:7px 8px;border-bottom:1px solid rgba(148,163,184,0.16);color:#6ee7b7;"><strong>+₹${t.packagingFee}</strong></td>
+              <td style="padding:7px 8px;border-bottom:1px solid rgba(148,163,184,0.16);"><strong>₹${wbStd}</strong><br/><small style="opacity:0.75;">(₹${t.wbBaseCourier} + ₹${t.packagingFee})</small></td>
+              <td style="padding:7px 8px;border-bottom:1px solid rgba(148,163,184,0.16);"><strong>₹${inStd}</strong><br/><small style="opacity:0.75;">(₹${t.indiaBaseCourier} + ₹${t.packagingFee})</small></td>
+              <td style="padding:7px 8px;border-bottom:1px solid rgba(148,163,184,0.16);">${quick}</td>
+            </tr>`;
+          })
+          .join('');
+        rateBody.innerHTML = `<table style="width:100%;border-collapse:collapse;text-align:left;">
+          <thead>
+            <tr style="color:var(--text-secondary);border-bottom:1px solid var(--border-subtle);">
+              <th style="padding:6px 8px;">Parcel Tier</th>
+              <th style="padding:6px 8px;">Box Size</th>
+              <th style="padding:6px 8px;">Packing + Buffer</th>
+              <th style="padding:6px 8px;">WB Prepaid</th>
+              <th style="padding:6px 8px;">India Prepaid</th>
+              <th style="padding:6px 8px;">Same-Day Z1/Z2/Z3 (≤45 km)</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="margin-top:8px;color:var(--text-secondary);line-height:1.5;">
+          <strong>COD / Postpaid Surcharge:</strong> Adds <code>max(₹45, 3% of subtotal) × 1.18</code> (covers Shiprocket COD fee + 18% GST). <strong>Seller Payout:</strong> Calculated on item price minus shop commission % (default 8%); courier &amp; packaging buffer stay with platform dispatch.
+        </div>`;
       }
       renderOrdersAdmin();
     }
