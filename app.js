@@ -1055,7 +1055,7 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       id: 3,
       name: '65W USB-C / Pin Laptop Fast Adapter',
-      category: 'Chargers & Batteries',
+      category: 'Chargers, Batteries & Power Banks',
       price: 1199,
       mrp: 1699,
       stock: 5,
@@ -1067,7 +1067,7 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       id: 4,
       name: 'Dell Latitude / ThinkPad Business Laptop (i5 8th Gen, 16GB/512GB)',
-      category: 'Laptops',
+      category: 'Laptops & Notebooks',
       price: 21499,
       mrp: 29999,
       stock: 2,
@@ -1093,7 +1093,7 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       id: 6,
       name: 'Arctic-Grade Thermal Paste + Anti-Static Brush Kit',
-      category: 'Accessories',
+      category: 'Cables, Adapters & Accessories',
       price: 499,
       mrp: 799,
       stock: 10,
@@ -1198,15 +1198,54 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function normalizeCategoryName(cat) {
+    if (cat === 'Laptops') return 'Laptops & Notebooks';
+    if (cat === 'Accessories') return 'Cables, Adapters & Accessories';
+    if (cat === 'Chargers & Batteries') return 'Chargers, Batteries & Power Banks';
+    return cat || '';
+  }
+
+  function matchesCategory(productCat, selectedCat) {
+    if (selectedCat === 'All') return true;
+    return normalizeCategoryName(productCat) === normalizeCategoryName(selectedCat);
+  }
+
   function categorySvgMarkup(cat) {
     const label = (cat || '').toLowerCase();
+    if (label.includes('mobile') || label.includes('smartphone') || label.includes('tablet') || label.includes('ipad')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
+    }
+    if (label.includes('watch') || label.includes('wearable')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3M12 9v3l2 1"/></svg>';
+    }
+    if (label.includes('television') || label.includes('tv') || label.includes('desktop') || label.includes('monitor')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+    }
+    if (label.includes('audio') || label.includes('headphone') || label.includes('speaker')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="7" rx="1.5"/><rect x="18" y="13" width="4" height="7" rx="1.5"/></svg>';
+    }
+    if (label.includes('camera') || label.includes('cctv')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+    }
+    if (label.includes('printer') || label.includes('scanner')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
+    }
+    if (label.includes('router') || label.includes('wi-fi') || label.includes('network')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01M2 8.82a15 15 0 0 1 20 0"/></svg>';
+    }
+    if (label.includes('gaming') || label.includes('console')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="2" y="7" width="20" height="10" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M17 13h.01"/></svg>';
+    }
+    if (label.includes('refrigerator') || label.includes('washing') || label.includes('conditioner') || label.includes('kitchen') || label.includes('appliance')) {
+      return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 10h16M8 6h2M8 14h2"/></svg>';
+    }
     if (label.includes('laptop')) {
       return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>';
     }
-    if (label.includes('ssd') || label.includes('ram')) {
+    if (label.includes('ssd') || label.includes('ram') || label.includes('processor') || label.includes('gpu') || label.includes('motherboard')) {
       return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>';
     }
-    if (label.includes('charger') || label.includes('batter')) {
+    if (label.includes('charger') || label.includes('batter') || label.includes('power') || label.includes('inverter') || label.includes('ups')) {
       return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
     }
     return '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
@@ -1257,7 +1296,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!productsGrid) return;
     const q = searchQuery.trim().toLowerCase();
     const filtered = storeProducts.filter((p) => {
-      const catMatch = activeCategory === 'All' || p.category === activeCategory;
+      const catMatch = matchesCategory(p.category, activeCategory);
       const textMatch =
         !q ||
         p.name.toLowerCase().includes(q) ||
@@ -1742,14 +1781,31 @@ document.addEventListener('DOMContentLoaded', () => {
     r.addEventListener('change', renderCart);
   });
 
+  const shopCategorySelect = document.getElementById('shop-category-select');
+  function applyCategoryFilter(cat, scrollTabIntoView) {
+    activeCategory = cat || 'All';
+    document.querySelectorAll('#shop-filters .tab-btn').forEach((b) => {
+      const match = (b.dataset.category || 'All') === activeCategory;
+      b.classList.toggle('active', match);
+      if (match && scrollTabIntoView) {
+        b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    });
+    if (shopCategorySelect) shopCategorySelect.value = activeCategory;
+    renderProducts();
+  }
+
   document.querySelectorAll('#shop-filters .tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#shop-filters .tab-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeCategory = btn.dataset.category || 'All';
-      renderProducts();
+      applyCategoryFilter(btn.dataset.category || 'All', false);
     });
   });
+
+  if (shopCategorySelect) {
+    shopCategorySelect.addEventListener('change', () => {
+      applyCategoryFilter(shopCategorySelect.value || 'All', true);
+    });
+  }
 
   if (shopSearchInput) {
     shopSearchInput.addEventListener('input', () => {
