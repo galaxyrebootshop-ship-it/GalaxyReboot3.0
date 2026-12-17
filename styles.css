@@ -51,6 +51,10 @@ body {
   min-height: 100vh;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* Background Canvas & Ambient Orbs */
 #galaxy-canvas {
   position: fixed;

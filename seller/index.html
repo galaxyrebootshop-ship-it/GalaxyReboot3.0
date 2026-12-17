@@ -29,6 +29,7 @@
       padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
     .seller-auth-box { max-width: 500px; margin: 40px auto; }
+    .seller-reg-stack { display: flex; flex-direction: column; gap: 12px; }
     .badge-soft {
       display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
       background: rgba(56, 189, 248, 0.14); color: var(--brand-cyan); border: 1px solid rgba(56, 189, 248, 0.3);
@@ -64,7 +65,7 @@
       </div>
 
       <form id="seller-auth-form" class="auth-modal-form">
-        <div id="seller-reg-fields" hidden style="display:flex;flex-direction:column;gap:12px;">
+        <div id="seller-reg-fields" class="seller-reg-stack" hidden>
           <div class="form-grid two-col">
             <div class="field">
               <label for="s-shop-name">Shop / Store Name</label>

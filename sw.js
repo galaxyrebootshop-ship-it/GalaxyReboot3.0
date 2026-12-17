@@ -1,4 +1,4 @@
-const CACHE_NAME = 'galaxy-reboot-v13';
+const CACHE_NAME = 'galaxy-reboot-v15';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -33,12 +33,20 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first for fresh updates, never intercepting /api/ routes
+// Network-first for fresh updates, never intercepting /api/ or studio portal routes
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
+  const lowerPath = url.pathname.toLowerCase();
+  if (
+    lowerPath.startsWith('/api/') ||
+    lowerPath.startsWith('/admin') ||
+    lowerPath.startsWith('/seller') ||
+    lowerPath.startsWith('/marketing')
+  ) {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)
