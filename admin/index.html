@@ -207,9 +207,13 @@
 
       <!-- Pane 2: Orders -->
       <section id="pane-orders" class="hidden">
+        <div class="courier-rule-banner" id="razorpay-admin-banner" style="margin-bottom:16px;">
+          Checking Razorpay Payment Gateway status...
+        </div>
         <div class="shop-toolbar" style="margin-bottom:18px;">
           <select id="orders-filter-status" style="padding:9px 12px;border-radius:10px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);">
             <option value="All">All Order Statuses</option>
+            <option value="Awaiting Payment">Awaiting Payment</option>
             <option value="New">New</option>
             <option value="Confirmed">Confirmed</option>
             <option value="Shipped">Shipped</option>
@@ -649,7 +653,7 @@
         }
 
         const statusSel = document.createElement('select');
-        ['New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'].forEach((st) => {
+        ['Awaiting Payment', 'New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'].forEach((st) => {
           const opt = document.createElement('option');
           opt.value = st;
           opt.textContent = `Order: ${st}`;
@@ -658,7 +662,16 @@
         });
 
         const paySel = document.createElement('select');
-        ['Awaiting UPI Verification', 'Paid (Online)', 'Paid (UPI)', 'COD Due', 'COD Collected'].forEach((ps) => {
+        [
+          'Awaiting Online Payment',
+          'Awaiting UPI Verification',
+          'Paid (Online)',
+          'Paid (UPI)',
+          'Payment Failed',
+          'COD Due',
+          'COD Collected',
+          'Refunded'
+        ].forEach((ps) => {
           const opt = document.createElement('option');
           opt.value = ps;
           opt.textContent = `Pay: ${ps}`;
@@ -732,7 +745,30 @@
           loadOrdersAdmin();
         });
 
-        actions.append(saveBtn, shipBtn, delBtn);
+        actions.append(saveBtn, shipBtn);
+        if (o.razorpay_order_id && o.payment_status !== 'Paid (Online)') {
+          const recheckBtn = document.createElement('button');
+          recheckBtn.type = 'button';
+          recheckBtn.className = 'btn btn-ghost btn-sm';
+          recheckBtn.textContent = 'Re-Check Razorpay';
+          recheckBtn.addEventListener('click', async () => {
+            try {
+              recheckBtn.disabled = true;
+              const res = await apiFetch('/api/orders', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'reconcile_razorpay', id: o.id })
+              });
+              showToast(res.message || 'Checked Razorpay status.');
+              loadOrdersAdmin();
+            } catch (err) {
+              showToast(err.message);
+            } finally {
+              recheckBtn.disabled = false;
+            }
+          });
+          actions.appendChild(recheckBtn);
+        }
+        actions.appendChild(delBtn);
         card.append(head, cust, itemsEl, payInfo);
         if (notesEl) card.appendChild(notesEl);
         card.append(statusSel, paySel, trackIn, actions);
@@ -746,6 +782,16 @@
     async function loadOrdersAdmin() {
       const data = await apiFetch('/api/orders');
       cachedOrders = data.orders || [];
+      const rzpBanner = document.getElementById('razorpay-admin-banner');
+      if (rzpBanner) {
+        if (data.razorpayEnabled) {
+          const modeLabel = data.razorpayMode === 'live' ? 'LIVE MODE (Accepting Real Payments)' : 'TEST MODE';
+          const whLabel = data.razorpayWebhookConfigured ? 'Webhook Verified' : 'Optional: Add RAZORPAY_WEBHOOK_SECRET';
+          rzpBanner.innerHTML = `<strong>Razorpay Connected (${modeLabel})</strong> • UPI, Cards, NetBanking &amp; Wallets active • ${whLabel}.`;
+        } else {
+          rzpBanner.innerHTML = `<strong>Razorpay Not Connected Yet:</strong> Add <code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, and <code>RAZORPAY_WEBHOOK_SECRET</code> in Cloudflare Pages → Settings → Environment variables.`;
+        }
+      }
       renderOrdersAdmin();
     }
 

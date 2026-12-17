@@ -136,6 +136,34 @@ export async function ensureMarketingAndReferralTables(db) {
       created_at TEXT NOT NULL
     )
   `).run();
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creator_videos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      creator_deal_id INTEGER NOT NULL,
+      creator_name TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      title TEXT NOT NULL,
+      video_url TEXT DEFAULT '',
+      has_uploaded_file INTEGER NOT NULL DEFAULT 0,
+      mime_type TEXT DEFAULT '',
+      total_size INTEGER NOT NULL DEFAULT 0,
+      chunk_count INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'Submitted',
+      manager_note TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  `).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_creator_videos_deal ON creator_videos(creator_deal_id, id)').run();
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creator_video_chunks (
+      video_id INTEGER NOT NULL,
+      chunk_index INTEGER NOT NULL,
+      data_base64 TEXT NOT NULL,
+      PRIMARY KEY (video_id, chunk_index)
+    )
+  `).run();
 }
 
 export function maskCustomerLabel(name, areaOrPin) {

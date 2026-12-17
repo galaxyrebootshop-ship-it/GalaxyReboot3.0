@@ -49,7 +49,7 @@ async function createSessionResponse(request, db, deal, status = 200) {
   );
 }
 
-async function getSessionCreator(request, db) {
+export async function getSessionCreator(request, db) {
   await ensureMarketingAndReferralTables(db);
   const cookies = parseCookies(request.headers.get('Cookie'));
   const token = cookies[CREATOR_COOKIE];
@@ -76,16 +76,28 @@ async function getSessionCreator(request, db) {
 }
 
 async function loadCreatorDashboard(db, deal) {
-  const { results: events } = await db
-    .prepare(
-      `SELECT id, event_type, ref_code_id, customer_label, gross_amount, reward_amount,
-              status, payout_ref, paid_at, created_at
-       FROM referral_events
-       WHERE creator_deal_id = ?
-       ORDER BY id DESC LIMIT 200`
-    )
-    .bind(deal.id)
-    .all();
+  const [{ results: events }, { results: videos }] = await Promise.all([
+    db
+      .prepare(
+        `SELECT id, event_type, ref_code_id, customer_label, gross_amount, reward_amount,
+                status, payout_ref, paid_at, created_at
+         FROM referral_events
+         WHERE creator_deal_id = ?
+         ORDER BY id DESC LIMIT 200`
+      )
+      .bind(deal.id)
+      .all(),
+    db
+      .prepare(
+        `SELECT id, platform, title, video_url, has_uploaded_file, mime_type, total_size,
+                status, manager_note, created_at
+         FROM creator_videos
+         WHERE creator_deal_id = ?
+         ORDER BY id DESC LIMIT 100`
+      )
+      .bind(deal.id)
+      .all()
+  ]);
 
   const list = events || [];
   let confirmedReferrals = 0;
@@ -139,9 +151,11 @@ async function loadCreatorDashboard(db, deal) {
       visitCount,
       totalEarned,
       paidAmount,
-      pendingPayout
+      pendingPayout,
+      videosCount: (videos || []).length
     },
-    events: list
+    events: list,
+    videos: videos || []
   };
 }
 
@@ -175,6 +189,93 @@ export async function onRequestPost({ request, env }) {
         { ok: true },
         { status: 200, headers: { 'Set-Cookie': buildCreatorCookie(request, '', 0) } }
       );
+    }
+
+    if (action === 'add_video') {
+      const deal = await getSessionCreator(request, env.DB);
+      if (!deal) return Response.json({ ok: false, error: 'Please sign in first.' }, { status: 401 });
+
+      const platform = ['Instagram', 'Facebook', 'YouTube'].includes(body.platform) ? body.platform : 'Instagram';
+      const title = String(body.title || '').trim().slice(0, 120);
+      const isFileUpload = Boolean(body.is_file_upload);
+      if (!title) return Response.json({ ok: false, error: 'Video title / reel caption is required.' }, { status: 400 });
+
+      const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      if (isFileUpload) {
+        const mime = String(body.mime_type || 'video/mp4').trim().toLowerCase();
+        const allowed = new Set(['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v']);
+        if (!allowed.has(mime)) {
+          return Response.json({ ok: false, error: 'Only MP4, WebM, or MOV video files are supported.' }, { status: 400 });
+        }
+        const totalSize = Math.round(Number(body.total_size) || 0);
+        if (totalSize <= 0 || totalSize > 12 * 1024 * 1024) {
+          return Response.json({ ok: false, error: 'Video file must be 12 MB or smaller.' }, { status: 400 });
+        }
+        const ins = await env.DB.prepare(
+          `INSERT INTO creator_videos (creator_deal_id, creator_name, platform, title, video_url, has_uploaded_file, mime_type, total_size, chunk_count, status, created_at)
+           VALUES (?, ?, ?, ?, '', 1, ?, ?, 0, 'Submitted', ?)`
+        )
+          .bind(deal.id, deal.creator_name, platform, title, mime, totalSize, today)
+          .run();
+        const videoId = Number(ins.meta?.last_row_id);
+        await env.DB.prepare('UPDATE creator_videos SET video_url = ? WHERE id = ?')
+          .bind(`/api/creator-media?id=${videoId}`, videoId)
+          .run();
+        return Response.json({ ok: true, video_id: videoId }, { status: 201 });
+      }
+
+      const rawUrl = sanitizeSocialUrl(body.video_url);
+      if (!rawUrl) {
+        return Response.json({ ok: false, error: 'Paste a Reel / Short / YouTube URL or upload a video file.' }, { status: 400 });
+      }
+      await env.DB.prepare(
+        `INSERT INTO creator_videos (creator_deal_id, creator_name, platform, title, video_url, has_uploaded_file, status, created_at)
+         VALUES (?, ?, ?, ?, ?, 0, 'Submitted', ?)`
+      )
+        .bind(deal.id, deal.creator_name, platform, title, rawUrl, today)
+        .run();
+      const dashboard = await loadCreatorDashboard(env.DB, deal);
+      return Response.json({ ok: true, ...dashboard }, { status: 201 });
+    }
+
+    if (action === 'upload_video_chunk') {
+      const deal = await getSessionCreator(request, env.DB);
+      if (!deal) return Response.json({ ok: false, error: 'Please sign in first.' }, { status: 401 });
+      const videoId = Number(body.video_id);
+      const chunkIndex = Number(body.chunk_index);
+      const dataBase64 = String(body.data_base64 || '').trim();
+      if (!videoId || chunkIndex < 0 || !dataBase64 || dataBase64.length > 500000) {
+        return Response.json({ ok: false, error: 'Invalid video chunk.' }, { status: 400 });
+      }
+      const owned = await env.DB.prepare('SELECT id FROM creator_videos WHERE id = ? AND creator_deal_id = ?')
+        .bind(videoId, deal.id)
+        .first();
+      if (!owned) return Response.json({ ok: false, error: 'Video not found.' }, { status: 404 });
+
+      await env.DB.prepare(
+        'INSERT OR REPLACE INTO creator_video_chunks (video_id, chunk_index, data_base64) VALUES (?, ?, ?)'
+      )
+        .bind(videoId, chunkIndex, dataBase64)
+        .run();
+      await env.DB.prepare('UPDATE creator_videos SET chunk_count = MAX(chunk_count, ?) WHERE id = ?')
+        .bind(chunkIndex + 1, videoId)
+        .run();
+      return Response.json({ ok: true, chunk_index: chunkIndex });
+    }
+
+    if (action === 'delete_video') {
+      const deal = await getSessionCreator(request, env.DB);
+      if (!deal) return Response.json({ ok: false, error: 'Please sign in first.' }, { status: 401 });
+      const videoId = Number(body.video_id);
+      const owned = await env.DB.prepare('SELECT id FROM creator_videos WHERE id = ? AND creator_deal_id = ?')
+        .bind(videoId, deal.id)
+        .first();
+      if (!owned) return Response.json({ ok: false, error: 'Video not found.' }, { status: 404 });
+
+      await env.DB.prepare('DELETE FROM creator_video_chunks WHERE video_id = ?').bind(videoId).run();
+      await env.DB.prepare('DELETE FROM creator_videos WHERE id = ? AND creator_deal_id = ?').bind(videoId, deal.id).run();
+      const dashboard = await loadCreatorDashboard(env.DB, deal);
+      return Response.json({ ok: true, ...dashboard });
     }
 
     if (action === 'update_profile' || action === 'update_upi') {

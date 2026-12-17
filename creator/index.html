@@ -245,6 +245,47 @@
         </div>
       </section>
 
+      <!-- Creator Video & Reel Submissions -->
+      <section class="booking-card" style="margin-bottom:22px; padding:20px;">
+        <h3 style="font-family:var(--font-display); margin-bottom:6px;">Submit Promotional Videos (Reels / Shorts / YouTube)</h3>
+        <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:14px;">
+          Paste your published Instagram Reel / Facebook / YouTube link OR upload a direct video file (MP4/WebM/MOV up to 12 MB) for Marketing Team review.
+        </p>
+
+        <form id="c-video-form" style="margin-bottom:18px;">
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="c-vid-platform">Platform</label>
+              <select id="c-vid-platform">
+                <option value="Instagram">Instagram Reel / Story</option>
+                <option value="YouTube">YouTube Short / Video</option>
+                <option value="Facebook">Facebook Reel / Video</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="c-vid-title">Video Title / Reel Topic</label>
+              <input id="c-vid-title" type="text" maxlength="120" placeholder="e.g. Doorstep Laptop Cleaning Review" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="c-vid-url">Published Reel / Video Link (Optional if uploading file)</label>
+              <input id="c-vid-url" type="url" placeholder="https://instagram.com/reel/... or https://youtube.com/..." />
+            </div>
+            <div class="field">
+              <label for="c-vid-file">Or Upload Video Clip Directly (MP4 / WebM / MOV, max 12 MB)</label>
+              <input id="c-vid-file" type="file" accept="video/mp4,video/webm,video/quicktime" />
+            </div>
+          </div>
+
+          <div id="c-vid-progress" class="hidden" style="margin-top:8px; font-size:0.84rem; font-weight:700; color:#7dd3fc;"></div>
+          <button type="submit" id="c-vid-submit" class="btn btn-primary btn-sm" style="margin-top:12px;">Submit Video →</button>
+        </form>
+
+        <div id="c-videos-list" class="creator-feed-grid"></div>
+      </section>
+
       <!-- Transparent Referral Activity Log -->
       <section>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
@@ -449,7 +490,180 @@
         card.append(top, title, meta, earn);
         listBox.appendChild(card);
       });
+
+      renderCreatorVideos(data.videos || []);
     }
+
+    function arrayBufferToBase64(uint8) {
+      let binary = '';
+      const step = 0x8000;
+      for (let i = 0; i < uint8.length; i += step) {
+        binary += String.fromCharCode.apply(null, uint8.subarray(i, i + step));
+      }
+      return btoa(binary);
+    }
+
+    function inferVideoMime(file) {
+      const t = String(file.type || '').toLowerCase();
+      if (['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'].includes(t)) return t;
+      const name = String(file.name || '').toLowerCase();
+      if (name.endsWith('.webm')) return 'video/webm';
+      if (name.endsWith('.mov')) return 'video/quicktime';
+      return 'video/mp4';
+    }
+
+    function renderCreatorVideos(videos) {
+      const vbox = document.getElementById('c-videos-list');
+      if (!vbox) return;
+      vbox.innerHTML = '';
+      if (!videos.length) {
+        vbox.textContent = 'No promotional videos submitted yet. Add your first Reel, Short, or video clip above!';
+        return;
+      }
+      videos.forEach((v) => {
+        const card = document.createElement('article');
+        card.className = 'creator-card';
+
+        const top = document.createElement('div');
+        top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft'; b1.textContent = v.platform;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft';
+        b2.style.color = v.status === 'Approved' || v.status === 'Featured' ? '#6ee7b7' : (v.status === 'Needs Edit' ? '#fca5a5' : '#fcd34d');
+        b2.textContent = v.status;
+        top.append(b1, b2);
+
+        const title = document.createElement('strong');
+        title.textContent = v.title;
+
+        const meta = document.createElement('div');
+        meta.style.cssText = 'font-size:0.78rem; color:var(--text-muted);';
+        meta.textContent = `Submitted: ${v.created_at}${v.manager_note ? ` • Team Note: ${v.manager_note}` : ''}`;
+
+        card.append(top, title, meta);
+
+        if (Number(v.has_uploaded_file) === 1) {
+          const vid = document.createElement('video');
+          vid.src = v.video_url;
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.preload = 'metadata';
+          vid.style.cssText = 'width:100%;max-height:200px;border-radius:10px;background:#000;margin-top:4px;';
+          card.appendChild(vid);
+        } else if (v.video_url) {
+          const link = document.createElement('a');
+          link.href = v.video_url; link.target = '_blank'; link.rel = 'noopener';
+          link.className = 'btn btn-ghost btn-sm';
+          link.textContent = `Watch on ${v.platform} ↗`;
+          card.appendChild(link);
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'review-delete-btn'; delBtn.textContent = 'Delete';
+        delBtn.style.alignSelf = 'flex-start';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete video "${v.title}"?`)) return;
+          const res = await fetch('/api/creator-portal', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete_video', video_id: v.id })
+          });
+          const d = await res.json();
+          if (res.ok && d.ok) {
+            renderDashboard(d);
+            showToast('Video removed.');
+          }
+        });
+        card.appendChild(delBtn);
+        vbox.appendChild(card);
+      });
+    }
+
+    document.getElementById('c-video-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const platform = document.getElementById('c-vid-platform').value;
+      const title = document.getElementById('c-vid-title').value.trim();
+      const videoUrl = document.getElementById('c-vid-url').value.trim();
+      const fileInput = document.getElementById('c-vid-file');
+      const file = fileInput?.files?.[0];
+      const progEl = document.getElementById('c-vid-progress');
+      const subBtn = document.getElementById('c-vid-submit');
+
+      if (!file && !videoUrl) {
+        return showToast('Paste a Reel/YouTube link or choose a video file to upload.');
+      }
+      if (file && file.size > 12 * 1024 * 1024) {
+        return showToast('Video file must be 12 MB or smaller.');
+      }
+
+      if (subBtn) subBtn.disabled = true;
+      try {
+        if (file) {
+          progEl.classList.remove('hidden');
+          progEl.textContent = 'Starting video upload...';
+          const initRes = await fetch('/api/creator-portal', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'add_video',
+              is_file_upload: true,
+              platform,
+              title,
+              mime_type: inferVideoMime(file),
+              total_size: file.size
+            })
+          });
+          const initData = await initRes.json();
+          if (!initRes.ok || !initData.ok) throw new Error(initData.error || 'Could not start video upload.');
+
+          const CHUNK = 262144;
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const totalChunks = Math.ceil(bytes.length / CHUNK);
+          for (let c = 0; c < totalChunks; c += 1) {
+            const slice = bytes.subarray(c * CHUNK, (c + 1) * CHUNK);
+            const pct = Math.round(((c + 1) / totalChunks) * 100);
+            progEl.textContent = `Uploading video: ${pct}% (${c + 1}/${totalChunks})...`;
+            const cRes = await fetch('/api/creator-portal', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'upload_video_chunk',
+                video_id: initData.video_id,
+                chunk_index: c,
+                data_base64: arrayBufferToBase64(slice)
+              })
+            });
+            const cData = await cRes.json();
+            if (!cRes.ok || !cData.ok) throw new Error(cData.error || 'Video chunk failed.');
+          }
+          progEl.textContent = '';
+          progEl.classList.add('hidden');
+          document.getElementById('c-video-form').reset();
+          await loadCreatorSession(false);
+          showToast('Video uploaded for Marketing Team review!');
+        } else {
+          const res = await fetch('/api/creator-portal', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'add_video', platform, title, video_url: videoUrl })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not save video.');
+          document.getElementById('c-video-form').reset();
+          renderDashboard(data);
+          showToast('Reel / Video link submitted!');
+        }
+      } catch (err) {
+        progEl.textContent = '';
+        progEl.classList.add('hidden');
+        showToast(err.message || 'Video submission failed.');
+      } finally {
+        if (subBtn) subBtn.disabled = false;
+      }
+    });
 
     async function loadCreatorSession(quiet = false) {
       try {

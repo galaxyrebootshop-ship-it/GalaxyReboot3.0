@@ -3,6 +3,24 @@
 
 import { ensureMarketingAndReferralTables } from '../_lib/promo.js';
 
+const MKT_COOKIE = 'gr_marketing_session';
+
+async function signMarketingToken(secret) {
+  const data = new TextEncoder().encode(`mkt:${secret}`);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function isMarketingCookieAuthorized(request, env) {
+  const cookieHeader = request.headers.get('Cookie') || '';
+  const match = cookieHeader.match(/(?:^|;\s*)gr_marketing_session=([^;]+)/);
+  if (!match) return false;
+  const val = decodeURIComponent(match[1]);
+  if (env.MARKETING_SECRET && val === (await signMarketingToken(env.MARKETING_SECRET))) return true;
+  if (env.ADMIN_SECRET && val === (await signMarketingToken(env.ADMIN_SECRET))) return true;
+  return false;
+}
+
 function isMarketingAuthorized(request, env) {
   const key = request.headers.get('x-marketing-key') || '';
   if (!key) return false;
@@ -25,7 +43,7 @@ export async function onRequestGet({ request, env }) {
     return Response.json({ ok: false, error: 'Wrong marketing manager password.' }, { status: 401 });
   }
   await ensureMarketingAndReferralTables(env.DB);
-  const [campaignsRes, dealsRes, promosRes, accountsRes, referralsRes] = await Promise.all([
+  const [campaignsRes, dealsRes, promosRes, accountsRes, referralsRes, videosRes] = await Promise.all([
     env.DB.prepare('SELECT * FROM marketing_campaigns ORDER BY id DESC LIMIT 200').all(),
     env.DB.prepare(
       `SELECT id, creator_name, handle, platform, followers, promo_code, phone, email,
@@ -36,7 +54,13 @@ export async function onRequestGet({ request, env }) {
     ).all(),
     env.DB.prepare('SELECT * FROM promotions ORDER BY id DESC LIMIT 200').all(),
     env.DB.prepare('SELECT * FROM social_accounts ORDER BY id DESC LIMIT 100').all(),
-    env.DB.prepare('SELECT * FROM referral_events ORDER BY id DESC LIMIT 300').all()
+    env.DB.prepare('SELECT * FROM referral_events ORDER BY id DESC LIMIT 300').all(),
+    env.DB.prepare(
+      `SELECT v.*, d.promo_code, d.handle
+       FROM creator_videos v
+       LEFT JOIN creator_deals d ON d.id = v.creator_deal_id
+       ORDER BY v.id DESC LIMIT 200`
+    ).all()
   ]);
 
   const referrals = referralsRes.results || [];
@@ -73,14 +97,25 @@ export async function onRequestGet({ request, env }) {
     }
   }));
 
-  return Response.json({
-    ok: true,
-    campaigns: campaignsRes.results || [],
-    deals,
-    promos: promosRes.results || [],
-    socialAccounts: accountsRes.results || [],
-    referrals
-  });
+  const keyUsed = request.headers.get('x-marketing-key') || '';
+  const sessionVal = await signMarketingToken(keyUsed);
+  const isHttps = new URL(request.url).protocol === 'https:';
+  const cookie = `${MKT_COOKIE}=${encodeURIComponent(sessionVal)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${
+    30 * 24 * 60 * 60
+  }${isHttps ? '; Secure' : ''}`;
+
+  return Response.json(
+    {
+      ok: true,
+      campaigns: campaignsRes.results || [],
+      deals,
+      promos: promosRes.results || [],
+      socialAccounts: accountsRes.results || [],
+      referrals,
+      creatorVideos: videosRes.results || []
+    },
+    { headers: { 'Set-Cookie': cookie } }
+  );
 }
 
 export async function onRequestPost({ request, env }) {
@@ -350,6 +385,16 @@ export async function onRequestPut({ request, env }) {
     return Response.json({ ok: true });
   }
 
+  if (kind === 'creator_video') {
+    const status = ['Submitted', 'Approved', 'Featured', 'Needs Edit'].includes(data.status)
+      ? data.status
+      : 'Approved';
+    await env.DB.prepare('UPDATE creator_videos SET status = ?, manager_note = ? WHERE id = ?')
+      .bind(status, String(data.manager_note || '').trim().slice(0, 300), id)
+      .run();
+    return Response.json({ ok: true });
+  }
+
   return Response.json({ ok: false, error: 'Invalid item kind.' }, { status: 400 });
 }
 
@@ -362,6 +407,12 @@ export async function onRequestDelete({ request, env }) {
   const kind = String(url.searchParams.get('kind') || '').trim();
   const id = Number(url.searchParams.get('id'));
   if (!id) return Response.json({ ok: false, error: 'Missing id.' }, { status: 400 });
+
+  if (kind === 'creator_video') {
+    await env.DB.prepare('DELETE FROM creator_video_chunks WHERE video_id = ?').bind(id).run();
+    await env.DB.prepare('DELETE FROM creator_videos WHERE id = ?').bind(id).run();
+    return Response.json({ ok: true });
+  }
 
   const tableMap = {
     campaign: 'marketing_campaigns',

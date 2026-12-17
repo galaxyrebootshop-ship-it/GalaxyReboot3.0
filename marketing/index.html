@@ -88,6 +88,7 @@
       <div class="mkt-tabs">
         <button type="button" class="tab-btn active" data-pane="deals">Creator Deals &amp; Referrals</button>
         <button type="button" class="tab-btn" data-pane="referrals">Referral Ledger &amp; Payouts</button>
+        <button type="button" class="tab-btn" data-pane="videos">Creator Videos &amp; Reels</button>
         <button type="button" class="tab-btn" data-pane="accounts">FB / IG / YT Accounts</button>
         <button type="button" class="tab-btn" data-pane="campaigns">Content Planner</button>
         <button type="button" class="tab-btn" data-pane="promos">Promo Offers</button>
@@ -218,6 +219,17 @@
           </div>
         </div>
         <div id="referrals-list" class="mkt-grid"></div>
+      </section>
+
+      <!-- Pane 2B: Creator Submitted Videos & Reels -->
+      <section id="pane-videos" class="hidden">
+        <div class="booking-card" style="margin-bottom:18px;padding:18px;">
+          <h3 style="font-family:var(--font-display);">Creator Video &amp; Reel Submissions</h3>
+          <p style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px;">
+            Review Instagram Reels, Facebook Videos, YouTube Shorts, and direct video uploads submitted by creators inside the Creator App.
+          </p>
+        </div>
+        <div id="mkt-videos-list" class="mkt-grid"></div>
       </section>
 
       <!-- Pane 3: Brand Accounts (Strictly Facebook, Instagram, YouTube) -->
@@ -446,7 +458,7 @@
     async function mktFetch(url, options = {}) {
       const headers = { ...(options.headers || {}), 'x-marketing-key': marketingKey };
       if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-      const res = await fetch(url, { ...options, headers });
+      const res = await fetch(url, { ...options, credentials: 'same-origin', headers });
       const data = await res.json();
       if (!res.ok || data.ok === false) throw new Error(data.error || 'Request failed');
       return data;
@@ -456,7 +468,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.mkt-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        ['deals', 'referrals', 'accounts', 'campaigns', 'promos'].forEach((pane) => {
+        ['deals', 'referrals', 'videos', 'accounts', 'campaigns', 'promos'].forEach((pane) => {
           document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
         });
       });
@@ -529,9 +541,92 @@
 
       renderDeals(deals);
       renderReferrals(referrals);
+      renderCreatorVideos(data.creatorVideos || []);
       renderAccounts(accounts);
       renderCampaigns(campaigns);
       renderPromos(promos);
+    }
+
+    function renderCreatorVideos(items) {
+      const box = document.getElementById('mkt-videos-list');
+      if (!box) return;
+      box.innerHTML = '';
+      if (!items.length) {
+        box.textContent = 'No creator videos submitted yet.';
+        return;
+      }
+      items.forEach((v) => {
+        const card = document.createElement('article');
+        card.className = 'mkt-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft';
+        b1.textContent = `${v.platform}${v.promo_code ? ` • ${v.promo_code}` : ''}`;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft';
+        b2.style.color = v.status === 'Approved' || v.status === 'Featured' ? '#6ee7b7' : (v.status === 'Needs Edit' ? '#fca5a5' : '#fcd34d');
+        b2.textContent = v.status;
+        top.append(b1, b2);
+
+        const title = document.createElement('h4');
+        title.textContent = v.title;
+        const by = document.createElement('div');
+        by.style.cssText = 'font-size:0.82rem;color:var(--text-secondary);';
+        by.textContent = `By ${v.creator_name}${v.handle ? ` (${v.handle})` : ''} • ${v.created_at}`;
+        card.append(top, title, by);
+
+        if (Number(v.has_uploaded_file) === 1) {
+          const vid = document.createElement('video');
+          vid.src = v.video_url;
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.preload = 'metadata';
+          vid.style.cssText = 'width:100%;max-height:210px;border-radius:10px;background:#000;';
+          card.appendChild(vid);
+        } else if (v.video_url) {
+          const link = document.createElement('a');
+          link.href = v.video_url; link.target = '_blank'; link.rel = 'noopener';
+          link.className = 'btn btn-ghost btn-sm';
+          link.textContent = `Open ${v.platform} Link ↗`;
+          card.appendChild(link);
+        }
+
+        const stSel = document.createElement('select');
+        ['Submitted', 'Approved', 'Featured', 'Needs Edit'].forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s; opt.textContent = `Status: ${s}`;
+          if (v.status === s) opt.selected = true;
+          stSel.appendChild(opt);
+        });
+        const noteIn = document.createElement('input');
+        noteIn.type = 'text'; noteIn.placeholder = 'Feedback note for creator'; noteIn.value = v.manager_note || '';
+        [stSel, noteIn].forEach((el) => {
+          el.style.cssText = 'padding:8px 10px;border-radius:8px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);';
+        });
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;';
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button'; saveBtn.className = 'btn btn-primary btn-sm'; saveBtn.textContent = 'Save Review';
+        saveBtn.addEventListener('click', async () => {
+          await mktFetch('/api/marketing', {
+            method: 'PUT',
+            body: JSON.stringify({ kind: 'creator_video', id: v.id, status: stSel.value, manager_note: noteIn.value.trim() })
+          });
+          showToast('Video review updated!');
+          refreshData();
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'review-delete-btn'; delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete "${v.title}"?`)) return;
+          await mktFetch(`/api/marketing?kind=creator_video&id=${v.id}`, { method: 'DELETE' });
+          showToast('Creator video deleted.');
+          refreshData();
+        });
+        row.append(saveBtn, delBtn);
+        card.append(stSel, noteIn, row);
+        box.appendChild(card);
+      });
     }
 
     function makeCardActions(onEdit, onDelete) {
