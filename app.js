@@ -760,7 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
       bookingPromoStatus.className = 'promo-status';
       bookingPromoStatus.textContent = 'Checking code...';
       try {
-        const res = await fetch(`/api/promo?code=${encodeURIComponent(raw)}`);
+        const res = await fetch(`/api/promo?code=${encodeURIComponent(raw)}&track=apply`);
         const data = await res.json();
         if (!res.ok || !data.ok) {
           appliedBookingPromo = '';
@@ -1646,8 +1646,9 @@ document.addEventListener('DOMContentLoaded', () => {
       promoStatusEl.textContent = 'Checking promo code...';
     }
     try {
+      const trackParam = silent ? '' : '&track=apply';
       const res = await fetch(
-        `/api/promo?code=${encodeURIComponent(code)}&subtotal=${encodeURIComponent(subtotal)}&shipping=${encodeURIComponent(baseShip)}`
+        `/api/promo?code=${encodeURIComponent(code)}&subtotal=${encodeURIComponent(subtotal)}&shipping=${encodeURIComponent(baseShip)}${trackParam}`
       );
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -2607,6 +2608,53 @@ document.addEventListener('DOMContentLoaded', () => {
   if (initialCatParam && productsGrid) {
     applyCategoryFilter(initialCatParam, true);
   }
+
+  // Auto-capture Creator Referral / Promo Code from ?ref=CODE or saved session
+  (async function initReferralAutoApply() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRef = (urlParams.get('ref') || urlParams.get('promo') || '').trim().toUpperCase().slice(0, 30);
+    if (paramRef) {
+      try {
+        localStorage.setItem('gr_active_ref', paramRef);
+      } catch {}
+    }
+    let activeRef = paramRef;
+    if (!activeRef) {
+      try {
+        activeRef = localStorage.getItem('gr_active_ref') || '';
+      } catch {}
+    }
+    if (!activeRef) return;
+
+    const visitKey = `gr_visit_tracked_${activeRef}`;
+    const shouldTrackVisit = paramRef && !sessionStorage.getItem(visitKey);
+    try {
+      const url = `/api/promo?code=${encodeURIComponent(activeRef)}${shouldTrackVisit ? '&track=visit' : ''}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.promo) return;
+      if (shouldTrackVisit) sessionStorage.setItem(visitKey, '1');
+
+      if (promoCodeInput) promoCodeInput.value = data.promo.code;
+      if (bookingPromoInput) {
+        bookingPromoInput.value = data.promo.code;
+        appliedBookingPromo = data.promo.code;
+        if (bookingPromoStatus) {
+          bookingPromoStatus.className = 'promo-status ok';
+          bookingPromoStatus.textContent = `✓ ${data.promo.code} applied: ${data.promo.discountText}`;
+        }
+      }
+      if (cart.length > 0) {
+        validateCheckoutPromo(data.promo.code, true);
+      } else if (promoStatusEl) {
+        promoStatusEl.className = 'promo-status ok';
+        promoStatusEl.textContent = `✓ ${data.promo.code} ready: ${data.promo.discountText}`;
+      }
+      if (paramRef) {
+        showToast(`Referral offer ${data.promo.code} applied (${data.promo.discountText})!`);
+      }
+    } catch {}
+  })();
 
   updateCartBadge();
   loadProducts();

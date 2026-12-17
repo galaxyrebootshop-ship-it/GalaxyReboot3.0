@@ -169,11 +169,52 @@ CREATE TABLE IF NOT EXISTS creator_deals (
   platform TEXT NOT NULL,
   followers TEXT DEFAULT '',
   promo_code TEXT DEFAULT '',
+  creator_pin TEXT DEFAULT '',
+  creator_upi TEXT DEFAULT '',
+  target_referrals INTEGER NOT NULL DEFAULT 10,
+  reward_per_referral INTEGER NOT NULL DEFAULT 0,
+  commission_pct INTEGER NOT NULL DEFAULT 0,
   discount_offer TEXT DEFAULT '',
   payout_deal TEXT DEFAULT '',
   deal_status TEXT NOT NULL DEFAULT 'Outreach',
   deliverables TEXT DEFAULT '',
   post_link TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS social_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  platform TEXT NOT NULL,
+  account_name TEXT NOT NULL,
+  handle TEXT NOT NULL,
+  profile_url TEXT DEFAULT '',
+  followers_count TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Active',
+  notes TEXT DEFAULT '',
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS referral_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  creator_deal_id INTEGER NOT NULL,
+  creator_name TEXT NOT NULL,
+  promo_code TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  ref_code_id TEXT DEFAULT '',
+  customer_label TEXT DEFAULT '',
+  gross_amount INTEGER NOT NULL DEFAULT 0,
+  reward_amount INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'Confirmed',
+  payout_ref TEXT DEFAULT '',
+  paid_at TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS creator_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT NOT NULL UNIQUE,
+  creator_deal_id INTEGER NOT NULL,
+  expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
 
