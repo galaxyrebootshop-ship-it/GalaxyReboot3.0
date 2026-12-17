@@ -51,7 +51,10 @@
         </span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button type="button" class="install-btn" id="seller-install-btn">Install Seller App</button>
+        <button type="button" class="install-btn visible" id="seller-install-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install Seller App
+        </button>
         <a href="../#shop" class="btn btn-ghost btn-sm">Storefront ↗</a>
         <button type="button" id="seller-logout-btn" class="btn btn-ghost btn-sm hidden">Log Out</button>
       </div>
@@ -313,6 +316,13 @@
 
       <!-- Seller Footer -->
       <footer class="booking-card" style="margin-top:34px;padding:18px;">
+        <div id="seller-install-banner" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <strong style="font-size:0.94rem;">📲 Install Galaxy Reboot Seller App</strong>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">Add this Seller Dashboard to your Android, iPhone, or PC home screen for 1-tap order &amp; stock management.</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="seller-footer-install-btn">Install App Now</button>
+        </div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:0.84rem;color:var(--text-muted);">
           <span id="seller-footer-summary">Galaxy Reboot Partner Marketplace</span>
           <span>Need seller help? Call/WhatsApp +91 89185 52814</span>
@@ -801,21 +811,52 @@
       renderSellerOrdersAndPayouts();
     }
 
-    // Install PWA prompt
+    // Install PWA prompt (always visible unless already running as installed standalone app)
     let sellerPrompt = null;
     const installBtn = document.getElementById('seller-install-btn');
+    const footerInstallBtn = document.getElementById('seller-footer-install-btn');
+    const footerInstallBanner = document.getElementById('seller-install-banner');
+    const isStandaloneApp =
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    if (isStandaloneApp) {
+      if (installBtn) installBtn.classList.remove('visible');
+      if (footerInstallBanner) footerInstallBanner.classList.add('hidden');
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       sellerPrompt = e;
-      installBtn.classList.add('visible');
+      if (installBtn && !isStandaloneApp) installBtn.classList.add('visible');
     });
-    installBtn.addEventListener('click', async () => {
-      if (!sellerPrompt) return showToast('Use browser menu → "Add to Home screen" to install!');
-      sellerPrompt.prompt();
-      await sellerPrompt.userChoice;
+
+    window.addEventListener('appinstalled', () => {
       sellerPrompt = null;
-      installBtn.classList.remove('visible');
+      if (installBtn) installBtn.classList.remove('visible');
+      if (footerInstallBanner) footerInstallBanner.classList.add('hidden');
+      showToast('Seller Studio App installed!');
     });
+
+    async function handleSellerInstallClick() {
+      if (sellerPrompt) {
+        sellerPrompt.prompt();
+        const choice = await sellerPrompt.userChoice.catch(() => null);
+        if (choice && choice.outcome === 'accepted') {
+          sellerPrompt = null;
+        }
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIos) {
+        showToast('On iPhone/iPad: tap Share (↑) at bottom → "Add to Home Screen".');
+      } else {
+        showToast('Tap browser menu (⋮) → "Install app" or "Add to Home screen".');
+      }
+    }
+
+    if (installBtn) installBtn.addEventListener('click', handleSellerInstallClick);
+    if (footerInstallBtn) footerInstallBtn.addEventListener('click', handleSellerInstallClick);
+
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }

@@ -1,7 +1,11 @@
-const SELLER_CACHE = 'gr-seller-v1';
+const SELLER_CACHE = 'gr-seller-v2';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SELLER_CACHE).then((cache) => cache.addAll(['./', './index.html', './manifest.json'])));
+  event.waitUntil(
+    caches
+      .open(SELLER_CACHE)
+      .then((cache) => cache.addAll(['./', './index.html', './manifest.json', '../styles.css', '../media-uploader.js']))
+  );
   self.skipWaiting();
 });
 
