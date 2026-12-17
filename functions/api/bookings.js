@@ -1,11 +1,14 @@
 // functions/api/bookings.js
+import { getSessionUser } from '../_lib/auth.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
+import { lookupAndCalculatePromo } from '../_lib/promo.js';
 
 async function ensureBookingsTable(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS bookings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       booking_code TEXT NOT NULL UNIQUE,
+      user_id INTEGER DEFAULT NULL,
       customer_name TEXT NOT NULL,
       phone TEXT NOT NULL,
       area TEXT NOT NULL,
@@ -14,12 +17,19 @@ async function ensureBookingsTable(db) {
       visit_mode TEXT NOT NULL,
       preferred_date TEXT DEFAULT '',
       preferred_slot TEXT DEFAULT '',
+      promo_code TEXT DEFAULT '',
       courier_details TEXT DEFAULT '',
       notes TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'New',
       created_at TEXT NOT NULL
     )
   `).run();
+  try {
+    await db.prepare('ALTER TABLE bookings ADD COLUMN user_id INTEGER DEFAULT NULL').run();
+  } catch {}
+  try {
+    await db.prepare("ALTER TABLE bookings ADD COLUMN promo_code TEXT DEFAULT ''").run();
+  } catch {}
 }
 
 export async function onRequestGet({ request, env }) {
@@ -36,15 +46,29 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     await ensureBookingsTable(env.DB);
+    const sessionUser = await getSessionUser(request, env);
+    if (!sessionUser) {
+      return Response.json(
+        { ok: false, requiresAuth: true, error: 'Please sign in with your mobile number to book a service.' },
+        { status: 401 }
+      );
+    }
+
     const data = await request.json().catch(() => ({}));
-    const customerName = String(data.customerName || '').trim().slice(0, 80);
-    const phone = String(data.phone || '').trim().slice(0, 20);
+    const customerName = String(data.customerName || sessionUser.name || '').trim().slice(0, 80);
+    const phone = String(data.phone || sessionUser.phone || '').trim().slice(0, 20);
     const area = String(data.area || 'Kalyani').trim().slice(0, 80);
     const deviceType = String(data.deviceType || 'Laptop').trim().slice(0, 80);
     const serviceNeeded = String(data.serviceNeeded || '').trim().slice(0, 140);
     const visitMode = String(data.visitMode || 'Home Doorstep Visit').trim().slice(0, 60);
     const preferredDate = String(data.preferredDate || '').trim().slice(0, 20);
     const preferredSlot = String(data.preferredSlot || '').trim().slice(0, 40);
+    const rawPromo = String(data.promoCode || '').trim().toUpperCase().slice(0, 30);
+    let promoCode = '';
+    if (rawPromo) {
+      const promoResult = await lookupAndCalculatePromo(env.DB, rawPromo, 0, 0);
+      if (promoResult) promoCode = promoResult.code;
+    }
     const courierDetails = String(data.courierDetails || '').trim().slice(0, 400);
     const notes = String(data.notes || '').trim().slice(0, 500);
 
@@ -66,12 +90,13 @@ export async function onRequestPost({ request, env }) {
 
     await env.DB.prepare(
       `INSERT INTO bookings (
-        booking_code, customer_name, phone, area, device_type, service_needed,
-        visit_mode, preferred_date, preferred_slot, courier_details, notes, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', ?)`
+        booking_code, user_id, customer_name, phone, area, device_type, service_needed,
+        visit_mode, preferred_date, preferred_slot, promo_code, courier_details, notes, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', ?)`
     )
       .bind(
         bookingCode,
+        sessionUser.id,
         customerName,
         phone,
         area,
@@ -80,13 +105,14 @@ export async function onRequestPost({ request, env }) {
         visitMode,
         preferredDate,
         preferredSlot,
+        promoCode,
         courierDetails,
         notes,
         createdAt
       )
       .run();
 
-    return Response.json({ ok: true, booking_code: bookingCode, created_at: createdAt }, { status: 201 });
+    return Response.json({ ok: true, booking_code: bookingCode, promo_code: promoCode, created_at: createdAt }, { status: 201 });
   } catch (err) {
     return Response.json({ ok: false, error: err.message || 'Could not save booking.' }, { status: 400 });
   }

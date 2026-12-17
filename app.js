@@ -743,6 +743,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  let appliedBookingPromo = '';
+  const bookingPromoInput = document.getElementById('booking-promo-code');
+  const applyBookingPromoBtn = document.getElementById('apply-booking-promo-btn');
+  const bookingPromoStatus = document.getElementById('booking-promo-status');
+
+  if (applyBookingPromoBtn && bookingPromoInput && bookingPromoStatus) {
+    applyBookingPromoBtn.addEventListener('click', async () => {
+      const raw = bookingPromoInput.value.trim();
+      if (!raw) {
+        appliedBookingPromo = '';
+        bookingPromoStatus.className = 'promo-status';
+        bookingPromoStatus.textContent = '';
+        return;
+      }
+      bookingPromoStatus.className = 'promo-status';
+      bookingPromoStatus.textContent = 'Checking code...';
+      try {
+        const res = await fetch(`/api/promo?code=${encodeURIComponent(raw)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          appliedBookingPromo = '';
+          bookingPromoStatus.className = 'promo-status err';
+          bookingPromoStatus.textContent = data.error || 'Invalid promo code.';
+          return;
+        }
+        appliedBookingPromo = data.promo.code;
+        bookingPromoInput.value = appliedBookingPromo;
+        bookingPromoStatus.className = 'promo-status ok';
+        bookingPromoStatus.textContent = `✓ ${data.promo.code} applied: ${data.promo.discountText}`;
+      } catch {
+        bookingPromoStatus.className = 'promo-status err';
+        bookingPromoStatus.textContent = 'Could not verify code right now.';
+      }
+    });
+  }
+
   function getBookingData() {
     const customerName = document.getElementById('customer-name')?.value.trim() || '';
     const phone = document.getElementById('customer-phone')?.value.trim() || '';
@@ -753,6 +789,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector('input[name="visit-mode"]:checked')?.value || 'Home Doorstep Visit';
     const preferredDate = document.getElementById('preferred-date')?.value || '';
     const preferredSlot = document.getElementById('preferred-slot')?.value || 'Earliest Available';
+    const promoCode = appliedBookingPromo || document.getElementById('booking-promo-code')?.value.trim().toUpperCase() || '';
     const notes = document.getElementById('issue-notes')?.value.trim() || '';
 
     let courierDetails = '';
@@ -775,6 +812,7 @@ document.addEventListener('DOMContentLoaded', () => {
       visitMode,
       preferredDate,
       preferredSlot,
+      promoCode,
       courierDetails,
       notes
     };
@@ -785,6 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const slotLine = d.preferredDate
       ? `• Preferred Schedule: ${d.preferredDate} (${d.preferredSlot})\n`
       : `• Preferred Slot: ${d.preferredSlot}\n`;
+    const promoLine = d.promoCode ? `• Promo / Creator Code: ${d.promoCode}\n` : '';
 
     return (
       `Hello Galaxy Reboot! I would like to book a service:\n\n` +
@@ -794,6 +833,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `• Area: ${d.area}\n` +
       `• Visit Type: ${d.visitMode}\n` +
       slotLine +
+      promoLine +
       d.courierDetails +
       `• Device: ${d.deviceType}\n` +
       `• Service Needed: ${d.serviceNeeded}\n` +
@@ -804,59 +844,71 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function saveBookingToServer() {
     const d = getBookingData();
+    const res = await fetch('/api/bookings', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(d)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      const err = new Error(data.error || 'Could not save booking.');
+      err.requiresAuth = Boolean(data.requiresAuth);
+      throw err;
+    }
+    return data.booking_code || '';
+  }
+
+  async function executeBookingSubmit(via) {
+    const nameInput = document.getElementById('customer-name');
+    const phoneInput = document.getElementById('customer-phone');
+    if (!nameInput.value.trim() || phoneInput.value.replace(/\D/g, '').length < 10) {
+      showToast('Please enter your name and valid 10-digit mobile number.');
+      return;
+    }
+    let waWin = null;
+    if (via === 'whatsapp') {
+      waWin = window.open('about:blank', '_blank', 'noopener');
+    }
     try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(d)
-      });
-      const data = await res.json();
-      return data.ok ? data.booking_code : '';
-    } catch {
-      return '';
+      const bookingCode = await saveBookingToServer();
+      const summary = buildBookingSummary(bookingCode);
+      if (via === 'whatsapp') {
+        const waUrl = `https://wa.me/${BUSINESS_CONFIG.phoneRaw}?text=${encodeURIComponent(summary)}`;
+        if (waWin) waWin.location.href = waUrl;
+        else window.open(waUrl, '_blank', 'noopener');
+        showToast(bookingCode ? `Booking ${bookingCode} saved! Opening WhatsApp...` : 'Opening WhatsApp...');
+      } else {
+        const subject = encodeURIComponent(
+          bookingCode ? `Service Booking ${bookingCode} — Galaxy Reboot` : 'Service Booking Request — Galaxy Reboot'
+        );
+        window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${encodeURIComponent(summary)}`;
+      }
+      loadAccountSession();
+    } catch (err) {
+      if (waWin) waWin.close();
+      if (err.requiresAuth) {
+        requireCustomerAuth('Sign in with your mobile number to confirm your service booking.', () => executeBookingSubmit(via));
+        return;
+      }
+      showToast(err.message || 'Could not submit booking.');
     }
   }
 
   if (form) {
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const nameInput = document.getElementById('customer-name');
-      const phoneInput = document.getElementById('customer-phone');
-      if (!nameInput.value.trim() || phoneInput.value.replace(/\D/g, '').length < 10) {
-        showToast('Please enter your name and valid 10-digit mobile number.');
-        return;
-      }
-      const waWin = window.open('about:blank', '_blank', 'noopener');
-      const bookingCode = await saveBookingToServer();
-      const message = encodeURIComponent(buildBookingSummary(bookingCode));
-      const waUrl = `https://wa.me/${BUSINESS_CONFIG.phoneRaw}?text=${message}`;
-      if (waWin) {
-        waWin.location.href = waUrl;
-      } else {
-        window.open(waUrl, '_blank', 'noopener');
-      }
-      showToast(
-        bookingCode
-          ? `Booking ${bookingCode} saved! Opening WhatsApp...`
-          : 'Opening WhatsApp with your booking details...'
-      );
+      requireCustomerAuth('Sign in with your mobile number to book a doorstep or lab service.', () => {
+        executeBookingSubmit('whatsapp');
+      });
     });
   }
 
   if (emailBtn) {
-    emailBtn.addEventListener('click', async () => {
-      const nameInput = document.getElementById('customer-name');
-      const phoneInput = document.getElementById('customer-phone');
-      if (!nameInput.value.trim() || phoneInput.value.replace(/\D/g, '').length < 10) {
-        showToast('Please enter your name and valid 10-digit mobile number.');
-        return;
-      }
-      const bookingCode = await saveBookingToServer();
-      const subject = encodeURIComponent(
-        bookingCode ? `Service Booking ${bookingCode} — Galaxy Reboot` : 'Service Booking Request — Galaxy Reboot'
-      );
-      const body = encodeURIComponent(buildBookingSummary(bookingCode));
-      window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${body}`;
+    emailBtn.addEventListener('click', () => {
+      requireCustomerAuth('Sign in with your mobile number to book a doorstep or lab service.', () => {
+        executeBookingSubmit('email');
+      });
     });
   }
   // Customer Reviews (/api/reviews)
@@ -1093,7 +1145,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let currentUser = null;
   let accountOrders = [];
+  let accountBookings = [];
+  let pendingAuthAction = null;
+  let sessionLoadPromise = null;
   let cartSyncTimer = null;
+
+  async function requireCustomerAuth(reasonMessage, onAuthenticated) {
+    if (sessionLoadPromise) {
+      await sessionLoadPromise;
+    }
+    if (currentUser) {
+      onAuthenticated();
+      return;
+    }
+    pendingAuthAction = onAuthenticated;
+    if (cartDrawer && !cartDrawer.hidden) {
+      closeCart();
+    }
+    renderAccountAuthModal(reasonMessage);
+  }
 
   function syncCartToServer() {
     if (!currentUser) return;
@@ -1173,8 +1243,8 @@ document.addEventListener('DOMContentLoaded', () => {
     );
 
     document.getElementById('qv-add-btn')?.addEventListener('click', () => {
-      addToCart(p, false);
       if (infoBackdrop) infoBackdrop.hidden = true;
+      addToCart(p, false);
     });
     document.getElementById('qv-buy-btn')?.addEventListener('click', () => {
       if (infoBackdrop) infoBackdrop.hidden = true;
@@ -1353,33 +1423,35 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function addToCart(product, openDrawerAfter) {
-    const existing = cart.find((c) => Number(c.id) === Number(product.id));
-    const maxStock = Number(product.stock) || 1;
-    if (existing) {
-      if (existing.qty >= maxStock) {
-        showToast(`Maximum available stock (${maxStock}) reached.`);
-        if (openDrawerAfter) openCart();
-        return;
+    requireCustomerAuth('Sign in or create a free account to add items and place orders.', () => {
+      const existing = cart.find((c) => Number(c.id) === Number(product.id));
+      const maxStock = Number(product.stock) || 1;
+      if (existing) {
+        if (existing.qty >= maxStock) {
+          showToast(`Maximum available stock (${maxStock}) reached.`);
+          if (openDrawerAfter) openCart();
+          return;
+        }
+        existing.qty += 1;
+        existing.cod_available = Number(product.cod_available ?? 1);
+      } else {
+        cart.push({
+          id: product.id,
+          name: product.name,
+          price: Number(product.price),
+          stock: maxStock,
+          cod_available: Number(product.cod_available ?? 1),
+          qty: 1
+        });
       }
-      existing.qty += 1;
-      existing.cod_available = Number(product.cod_available ?? 1);
-    } else {
-      cart.push({
-        id: product.id,
-        name: product.name,
-        price: Number(product.price),
-        stock: maxStock,
-        cod_available: Number(product.cod_available ?? 1),
-        qty: 1
-      });
-    }
-    saveCart();
-    renderCart();
-    if (openDrawerAfter) {
-      openCart();
-    } else {
-      showToast(`${product.name} added to cart!`);
-    }
+      saveCart();
+      renderCart();
+      if (openDrawerAfter) {
+        openCart();
+      } else {
+        showToast(`${product.name} added to cart!`);
+      }
+    });
   }
 
   function isNearbyPincode(pin) {
@@ -1474,6 +1546,73 @@ document.addEventListener('DOMContentLoaded', () => {
     return 69;
   }
 
+  let appliedPromo = null;
+  const promoCodeInput = document.getElementById('checkout-promo-code');
+  const applyPromoBtn = document.getElementById('apply-promo-btn');
+  const removePromoBtn = document.getElementById('remove-promo-btn');
+  const promoStatusEl = document.getElementById('promo-applied-status');
+  const cartDiscountRowEl = document.getElementById('cart-discount-row');
+  const cartDiscountEl = document.getElementById('cart-discount');
+
+  function getCartSubtotal() {
+    return cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0);
+  }
+
+  async function validateCheckoutPromo(codeStr, silent = false) {
+    const code = String(codeStr || '').trim();
+    if (!code) {
+      appliedPromo = null;
+      if (promoStatusEl) {
+        promoStatusEl.className = 'promo-status';
+        promoStatusEl.textContent = '';
+      }
+      if (removePromoBtn) removePromoBtn.hidden = true;
+      renderCart();
+      return;
+    }
+    const subtotal = getCartSubtotal();
+    const baseShip = getShippingFee();
+    if (!silent && promoStatusEl) {
+      promoStatusEl.className = 'promo-status';
+      promoStatusEl.textContent = 'Checking promo code...';
+    }
+    try {
+      const res = await fetch(
+        `/api/promo?code=${encodeURIComponent(code)}&subtotal=${encodeURIComponent(subtotal)}&shipping=${encodeURIComponent(baseShip)}`
+      );
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        appliedPromo = null;
+        if (promoStatusEl) {
+          promoStatusEl.className = 'promo-status err';
+          promoStatusEl.textContent = data.error || 'Invalid promo code.';
+        }
+        if (removePromoBtn) removePromoBtn.hidden = true;
+        renderCart();
+        return;
+      }
+      appliedPromo = data.promo;
+      if (promoCodeInput) promoCodeInput.value = appliedPromo.code;
+      if (removePromoBtn) removePromoBtn.hidden = false;
+      if (promoStatusEl) {
+        promoStatusEl.className = 'promo-status ok';
+        promoStatusEl.textContent = `✓ ${appliedPromo.code} applied: ${appliedPromo.discountText}`;
+      }
+      renderCart();
+    } catch {
+      if (!silent && promoStatusEl) {
+        promoStatusEl.className = 'promo-status err';
+        promoStatusEl.textContent = 'Could not verify code right now.';
+      }
+    }
+  }
+
+  applyPromoBtn?.addEventListener('click', () => validateCheckoutPromo(promoCodeInput?.value));
+  removePromoBtn?.addEventListener('click', () => {
+    if (promoCodeInput) promoCodeInput.value = '';
+    validateCheckoutPromo('');
+  });
+
   function renderCart() {
     if (!cartItemsList) return;
     if (orderSuccessBox) orderSuccessBox.hidden = true;
@@ -1558,10 +1697,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     updateDeliverySegments();
-    const shipping = getShippingFee();
+    const baseShipping = getShippingFee();
+    const discountAmount = appliedPromo ? Math.min(subtotal, Number(appliedPromo.discountAmount) || 0) : 0;
+    const shipDiscount = appliedPromo ? Math.min(baseShipping, Number(appliedPromo.shippingDiscount) || 0) : 0;
+    const finalShipping = Math.max(0, baseShipping - shipDiscount);
+    const totalPayable = Math.max(1, subtotal - discountAmount + finalShipping);
+
     if (cartSubtotalEl) cartSubtotalEl.textContent = formatINR(subtotal);
-    if (cartShippingEl) cartShippingEl.textContent = formatINR(shipping);
-    if (cartTotalEl) cartTotalEl.textContent = formatINR(subtotal + shipping);
+    if (cartDiscountRowEl && cartDiscountEl) {
+      cartDiscountRowEl.hidden = discountAmount <= 0;
+      cartDiscountEl.textContent = `−${formatINR(discountAmount)}`;
+    }
+    if (cartShippingEl) cartShippingEl.textContent = finalShipping === 0 ? 'FREE' : formatINR(finalShipping);
+    if (cartTotalEl) cartTotalEl.textContent = formatINR(totalPayable);
     updateCartBadge();
   }
 
@@ -1650,6 +1798,10 @@ document.addEventListener('DOMContentLoaded', () => {
       .map((i) => `${i.name} × ${i.qty} (${formatINR(i.lineTotal)})`)
       .join('\n• ');
 
+    const promoLine = order.promo_code
+      ? `• Promo Code: ${order.promo_code}${order.discount_amount ? ` (−${formatINR(order.discount_amount)})` : ''}\n`
+      : '';
+
     const waMsg = encodeURIComponent(
       `Hello Galaxy Reboot! I placed an order:\n\n` +
         `• Order ID: ${order.order_code}\n` +
@@ -1657,9 +1809,15 @@ document.addEventListener('DOMContentLoaded', () => {
         `• Phone: ${order.phone}\n` +
         `• Delivery: ${order.delivery_mode}\n` +
         `• Payment: ${order.payment_method} (${order.payment_status})\n` +
+        promoLine +
         `• Items:\n• ${itemLines}\n` +
         `• Total: ${formatINR(order.total)}`
     );
+
+    appliedPromo = null;
+    if (promoCodeInput) promoCodeInput.value = '';
+    if (promoStatusEl) promoStatusEl.textContent = '';
+    if (removePromoBtn) removePromoBtn.hidden = true;
 
     orderSuccessBox.innerHTML = '';
     const title = document.createElement('h4');
@@ -1697,111 +1855,131 @@ document.addEventListener('DOMContentLoaded', () => {
   async function submitFinalOrder(payload) {
     const res = await fetch(ORDERS_API_URL, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Order failed');
+    if (!res.ok || !data.ok) {
+      const err = new Error(data.error || 'Order failed');
+      err.requiresAuth = Boolean(data.requiresAuth);
+      throw err;
+    }
     showOrderConfirmation(data.order);
   }
 
-  if (checkoutForm) {
-    checkoutForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const customerName = document.getElementById('checkout-name').value.trim();
-      const phone = document.getElementById('checkout-phone').value.trim();
-      const pincode = document.getElementById('checkout-pincode').value.trim();
-      const address = document.getElementById('checkout-address').value.trim();
-      const rawNotes = document.getElementById('checkout-notes').value.trim();
-      const wantInstall = Boolean(document.getElementById('checkout-install')?.checked);
-      const notes = wantInstall
-        ? [rawNotes, 'Doorstep installation requested'].filter(Boolean).join(' • ')
-        : rawNotes;
-      const deliveryMode = getSelectedDeliveryMode();
-      const paymentMethod =
-        document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
+  async function processCheckoutOrder() {
+    const customerName = document.getElementById('checkout-name').value.trim();
+    const phone = document.getElementById('checkout-phone').value.trim();
+    const pincode = document.getElementById('checkout-pincode').value.trim();
+    const address = document.getElementById('checkout-address').value.trim();
+    const rawNotes = document.getElementById('checkout-notes').value.trim();
+    const wantInstall = Boolean(document.getElementById('checkout-install')?.checked);
+    const notes = wantInstall
+      ? [rawNotes, 'Doorstep installation requested'].filter(Boolean).join(' • ')
+      : rawNotes;
+    const deliveryMode = getSelectedDeliveryMode();
+    const paymentMethod =
+      document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
+    const promoCode = appliedPromo ? appliedPromo.code : (promoCodeInput?.value.trim().toUpperCase() || '');
 
-      if (!customerName || phone.replace(/\D/g, '').length < 10) {
-        return showToast('Please enter your name and valid 10-digit phone number.');
-      }
-      if (!address || !/^\d{6}$/.test(pincode)) {
-        return showToast('Please enter full address and a valid 6-digit PIN code.');
-      }
-      if (deliveryMode === 'Same-Day Bike Delivery' && !isNearbyPincode(pincode)) {
-        return showToast('Same-Day Bike Delivery is only available for nearby Nadia/Kolkata PINs.');
-      }
-      if (paymentMethod === 'Cash on Delivery (COD)' && cartHasPrepaidOnly()) {
-        return showToast('Cash on Delivery is unavailable for Prepaid-Only items in your cart.');
-      }
+    if (!customerName || phone.replace(/\D/g, '').length < 10) {
+      return showToast('Please enter your name and valid 10-digit phone number.');
+    }
+    if (!address || !/^\d{6}$/.test(pincode)) {
+      return showToast('Please enter full address and a valid 6-digit PIN code.');
+    }
+    if (deliveryMode === 'Same-Day Bike Delivery' && !isNearbyPincode(pincode)) {
+      return showToast('Same-Day Bike Delivery is only available for nearby Nadia/Kolkata PINs.');
+    }
+    if (paymentMethod === 'Cash on Delivery (COD)' && cartHasPrepaidOnly()) {
+      return showToast('Cash on Delivery is unavailable for Prepaid-Only items in your cart.');
+    }
 
-      const payload = {
-        customerName,
-        phone,
-        pincode,
-        address,
-        notes,
-        deliveryMode,
-        paymentMethod,
-        items: cart.map((c) => ({ id: c.id, qty: c.qty }))
-      };
+    const payload = {
+      customerName,
+      phone,
+      pincode,
+      address,
+      notes,
+      deliveryMode,
+      paymentMethod,
+      promoCode,
+      items: cart.map((c) => ({ id: c.id, qty: c.qty }))
+    };
 
-      function resetPlaceOrderBtn() {
-        placeOrderBtn.disabled = false;
-        placeOrderBtn.textContent = 'Place Order →';
-      }
+    function resetPlaceOrderBtn() {
+      placeOrderBtn.disabled = false;
+      placeOrderBtn.textContent = 'Place Order →';
+    }
 
-      placeOrderBtn.disabled = true;
-      placeOrderBtn.textContent = 'Processing...';
-      try {
-        if (paymentMethod !== 'Cash on Delivery (COD)' && razorpayEnabled) {
-          await ensureRazorpayLoaded();
-          const initRes = await fetch(ORDERS_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...payload, action: 'create_razorpay_order' })
-          });
-          const initData = await initRes.json();
-          if (!initData.ok) throw new Error(initData.error || 'Could not start online checkout');
-
-          const rzp = new window.Razorpay({
-            key: initData.keyId,
-            amount: initData.amount,
-            currency: initData.currency,
-            name: 'Galaxy Reboot Store',
-            description: 'PC Parts & Electronics Order',
-            order_id: initData.razorpayOrderId,
-            prefill: { name: customerName, contact: phone },
-            theme: { color: '#4385c6' },
-            modal: {
-              ondismiss: () => {
-                resetPlaceOrderBtn();
-                showToast('Payment window closed.');
-              }
-            },
-            handler: async (response) => {
-              try {
-                await submitFinalOrder({
-                  ...payload,
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature
-                });
-              } catch (err) {
-                showToast(err.message || 'Payment verification failed.');
-              } finally {
-                resetPlaceOrderBtn();
-              }
-            }
-          });
-          rzp.open();
-        } else {
-          await submitFinalOrder(payload);
-          resetPlaceOrderBtn();
+    placeOrderBtn.disabled = true;
+    placeOrderBtn.textContent = 'Processing...';
+    try {
+      if (paymentMethod !== 'Cash on Delivery (COD)' && razorpayEnabled) {
+        await ensureRazorpayLoaded();
+        const initRes = await fetch(ORDERS_API_URL, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, action: 'create_razorpay_order' })
+        });
+        const initData = await initRes.json();
+        if (!initRes.ok || !initData.ok) {
+          const err = new Error(initData.error || 'Could not start online checkout');
+          err.requiresAuth = Boolean(initData.requiresAuth);
+          throw err;
         }
-      } catch (err) {
-        showToast(err.message || 'Could not place order right now.');
+
+        const rzp = new window.Razorpay({
+          key: initData.keyId,
+          amount: initData.amount,
+          currency: initData.currency,
+          name: 'Galaxy Reboot Store',
+          description: 'PC Parts & Electronics Order',
+          order_id: initData.razorpayOrderId,
+          prefill: { name: customerName, contact: phone },
+          theme: { color: '#4385c6' },
+          modal: {
+            ondismiss: () => {
+              resetPlaceOrderBtn();
+              showToast('Payment window closed.');
+            }
+          },
+          handler: async (response) => {
+            try {
+              await submitFinalOrder({
+                ...payload,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              });
+            } catch (err) {
+              showToast(err.message || 'Payment verification failed.');
+            } finally {
+              resetPlaceOrderBtn();
+            }
+          }
+        });
+        rzp.open();
+      } else {
+        await submitFinalOrder(payload);
         resetPlaceOrderBtn();
       }
+    } catch (err) {
+      resetPlaceOrderBtn();
+      if (err.requiresAuth) {
+        requireCustomerAuth('Please sign in with your mobile number to complete your order.', processCheckoutOrder);
+        return;
+      }
+      showToast(err.message || 'Could not place order right now.');
+    }
+  }
+
+  if (checkoutForm) {
+    checkoutForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      requireCustomerAuth('Sign in with your mobile number to place your store order.', processCheckoutOrder);
     });
   }
 
@@ -1821,12 +1999,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (closeInfoModal) {
     closeInfoModal.addEventListener('click', () => {
+      pendingAuthAction = null;
       if (infoBackdrop) infoBackdrop.hidden = true;
     });
   }
   if (infoBackdrop) {
     infoBackdrop.addEventListener('click', (e) => {
-      if (e.target === infoBackdrop) infoBackdrop.hidden = true;
+      if (e.target === infoBackdrop) {
+        pendingAuthAction = null;
+        infoBackdrop.hidden = true;
+      }
     });
   }
 
@@ -1915,6 +2097,32 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/"/g, '&quot;');
   }
 
+  function updateAuthGateNotices() {
+    const bookingNotice = document.getElementById('booking-auth-notice');
+    const checkoutNotice = document.getElementById('checkout-auth-notice');
+
+    if (bookingNotice) {
+      bookingNotice.classList.toggle('verified', Boolean(currentUser));
+      bookingNotice.innerHTML = currentUser
+        ? `<span><strong>✓ Signed in as ${escapeHtml(currentUser.name)}</strong> (${escapeHtml(currentUser.phone)}) — ready to book</span>`
+        : `<span><strong>Account Required:</strong> Sign in with your mobile number to confirm your doorstep booking.</span><button type="button" class="btn btn-ghost btn-sm" id="booking-signin-shortcut">Sign In</button>`;
+      document.getElementById('booking-signin-shortcut')?.addEventListener('click', () => {
+        renderAccountAuthModal('Sign in with your mobile number to book a service.');
+      });
+    }
+
+    if (checkoutNotice) {
+      checkoutNotice.classList.toggle('verified', Boolean(currentUser));
+      checkoutNotice.innerHTML = currentUser
+        ? `<span><strong>✓ Signed in as ${escapeHtml(currentUser.name)}</strong> (${escapeHtml(currentUser.phone)})</span>`
+        : `<span>Sign in with your mobile number to complete this order.</span><button type="button" class="btn btn-ghost btn-sm" id="checkout-signin-shortcut">Sign In</button>`;
+      document.getElementById('checkout-signin-shortcut')?.addEventListener('click', () => {
+        closeCart();
+        renderAccountAuthModal('Sign in with your mobile number to complete your order.');
+      });
+    }
+  }
+
   function applyUserToCheckout(user) {
     if (!user) return;
     const nameEl = document.getElementById('checkout-name');
@@ -1925,6 +2133,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (phoneEl && !phoneEl.value.trim()) phoneEl.value = user.phone || '';
     if (addrEl && !addrEl.value.trim()) addrEl.value = user.default_address || '';
     if (pinEl && !pinEl.value.trim()) pinEl.value = user.default_pincode || '';
+
+    const bookNameEl = document.getElementById('customer-name');
+    const bookPhoneEl = document.getElementById('customer-phone');
+    if (bookNameEl && !bookNameEl.value.trim()) bookNameEl.value = user.name || '';
+    if (bookPhoneEl && !bookPhoneEl.value.trim()) bookPhoneEl.value = user.phone || '';
   }
 
   function mergeServerCart(serverItems) {
@@ -1957,95 +2170,204 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadAccountSession() {
-    try {
-      const res = await fetch('/api/account', { credentials: 'same-origin' });
-      const data = await res.json();
-      if (data.ok && data.authenticated && data.user) {
-        currentUser = data.user;
-        accountOrders = Array.isArray(data.orders) ? data.orders : [];
-        const firstName = String(currentUser.name || 'Account').trim().split(/\s+/)[0];
-        if (accountBtnLabel) accountBtnLabel.textContent = `Hi, ${firstName}`;
-        applyUserToCheckout(currentUser);
-        mergeServerCart(data.cart);
-      } else {
-        currentUser = null;
-        accountOrders = [];
-        if (accountBtnLabel) accountBtnLabel.textContent = 'Sign In';
-      }
-    } catch {}
+    const run = (async () => {
+      try {
+        const res = await fetch('/api/account', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.ok && data.authenticated && data.user) {
+          currentUser = data.user;
+          accountOrders = Array.isArray(data.orders) ? data.orders : [];
+          accountBookings = Array.isArray(data.bookings) ? data.bookings : [];
+          const firstName = String(currentUser.name || 'Account').trim().split(/\s+/)[0];
+          if (accountBtnLabel) accountBtnLabel.textContent = `Hi, ${firstName}`;
+          applyUserToCheckout(currentUser);
+          mergeServerCart(data.cart);
+        } else {
+          currentUser = null;
+          accountOrders = [];
+          accountBookings = [];
+          if (accountBtnLabel) accountBtnLabel.textContent = 'Sign In';
+        }
+      } catch {}
+      updateAuthGateNotices();
+    })();
+    sessionLoadPromise = run;
+    return run;
   }
 
-  function renderAccountAuthModal() {
+  function renderAccountAuthModal(noticeMessage = '') {
+    const noticeHtml = noticeMessage
+      ? `<div class="auth-modal-notice">${escapeHtml(noticeMessage)}</div>`
+      : '';
     openInfoModal(
-      'Customer Account',
-      `<div style="display:flex;gap:8px;margin-bottom:14px;">
-        <button type="button" class="btn btn-primary btn-sm" id="modal-tab-login" style="flex:1;">Log In</button>
-        <button type="button" class="btn btn-sm" id="modal-tab-register" style="flex:1;">Create Account</button>
+      'Customer Sign In',
+      `${noticeHtml}
+      <div class="auth-modal-tabs" role="tablist">
+        <button type="button" class="auth-modal-tab active" id="modal-tab-login" role="tab" aria-selected="true">Log In</button>
+        <button type="button" class="auth-modal-tab" id="modal-tab-register" role="tab" aria-selected="false">Create Account</button>
       </div>
-      <form id="modal-auth-form" style="display:flex;flex-direction:column;gap:12px;">
+      <form id="modal-auth-form" class="auth-modal-form">
         <div class="field" id="modal-name-wrap" hidden>
           <label for="modal-auth-name">Full Name</label>
-          <input id="modal-auth-name" type="text" placeholder="Your full name" />
+          <input id="modal-auth-name" type="text" autocomplete="name" placeholder="Your full name" />
+        </div>
+        <div class="field" id="modal-email-wrap" hidden>
+          <label for="modal-auth-email">Email (Optional — for OTP &amp; updates)</label>
+          <input id="modal-auth-email" type="email" autocomplete="email" placeholder="you@example.com" />
         </div>
         <div class="field">
           <label for="modal-auth-phone">10-Digit Mobile Number</label>
-          <input id="modal-auth-phone" type="tel" placeholder="e.g. 9876543210" required />
+          <input id="modal-auth-phone" type="tel" autocomplete="tel" placeholder="e.g. 9876543210" required />
         </div>
         <div class="field">
           <label for="modal-auth-password">Password</label>
-          <input id="modal-auth-password" type="password" minlength="6" placeholder="At least 6 characters" required />
+          <input id="modal-auth-password" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" required />
         </div>
-        <button type="submit" class="btn btn-primary btn-sm" id="modal-auth-submit">Log In</button>
+        <div class="field" id="modal-otp-wrap" hidden>
+          <label for="modal-auth-otp">6-Digit 2FA OTP Code</label>
+          <input id="modal-auth-otp" type="text" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit OTP" />
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="modal-resend-otp" style="flex:1;">Resend OTP</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="modal-cancel-otp">Change Number</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" id="modal-auth-submit" style="width:100%;margin-top:4px;">Log In →</button>
       </form>
-      <div id="modal-auth-status" style="margin-top:10px;font-size:0.9rem;"></div>`
+      <div id="modal-auth-status" style="margin-top:10px;font-size:0.88rem;color:#fca5a5;"></div>`
     );
 
     let mode = 'login';
+    let awaitingOtp = false;
     const tabLogin = document.getElementById('modal-tab-login');
     const tabRegister = document.getElementById('modal-tab-register');
     const nameWrap = document.getElementById('modal-name-wrap');
     const nameInput = document.getElementById('modal-auth-name');
+    const emailWrap = document.getElementById('modal-email-wrap');
+    const emailInput = document.getElementById('modal-auth-email');
+    const phoneInput = document.getElementById('modal-auth-phone');
+    const passwordInput = document.getElementById('modal-auth-password');
+    const otpWrap = document.getElementById('modal-otp-wrap');
+    const otpInput = document.getElementById('modal-auth-otp');
+    const resendOtpBtn = document.getElementById('modal-resend-otp');
+    const cancelOtpBtn = document.getElementById('modal-cancel-otp');
     const submitBtn = document.getElementById('modal-auth-submit');
     const form = document.getElementById('modal-auth-form');
     const statusEl = document.getElementById('modal-auth-status');
 
+    function resetOtpStep() {
+      awaitingOtp = false;
+      if (otpWrap) otpWrap.hidden = true;
+      if (otpInput) {
+        otpInput.required = false;
+        otpInput.value = '';
+      }
+      if (phoneInput) phoneInput.readOnly = false;
+      if (passwordInput) passwordInput.readOnly = false;
+      submitBtn.textContent = mode === 'register' ? 'Create Account →' : 'Log In →';
+    }
+
     function switchMode(next) {
       mode = next;
       const isReg = mode === 'register';
-      tabLogin.classList.toggle('btn-primary', !isReg);
-      tabRegister.classList.toggle('btn-primary', isReg);
+      tabLogin.classList.toggle('active', !isReg);
+      tabRegister.classList.toggle('active', isReg);
+      tabLogin.setAttribute('aria-selected', String(!isReg));
+      tabRegister.setAttribute('aria-selected', String(isReg));
       nameWrap.hidden = !isReg;
       nameInput.required = isReg;
-      submitBtn.textContent = isReg ? 'Create Account' : 'Log In';
+      if (emailWrap) emailWrap.hidden = !isReg;
+      passwordInput.autocomplete = isReg ? 'new-password' : 'current-password';
+      resetOtpStep();
       statusEl.textContent = '';
     }
 
     tabLogin?.addEventListener('click', () => switchMode('login'));
     tabRegister?.addEventListener('click', () => switchMode('register'));
+    cancelOtpBtn?.addEventListener('click', () => {
+      resetOtpStep();
+      statusEl.textContent = '';
+    });
+
+    resendOtpBtn?.addEventListener('click', async () => {
+      resendOtpBtn.disabled = true;
+      statusEl.style.color = '#7dd3fc';
+      statusEl.textContent = 'Sending new OTP...';
+      try {
+        const res = await fetch('/api/otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: phoneInput.value.trim(),
+            email: emailInput?.value.trim() || '',
+            purpose: mode
+          })
+        });
+        const data = await res.json();
+        statusEl.style.color = res.ok && data.ok ? '#6ee7b7' : '#fca5a5';
+        statusEl.textContent = res.ok && data.ok ? data.message : (data.error || 'Could not resend OTP.');
+      } catch {
+        statusEl.style.color = '#fca5a5';
+        statusEl.textContent = 'Network error. Please try again.';
+      } finally {
+        resendOtpBtn.disabled = false;
+      }
+    });
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       submitBtn.disabled = true;
-      statusEl.textContent = mode === 'register' ? 'Creating account...' : 'Signing in...';
+      statusEl.style.color = '#7dd3fc';
+      statusEl.textContent = awaitingOtp
+        ? 'Verifying OTP...'
+        : (mode === 'register' ? 'Creating account...' : 'Signing in...');
       try {
+        const payload = {
+          name: nameInput.value.trim(),
+          email: emailInput?.value.trim() || '',
+          phone: phoneInput.value.trim(),
+          password: passwordInput.value
+        };
+        if (awaitingOtp && otpInput) {
+          payload.otp = otpInput.value.trim();
+        }
         const res = await fetch(mode === 'register' ? '/api/register' : '/api/login', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: nameInput.value.trim(),
-            phone: document.getElementById('modal-auth-phone').value.trim(),
-            password: document.getElementById('modal-auth-password').value
-          })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
+        if (res.ok && data.ok && data.requiresOtp) {
+          awaitingOtp = true;
+          if (otpWrap) otpWrap.hidden = false;
+          if (otpInput) {
+            otpInput.required = true;
+            otpInput.focus();
+          }
+          phoneInput.readOnly = true;
+          passwordInput.readOnly = true;
+          submitBtn.textContent = 'Verify OTP & Continue →';
+          statusEl.style.color = '#6ee7b7';
+          statusEl.textContent = data.message || 'Enter the 6-digit OTP sent to you.';
+          return;
+        }
         if (!res.ok || !data.ok) {
+          statusEl.style.color = '#fca5a5';
           statusEl.textContent = data.error || 'Authentication failed.';
           return;
         }
         await loadAccountSession();
+        if (pendingAuthAction) {
+          const resumeFn = pendingAuthAction;
+          pendingAuthAction = null;
+          if (infoBackdrop) infoBackdrop.hidden = true;
+          showToast(`Welcome, ${currentUser?.name || 'Customer'}!`);
+          resumeFn();
+          return;
+        }
         renderAccountDashboardModal();
       } catch {
+        statusEl.style.color = '#fca5a5';
         statusEl.textContent = 'Network error. Please try again.';
       } finally {
         submitBtn.disabled = false;
@@ -2071,13 +2393,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 <strong>${escapeHtml(o.order_code)}</strong>
                 <span>${escapeHtml(o.status)} • ${escapeHtml(o.payment_status)}</span>
               </div>
-              <div style="font-size:0.85rem;margin-top:4px;opacity:0.85;">${escapeHtml(o.created_at)} • Total: <strong>${formatINR(o.total)}</strong></div>
+              <div style="font-size:0.85rem;margin-top:4px;opacity:0.85;">${escapeHtml(o.created_at)} • Total: <strong>${formatINR(o.total)}</strong>${o.promo_code ? ` • Promo: ${escapeHtml(o.promo_code)}` : ''}</div>
               ${itemsSummary ? `<div style="font-size:0.85rem;margin-top:4px;">${itemsSummary}</div>` : ''}
               ${o.tracking_id ? `<div style="font-size:0.82rem;margin-top:4px;">Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></div>` : ''}
             </div>`;
           })
           .join('')
       : '<p style="opacity:0.8;">No past orders yet.</p>';
+
+    const bookingsHtml = accountBookings.length
+      ? accountBookings
+          .map((b) => `<div class="courier-guide-box" style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <strong>${escapeHtml(b.booking_code)}</strong>
+                <span>${escapeHtml(b.status)} • ${escapeHtml(b.visit_mode)}</span>
+              </div>
+              <div style="font-size:0.85rem;margin-top:4px;opacity:0.85;">${escapeHtml(b.device_type)} — ${escapeHtml(b.service_needed)}</div>
+              <div style="font-size:0.8rem;margin-top:4px;opacity:0.78;">${escapeHtml(b.area)} • ${escapeHtml(b.created_at)}${b.promo_code ? ` • Code: ${escapeHtml(b.promo_code)}` : ''}</div>
+            </div>`)
+          .join('')
+      : '<p style="opacity:0.8;">No service bookings yet.</p>';
 
     openInfoModal(
       `Account • ${escapeHtml(currentUser.name)}`,
@@ -2088,7 +2423,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div style="display:flex;gap:8px;">
           <button type="button" class="btn btn-primary btn-sm" id="account-open-cart">Cart (${totalCartQty})</button>
-          <button type="button" class="btn btn-sm" id="account-logout-btn">Log Out</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="account-logout-btn">Log Out</button>
         </div>
       </div>
 
@@ -2110,7 +2445,9 @@ document.addEventListener('DOMContentLoaded', () => {
       </form>
 
       <h4 style="margin-bottom:10px;">Your Order History (${accountOrders.length})</h4>
-      <div style="max-height:260px;overflow-y:auto;">${ordersHtml}</div>`
+      <div style="max-height:200px;overflow-y:auto;margin-bottom:16px;">${ordersHtml}</div>
+      <h4 style="margin-bottom:10px;">Your Service Bookings (${accountBookings.length})</h4>
+      <div style="max-height:180px;overflow-y:auto;">${bookingsHtml}</div>`
     );
 
     document.getElementById('account-open-cart')?.addEventListener('click', () => {
@@ -2122,7 +2459,9 @@ document.addEventListener('DOMContentLoaded', () => {
       await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
       currentUser = null;
       accountOrders = [];
+      accountBookings = [];
       if (accountBtnLabel) accountBtnLabel.textContent = 'Sign In';
+      updateAuthGateNotices();
       renderAccountAuthModal();
     });
 

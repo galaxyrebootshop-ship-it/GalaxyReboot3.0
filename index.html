@@ -1051,6 +1051,15 @@
               </div>
             </div>
             <div class="field" style="margin-top: 16px;">
+              <label for="booking-promo-code">Promo / Creator Code (Optional)</label>
+              <div class="promo-input-row">
+                <input type="text" id="booking-promo-code" maxlength="30" placeholder="Paste promo or creator code (e.g. COOL200)" />
+                <button type="button" id="apply-booking-promo-btn" class="btn btn-ghost btn-sm">Apply</button>
+              </div>
+              <div id="booking-promo-status" class="promo-status"></div>
+            </div>
+
+            <div class="field" style="margin-top: 16px;">
               <label for="issue-notes">Exact Address / Issue Details</label>
               <textarea
                 id="issue-notes"
@@ -1059,7 +1068,12 @@
               ></textarea>
             </div>
 
-            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px;">
+            <div id="booking-auth-notice" class="auth-gate-banner">
+              <span><strong>Account Verification:</strong> Sign in with your mobile number to confirm your doorstep booking.</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="booking-signin-shortcut">Sign In</button>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px;">
               <button type="submit" class="btn btn-whatsapp" style="flex: 1; min-width: 210px;">
                 Send Booking on WhatsApp →
               </button>
@@ -1261,10 +1275,26 @@
           </span>
         </label>
 
+        <div class="promo-box">
+          <label for="checkout-promo-code" style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);">Have a Promo or Creator Code?</label>
+          <div class="promo-input-row">
+            <input type="text" id="checkout-promo-code" maxlength="30" placeholder="Paste code here (e.g. COOL200)" />
+            <button type="button" id="apply-promo-btn" class="btn btn-ghost btn-sm">Apply</button>
+            <button type="button" id="remove-promo-btn" class="btn btn-ghost btn-sm" hidden>Remove</button>
+          </div>
+          <div id="promo-applied-status" class="promo-status"></div>
+        </div>
+
         <div class="checkout-summary-box">
           <div class="summary-row"><span>Items Subtotal</span><strong id="cart-subtotal">₹0</strong></div>
+          <div class="summary-row discount" id="cart-discount-row" hidden><span>Promo Discount</span><strong id="cart-discount">−₹0</strong></div>
           <div class="summary-row"><span>Delivery / COD Fee</span><strong id="cart-shipping">₹69</strong></div>
           <div class="summary-row total"><span>Total Payable</span><strong id="cart-total">₹0</strong></div>
+        </div>
+
+        <div id="checkout-auth-notice" class="auth-gate-banner" style="margin-top:12px;">
+          <span>Sign in with your mobile number to complete this order.</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="checkout-signin-shortcut">Sign In</button>
         </div>
 
         <button type="submit" class="btn btn-primary" id="place-order-btn" style="width: 100%; margin-top: 14px;">

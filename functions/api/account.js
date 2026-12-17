@@ -6,7 +6,7 @@ export async function onRequestGet({ request, env }) {
     await ensureAuthTables(env.DB);
     const user = await getSessionUser(request, env);
     if (!user) {
-      return Response.json({ ok: true, authenticated: false, user: null, cart: [], orders: [] });
+      return Response.json({ ok: true, authenticated: false, user: null, cart: [], orders: [], bookings: [] });
     }
 
     const cartRow = await env.DB.prepare('SELECT items_json FROM user_carts WHERE user_id = ?')
@@ -43,12 +43,27 @@ export async function onRequestGet({ request, env }) {
       // orders table may not exist yet on first boot
     }
 
+    let bookings = [];
+    try {
+      const { results: bkRows } = await env.DB.prepare(
+        `SELECT booking_code, area, device_type, service_needed, visit_mode, preferred_date, preferred_slot, promo_code, status, created_at
+         FROM bookings
+         WHERE user_id = ? OR phone LIKE ?
+         ORDER BY id DESC
+         LIMIT 50`
+      )
+        .bind(user.id, `%${user.phone}`)
+        .all();
+      bookings = bkRows || [];
+    } catch {}
+
     return Response.json({
       ok: true,
       authenticated: true,
       user,
       cart,
-      orders
+      orders,
+      bookings
     });
   } catch (err) {
     return Response.json({ ok: false, error: err.message || 'Could not load account.' }, { status: 500 });

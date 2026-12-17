@@ -3,8 +3,11 @@ import {
   buildSessionCookie,
   createSession,
   ensureAuthTables,
+  getOtpProviderStatus,
   hashPassword,
-  normalizePhone
+  issueOtpChallenge,
+  normalizePhone,
+  verifyOtpChallenge
 } from '../_lib/auth.js';
 
 export async function onRequestPost({ request, env }) {
@@ -15,6 +18,7 @@ export async function onRequestPost({ request, env }) {
     const phone = normalizePhone(body.phone);
     const email = String(body.email || '').trim();
     const password = String(body.password || '');
+    const otp = String(body.otp || '').trim();
 
     if (!name) {
       return Response.json({ ok: false, error: 'Full name is required.' }, { status: 400 });
@@ -34,13 +38,35 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const otpStatus = getOtpProviderStatus(env);
+    if (otpStatus.configured) {
+      if (!otp) {
+        const delivery = await issueOtpChallenge(env.DB, env, {
+          phone,
+          email,
+          purpose: 'register'
+        });
+        return Response.json({
+          ok: true,
+          requiresOtp: true,
+          purpose: 'register',
+          channel: delivery.channel,
+          maskedTarget: delivery.target,
+          message: `6-digit OTP sent to ${delivery.target}`
+        });
+      }
+
+      await verifyOtpChallenge(env.DB, { phone, purpose: 'register', code: otp });
+    }
+
     const passwordHash = await hashPassword(password);
     const createdAt = new Date().toISOString();
+    const phoneVerified = otpStatus.configured ? 1 : 0;
 
     const insertRes = await env.DB.prepare(
-      'INSERT INTO users (name, phone, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)'
+      'INSERT INTO users (name, phone, email, password_hash, phone_verified, last_login_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
     )
-      .bind(name, phone, email, passwordHash, createdAt)
+      .bind(name, phone, email, passwordHash, phoneVerified, createdAt, createdAt)
       .run();
 
     const userId = insertRes.meta?.last_row_id;
@@ -56,6 +82,8 @@ export async function onRequestPost({ request, env }) {
           email,
           default_address: '',
           default_pincode: '',
+          phone_verified: phoneVerified,
+          last_login_at: createdAt,
           created_at: createdAt
         }
       },
@@ -65,6 +93,6 @@ export async function onRequestPost({ request, env }) {
       }
     );
   } catch (err) {
-    return Response.json({ ok: false, error: err.message || 'Could not create account.' }, { status: 500 });
+    return Response.json({ ok: false, error: err.message || 'Could not create account.' }, { status: 400 });
   }
 }

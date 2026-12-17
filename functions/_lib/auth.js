@@ -81,6 +81,27 @@ export async function ensureAuthTables(db) {
       default_address TEXT DEFAULT '',
       default_pincode TEXT DEFAULT '',
       password_hash TEXT NOT NULL,
+      phone_verified INTEGER NOT NULL DEFAULT 0,
+      last_login_at TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  `).run();
+
+  try {
+    await db.prepare('ALTER TABLE users ADD COLUMN phone_verified INTEGER NOT NULL DEFAULT 0').run();
+  } catch {}
+  try {
+    await db.prepare("ALTER TABLE users ADD COLUMN last_login_at TEXT DEFAULT ''").run();
+  } catch {}
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS otp_codes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      phone TEXT NOT NULL,
+      purpose TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL
     )
   `).run();
@@ -102,6 +123,160 @@ export async function ensureAuthTables(db) {
       updated_at TEXT NOT NULL
     )
   `).run();
+}
+
+export function getOtpProviderStatus(env) {
+  if (env?.FAST2SMS_API_KEY) return { configured: true, channel: 'sms', provider: 'Fast2SMS' };
+  if (env?.TWILIO_ACCOUNT_SID && env?.TWILIO_AUTH_TOKEN && env?.TWILIO_FROM) {
+    return { configured: true, channel: 'sms', provider: 'Twilio SMS' };
+  }
+  if (env?.RESEND_API_KEY && env?.RESEND_FROM) {
+    return { configured: true, channel: 'email', provider: 'Resend Email' };
+  }
+  return { configured: false, channel: null, provider: null };
+}
+
+async function sha256Hex(value) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value)));
+  return toHex(buf);
+}
+
+async function sendOtpMessage(env, { phone, email, code }) {
+  if (env?.FAST2SMS_API_KEY) {
+    const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+      method: 'POST',
+      headers: {
+        authorization: env.FAST2SMS_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        route: env.FAST2SMS_ROUTE || 'otp',
+        variables_values: code,
+        numbers: phone
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.return === false) {
+      throw new Error(data.message?.[0] || data.message || 'Could not send SMS OTP via Fast2SMS.');
+    }
+    return { channel: 'sms', target: `******${phone.slice(-4)}` };
+  }
+
+  if (env?.TWILIO_ACCOUNT_SID && env?.TWILIO_AUTH_TOKEN && env?.TWILIO_FROM) {
+    const auth = btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
+    const body = new URLSearchParams({
+      To: `+91${phone}`,
+      From: env.TWILIO_FROM,
+      Body: `Your Galaxy Reboot verification OTP is ${code}. Valid for 10 minutes.`
+    });
+    const res = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: body.toString()
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || 'Could not send SMS OTP via Twilio.');
+    }
+    return { channel: 'sms', target: `******${phone.slice(-4)}` };
+  }
+
+  if (env?.RESEND_API_KEY && env?.RESEND_FROM) {
+    if (!email) {
+      throw new Error('An email address is required to receive your Email OTP.');
+    }
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: env.RESEND_FROM,
+        to: [email],
+        subject: 'Your Galaxy Reboot Login OTP',
+        text: `Your Galaxy Reboot verification code is ${code}. It expires in 10 minutes.`
+      })
+    });
+    if (!res.ok) {
+      throw new Error('Could not send Email OTP.');
+    }
+    const [u, domain] = email.split('@');
+    const masked = `${(u || '').slice(0, 2)}***@${domain || ''}`;
+    return { channel: 'email', target: masked };
+  }
+
+  throw new Error('No SMS or Email OTP provider configured.');
+}
+
+export async function issueOtpChallenge(db, env, { phone, email = '', purpose = 'login' }) {
+  const latest = await db
+    .prepare('SELECT created_at FROM otp_codes WHERE phone = ? AND purpose = ? ORDER BY id DESC LIMIT 1')
+    .bind(phone, purpose)
+    .first();
+
+  if (latest?.created_at) {
+    const elapsedMs = Date.now() - new Date(latest.created_at).getTime();
+    if (elapsedMs < 60 * 1000) {
+      const waitSec = Math.ceil((60 * 1000 - elapsedMs) / 1000);
+      throw new Error(`Please wait ${waitSec}s before requesting another OTP.`);
+    }
+  }
+
+  const rand = crypto.getRandomValues(new Uint32Array(1))[0];
+  const code = String((rand % 900000) + 100000);
+  const codeHash = await sha256Hex(`${phone}:${purpose}:${code}`);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
+
+  const delivery = await sendOtpMessage(env, { phone, email, code });
+
+  await db.prepare('DELETE FROM otp_codes WHERE phone = ? AND purpose = ?').bind(phone, purpose).run();
+  await db
+    .prepare('INSERT INTO otp_codes (phone, purpose, code_hash, attempts, expires_at, created_at) VALUES (?, ?, ?, 0, ?, ?)')
+    .bind(phone, purpose, codeHash, expiresAt, now.toISOString())
+    .run();
+
+  return delivery;
+}
+
+export async function verifyOtpChallenge(db, { phone, purpose = 'login', code }) {
+  const cleanCode = String(code || '').replace(/\D/g, '').trim();
+  if (cleanCode.length !== 6) {
+    throw new Error('Please enter the 6-digit OTP code.');
+  }
+
+  const row = await db
+    .prepare('SELECT id, code_hash, attempts, expires_at FROM otp_codes WHERE phone = ? AND purpose = ? ORDER BY id DESC LIMIT 1')
+    .bind(phone, purpose)
+    .first();
+
+  if (!row) {
+    throw new Error('OTP expired or not found. Please request a new code.');
+  }
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    await db.prepare('DELETE FROM otp_codes WHERE id = ?').bind(row.id).run();
+    throw new Error('OTP expired. Please request a new code.');
+  }
+  if (Number(row.attempts) >= 5) {
+    await db.prepare('DELETE FROM otp_codes WHERE id = ?').bind(row.id).run();
+    throw new Error('Too many wrong OTP attempts. Please request a new code.');
+  }
+
+  const expectedHash = await sha256Hex(`${phone}:${purpose}:${cleanCode}`);
+  if (!timingSafeEqual(expectedHash, row.code_hash)) {
+    await db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?').bind(row.id).run();
+    throw new Error('Invalid OTP code. Please try again.');
+  }
+
+  await db.prepare('DELETE FROM otp_codes WHERE id = ?').bind(row.id).run();
+  return true;
 }
 
 export function parseCookies(request) {

@@ -1,6 +1,7 @@
 // functions/api/orders.js
 import { getSessionUser } from '../_lib/auth.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
+import { lookupAndCalculatePromo } from '../_lib/promo.js';
 
 async function ensureOrdersTable(db) {
   await db.prepare(`
@@ -20,6 +21,8 @@ async function ensureOrdersTable(db) {
       items_json TEXT NOT NULL,
       subtotal INTEGER NOT NULL,
       shipping_fee INTEGER NOT NULL DEFAULT 0,
+      promo_code TEXT DEFAULT '',
+      discount_amount INTEGER NOT NULL DEFAULT 0,
       total INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'New',
       tracking_id TEXT DEFAULT '',
@@ -29,6 +32,12 @@ async function ensureOrdersTable(db) {
   `).run();
   try {
     await db.prepare('ALTER TABLE orders ADD COLUMN user_id INTEGER DEFAULT NULL').run();
+  } catch {}
+  try {
+    await db.prepare("ALTER TABLE orders ADD COLUMN promo_code TEXT DEFAULT ''").run();
+  } catch {}
+  try {
+    await db.prepare('ALTER TABLE orders ADD COLUMN discount_amount INTEGER NOT NULL DEFAULT 0').run();
   } catch {}
 }
 
@@ -288,6 +297,14 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ ok: true, tracking_id: trackingId });
     }
 
+    const sessionUser = await getSessionUser(request, env);
+    if (!sessionUser) {
+      return Response.json(
+        { ok: false, requiresAuth: true, error: 'Please sign in with your mobile number to place an order.' },
+        { status: 401 }
+      );
+    }
+
     const deliveryMode =
       data.deliveryMode === 'Same-Day Bike Delivery'
         ? 'Same-Day Bike Delivery'
@@ -309,8 +326,19 @@ export async function onRequestPost({ request, env }) {
         { status: 400 }
       );
     }
-    const shippingFee = computeShippingFee(deliveryMode, paymentMethod);
-    const total = subtotal + shippingFee;
+    const baseShippingFee = computeShippingFee(deliveryMode, paymentMethod);
+    let promoCode = '';
+    let discountAmount = 0;
+    let shippingFee = baseShippingFee;
+    if (String(data.promoCode || '').trim()) {
+      const promoResult = await lookupAndCalculatePromo(env.DB, data.promoCode, subtotal, baseShippingFee);
+      if (promoResult) {
+        promoCode = promoResult.code;
+        discountAmount = promoResult.discountAmount;
+        shippingFee = Math.max(0, baseShippingFee - promoResult.shippingDiscount);
+      }
+    }
+    const total = Math.max(1, subtotal - discountAmount + shippingFee);
 
     // Step A: Create Razorpay Order if online payment requested and keys exist
     if (data.action === 'create_razorpay_order') {
@@ -416,18 +444,16 @@ export async function onRequestPost({ request, env }) {
       } catch {}
     }
 
-    const sessionUser = await getSessionUser(request, env);
-
     await env.DB.prepare(
       `INSERT INTO orders (
         order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
         payment_method, payment_status, razorpay_order_id, razorpay_payment_id,
-        items_json, subtotal, shipping_fee, total, status, tracking_id, notes, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        items_json, subtotal, shipping_fee, promo_code, discount_amount, total, status, tracking_id, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         orderCode,
-        sessionUser ? sessionUser.id : null,
+        sessionUser.id,
         customerName,
         phone,
         address,
@@ -440,6 +466,8 @@ export async function onRequestPost({ request, env }) {
         JSON.stringify(verifiedItems),
         subtotal,
         shippingFee,
+        promoCode,
+        discountAmount,
         total,
         initialStatus,
         trackingId,
@@ -478,6 +506,8 @@ export async function onRequestPost({ request, env }) {
           items: verifiedItems,
           subtotal,
           shipping_fee: shippingFee,
+          promo_code: promoCode,
+          discount_amount: discountAmount,
           total,
           created_at: createdAt
         }

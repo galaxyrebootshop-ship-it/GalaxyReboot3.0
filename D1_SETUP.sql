@@ -40,6 +40,18 @@ CREATE TABLE IF NOT EXISTS users (
   default_address TEXT DEFAULT '',
   default_pincode TEXT DEFAULT '',
   password_hash TEXT NOT NULL,
+  phone_verified INTEGER NOT NULL DEFAULT 0,
+  last_login_at TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS otp_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
 
@@ -73,6 +85,8 @@ CREATE TABLE IF NOT EXISTS orders (
   items_json TEXT NOT NULL,
   subtotal INTEGER NOT NULL,
   shipping_fee INTEGER NOT NULL DEFAULT 0,
+  promo_code TEXT DEFAULT '',
+  discount_amount INTEGER NOT NULL DEFAULT 0,
   total INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'New',
   tracking_id TEXT DEFAULT '',
@@ -83,6 +97,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE TABLE IF NOT EXISTS bookings (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   booking_code TEXT NOT NULL UNIQUE,
+  user_id INTEGER DEFAULT NULL,
   customer_name TEXT NOT NULL,
   phone TEXT NOT NULL,
   area TEXT NOT NULL,
@@ -91,6 +106,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   visit_mode TEXT NOT NULL,
   preferred_date TEXT DEFAULT '',
   preferred_slot TEXT DEFAULT '',
+  promo_code TEXT DEFAULT '',
   courier_details TEXT DEFAULT '',
   notes TEXT DEFAULT '',
   status TEXT NOT NULL DEFAULT 'New',

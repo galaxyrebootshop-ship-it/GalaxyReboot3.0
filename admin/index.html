@@ -75,6 +75,7 @@
         <button type="button" class="tab-btn active" data-pane="products">Store Products</button>
         <button type="button" class="tab-btn" data-pane="orders">Customer Orders</button>
         <button type="button" class="tab-btn" data-pane="bookings">Service Bookings</button>
+        <button type="button" class="tab-btn" data-pane="customers">Customers &amp; Logins</button>
         <button type="button" class="tab-btn" data-pane="reviews">Customer Reviews</button>
       </div>
 
@@ -192,7 +193,19 @@
         <div id="admin-bookings-list" class="admin-grid"></div>
       </section>
 
-      <!-- Pane 4: Reviews -->
+      <!-- Pane 4: Registered Customers & Logins -->
+      <section id="pane-customers" class="hidden">
+        <div class="courier-rule-banner" id="otp-provider-banner" style="margin-bottom:16px;">
+          Checking 2FA OTP status...
+        </div>
+        <div class="shop-toolbar" style="margin-bottom:18px;">
+          <input type="search" id="customers-search" class="shop-search-input" placeholder="Search customer name, phone, PIN..." />
+          <button type="button" id="export-customers-csv" class="btn btn-ghost btn-sm">Download CSV ↓</button>
+        </div>
+        <div id="admin-customers-list" class="admin-grid"></div>
+      </section>
+
+      <!-- Pane 5: Reviews -->
       <section id="pane-reviews" class="hidden">
         <div id="admin-reviews-list" class="admin-grid"></div>
       </section>
@@ -293,7 +306,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.admin-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        ['products', 'orders', 'bookings', 'reviews'].forEach((pane) => {
+        ['products', 'orders', 'bookings', 'customers', 'reviews'].forEach((pane) => {
           document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
         });
       });
@@ -596,7 +609,7 @@
         const payInfo = document.createElement('div');
         payInfo.style.fontSize = '0.8rem';
         payInfo.style.color = 'var(--brand-cyan)';
-        payInfo.textContent = `${o.delivery_mode} • ${o.payment_method}${o.razorpay_payment_id ? ` • RZP: ${o.razorpay_payment_id}` : ''}`;
+        payInfo.textContent = `${o.delivery_mode} • ${o.payment_method}${o.promo_code ? ` • Code: ${o.promo_code}${o.discount_amount ? ` (−₹${o.discount_amount})` : ''}` : ''}${o.razorpay_payment_id ? ` • RZP: ${o.razorpay_payment_id}` : ''}`;
 
         const notesEl = o.notes ? document.createElement('div') : null;
         if (notesEl) {
@@ -742,7 +755,7 @@
         const sched = document.createElement('div');
         sched.style.fontSize = '0.8rem';
         sched.style.color = 'var(--text-secondary)';
-        sched.textContent = `Schedule: ${b.preferred_date || 'Any date'} • ${b.preferred_slot || 'Earliest'}`;
+        sched.textContent = `Schedule: ${b.preferred_date || 'Any date'} • ${b.preferred_slot || 'Earliest'}${b.promo_code ? ` • Code: ${b.promo_code}` : ''}`;
 
         const extra = document.createElement('div');
         extra.style.fontSize = '0.8rem';
@@ -849,10 +862,136 @@
       });
     }
 
+    // Customers & Logins Admin
+    let cachedCustomers = [];
+    const customersSearchEl = document.getElementById('customers-search');
+    const exportCsvBtn = document.getElementById('export-customers-csv');
+
+    function formatShortTime(iso) {
+      if (!iso) return '—';
+      try {
+        return new Date(iso).toLocaleString('en-IN', {
+          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+      } catch {
+        return iso;
+      }
+    }
+
+    function renderCustomersAdmin() {
+      const container = document.getElementById('admin-customers-list');
+      const q = (customersSearchEl ? customersSearchEl.value : '').trim().toLowerCase();
+      const filtered = cachedCustomers.filter((c) => {
+        if (!q) return true;
+        return (
+          String(c.name || '').toLowerCase().includes(q) ||
+          String(c.phone || '').toLowerCase().includes(q) ||
+          String(c.email || '').toLowerCase().includes(q) ||
+          String(c.default_pincode || '').toLowerCase().includes(q)
+        );
+      });
+
+      container.innerHTML = '';
+      if (!filtered.length) {
+        container.textContent = cachedCustomers.length ? 'No customers match your search.' : 'No registered customers yet.';
+        return;
+      }
+
+      filtered.forEach((c) => {
+        const card = document.createElement('article');
+        card.className = 'admin-card';
+
+        const top = document.createElement('div');
+        top.style.display = 'flex';
+        top.style.justifyContent = 'space-between';
+        top.style.gap = '6px';
+        const badge = document.createElement('span');
+        badge.className = 'badge-soft';
+        badge.textContent = `Orders: ${c.order_count || 0} • ₹${Number(c.total_spent || 0).toLocaleString('en-IN')}`;
+        const otpBadge = document.createElement('span');
+        otpBadge.className = 'badge-soft';
+        otpBadge.style.color = Number(c.phone_verified) === 1 ? '#6ee7b7' : '#fcd34d';
+        otpBadge.textContent = Number(c.phone_verified) === 1 ? 'OTP Verified' : 'Password Login';
+        top.append(badge, otpBadge);
+
+        const title = document.createElement('h4');
+        title.textContent = `${c.name} • ${c.phone}`;
+
+        const meta = document.createElement('div');
+        meta.style.fontSize = '0.84rem';
+        meta.style.color = 'var(--text-secondary)';
+        meta.textContent = [
+          c.email ? `Email: ${c.email}` : '',
+          c.default_address ? `Addr: ${c.default_address}` : '',
+          c.default_pincode ? `PIN: ${c.default_pincode}` : ''
+        ].filter(Boolean).join(' • ') || 'No saved address yet';
+
+        const times = document.createElement('div');
+        times.style.fontSize = '0.78rem';
+        times.style.color = 'var(--text-muted)';
+        times.textContent = `Last Login: ${formatShortTime(c.last_login_at)} • Joined: ${formatShortTime(c.created_at)}`;
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-card-actions';
+
+        const callLink = document.createElement('a');
+        callLink.href = `tel:+91${c.phone}`;
+        callLink.className = 'btn btn-ghost btn-sm';
+        callLink.textContent = 'Call';
+
+        const waLink = document.createElement('a');
+        waLink.href = `https://wa.me/91${c.phone}`;
+        waLink.target = '_blank';
+        waLink.rel = 'noopener';
+        waLink.className = 'btn btn-whatsapp btn-sm';
+        waLink.textContent = 'WhatsApp';
+
+        actions.append(callLink, waLink);
+        card.append(top, title, meta, times, actions);
+        container.appendChild(card);
+      });
+    }
+
+    customersSearchEl?.addEventListener('input', renderCustomersAdmin);
+
+    exportCsvBtn?.addEventListener('click', () => {
+      if (!cachedCustomers.length) return showToast('No customers to export.');
+      const headers = ['Name', 'Phone', 'Email', 'Address', 'PIN', 'OTP Verified', 'Orders', 'Total Spent', 'Last Login', 'Joined'];
+      const rows = cachedCustomers.map((c) => [
+        c.name, c.phone, c.email, c.default_address, c.default_pincode,
+        Number(c.phone_verified) === 1 ? 'Yes' : 'No',
+        c.order_count || 0, c.total_spent || 0, c.last_login_at || '', c.created_at || ''
+      ]);
+      const csv = [headers, ...rows]
+        .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `galaxy-reboot-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function loadCustomersAdmin() {
+      const data = await apiFetch('/api/customers');
+      cachedCustomers = data.customers || [];
+      const banner = document.getElementById('otp-provider-banner');
+      if (banner) {
+        const otp = data.otpStatus || {};
+        banner.textContent = otp.configured
+          ? `2FA OTP Active (${otp.provider}) • ${cachedCustomers.length} registered customer(s).`
+          : `2FA OTP Ready (waiting for SMS/Email key) • Add FAST2SMS_API_KEY, TWILIO_*, or RESEND_API_KEY in Cloudflare Secrets to turn on automatic 6-digit OTP verification. Registered customers: ${cachedCustomers.length}.`;
+      }
+      renderCustomersAdmin();
+    }
+
     function loadAll() {
       loadProductsAdmin().catch((e) => showToast(e.message));
       loadOrdersAdmin().catch(() => {});
       loadBookingsAdmin().catch(() => {});
+      loadCustomersAdmin().catch(() => {});
       loadReviewsAdmin().catch(() => {});
     }
 
