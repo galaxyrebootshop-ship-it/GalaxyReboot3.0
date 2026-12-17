@@ -32,6 +32,40 @@ CREATE TABLE IF NOT EXISTS products (
   seller_id INTEGER DEFAULT NULL,
   seller_name TEXT DEFAULT '',
   approved INTEGER NOT NULL DEFAULT 1,
+  brand TEXT DEFAULT '',
+  highlights_json TEXT DEFAULT '[]',
+  media_count INTEGER NOT NULL DEFAULT 0,
+  has_video INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS product_media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL,
+  media_type TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  total_size INTEGER NOT NULL DEFAULT 0,
+  chunk_count INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS product_media_chunks (
+  media_id INTEGER NOT NULL,
+  chunk_index INTEGER NOT NULL,
+  data_base64 TEXT NOT NULL,
+  PRIMARY KEY (media_id, chunk_index)
+);
+
+CREATE TABLE IF NOT EXISTS product_reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL,
+  user_id INTEGER DEFAULT NULL,
+  customer_name TEXT NOT NULL,
+  rating INTEGER NOT NULL,
+  title TEXT DEFAULT '',
+  review_text TEXT NOT NULL,
+  verified_purchase INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 

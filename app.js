@@ -1321,8 +1321,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const media = document.createElement('div');
       media.className = 'product-media clickable';
-      media.title = 'Click for full specs';
-      media.addEventListener('click', () => openProductQuickView(p));
+      media.title = 'Click for full photos, video & details';
+      media.addEventListener('click', () => {
+        window.location.href = `./product.html?id=${p.id}`;
+      });
       if (p.image_url) {
         const img = document.createElement('img');
         img.src = p.image_url;
@@ -1344,6 +1346,18 @@ document.addEventListener('DOMContentLoaded', () => {
       condPill.className = `prod-pill ${isNew ? 'new' : 'refurb'}`;
       condPill.textContent = p.condition || 'Brand New';
       badges.appendChild(condPill);
+
+      if (Number(p.has_video) === 1) {
+        const vidPill = document.createElement('span');
+        vidPill.className = 'prod-pill discount';
+        vidPill.textContent = '▶ Video';
+        badges.appendChild(vidPill);
+      } else if (Number(p.media_count) > 1) {
+        const multiPill = document.createElement('span');
+        multiPill.className = 'prod-pill discount';
+        multiPill.textContent = `${p.media_count} Photos`;
+        badges.appendChild(multiPill);
+      }
 
       if (Number(p.cod_available ?? 1) === 0) {
         const prepaidPill = document.createElement('span');
@@ -1369,7 +1383,21 @@ document.addEventListener('DOMContentLoaded', () => {
       const titleEl = document.createElement('h3');
       titleEl.className = 'product-title clickable';
       titleEl.textContent = p.name;
-      titleEl.addEventListener('click', () => openProductQuickView(p));
+      titleEl.addEventListener('click', () => {
+        window.location.href = `./product.html?id=${p.id}`;
+      });
+
+      const ratingLine = document.createElement('div');
+      ratingLine.className = 'card-rating-line';
+      if (Number(p.review_count) > 0) {
+        ratingLine.innerHTML = `<span class="pdp-star-badge small">${Number(p.avg_rating || 5).toFixed(1)} ★</span><span class="card-rating-count">(${p.review_count})</span>`;
+      } else {
+        ratingLine.innerHTML = `<span class="card-view-link">View Full Details, Media &amp; Reviews →</span>`;
+      }
+      ratingLine.style.cursor = 'pointer';
+      ratingLine.addEventListener('click', () => {
+        window.location.href = `./product.html?id=${p.id}`;
+      });
 
       const descEl = document.createElement('p');
       descEl.className = 'product-desc';
@@ -1416,7 +1444,7 @@ document.addEventListener('DOMContentLoaded', () => {
       buyBtn.addEventListener('click', () => addToCart(p, true));
 
       ctaRow.append(addBtn, buyBtn);
-      body.append(catEl, titleEl, descEl, metaRow, priceRow, ctaRow);
+      body.append(catEl, titleEl, ratingLine, descEl, metaRow, priceRow, ctaRow);
       card.append(media, body);
       productsGrid.appendChild(card);
     });
@@ -1462,17 +1490,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function addToCart(product, openDrawerAfter) {
+  function addToCart(product, openDrawerAfter, addQty = 1) {
     requireCustomerAuth('Sign in or create a free account to add items and place orders.', () => {
       const existing = cart.find((c) => Number(c.id) === Number(product.id));
       const maxStock = Number(product.stock) || 1;
+      const requestedQty = Math.max(1, Number(addQty) || 1);
       if (existing) {
         if (existing.qty >= maxStock) {
           showToast(`Maximum available stock (${maxStock}) reached.`);
           if (openDrawerAfter) openCart();
           return;
         }
-        existing.qty += 1;
+        existing.qty = Math.min(maxStock, existing.qty + requestedQty);
         existing.cod_available = Number(product.cod_available ?? 1);
       } else {
         cart.push({
@@ -1481,7 +1510,7 @@ document.addEventListener('DOMContentLoaded', () => {
           price: Number(product.price),
           stock: maxStock,
           cod_available: Number(product.cod_available ?? 1),
-          qty: 1
+          qty: Math.min(maxStock, requestedQty)
         });
       }
       saveCart();
@@ -2558,6 +2587,27 @@ document.addEventListener('DOMContentLoaded', () => {
       renderAccountAuthModal();
     }
   });
+
+  window.GalaxyStoreBridge = {
+    addToCart,
+    requireCustomerAuth,
+    formatINR,
+    categorySvgMarkup,
+    escapeHtml,
+    showToast,
+    isNearbyPincode,
+    openInfoModal,
+    setRazorpayEnabled(val) {
+      razorpayEnabled = Boolean(val);
+    },
+    fallbackProducts: FALLBACK_PRODUCTS
+  };
+
+  // Apply URL ?category= filter when linked from a product page breadcrumb
+  const initialCatParam = new URLSearchParams(window.location.search).get('category');
+  if (initialCatParam && productsGrid) {
+    applyCategoryFilter(initialCatParam, true);
+  }
 
   updateCartBadge();
   loadProducts();
