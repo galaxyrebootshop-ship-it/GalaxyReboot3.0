@@ -708,12 +708,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (val.startsWith('Self-Packed')) {
       if (courierPincodeWrap) courierPincodeWrap.hidden = false;
       courierGuidanceEl.innerHTML =
-        '<strong>How it works:</strong> Pack your powered-off laptop/part snugly in a sturdy box with bubble wrap. Enter your Pin Code above and send this booking on WhatsApp—we will check the Shiprocket rate, share a <strong>Prepaid UPI link</strong>, and schedule pickup from your home.';
+        '<strong>How it works:</strong> Pack your powered-off laptop/part snugly in a sturdy box with bubble wrap. Enter your Pin Code above and send this booking on WhatsApp—we will confirm the pickup charge, share a <strong>Prepaid UPI link</strong>, and schedule courier pickup from your home.';
     } else if (val.includes('Same-Day Bike Pickup')) {
       if (courierPincodeWrap) courierPincodeWrap.hidden = false;
       courierGuidanceEl.innerHTML =
-        '<strong>How it works:</strong> Keep your laptop powered off inside a <strong>padded laptop bag/backpack</strong> (no box needed). Send this booking on WhatsApp and we will arrange a direct bike pickup after prepaid UPI confirmation.<br/><br/>' +
-        '<em>Prefer booking bike delivery yourself?</em> Copy our shop address below and book via <a href="https://quick.shiprocket.in/" target="_blank" rel="noopener">Shiprocket Quick →</a>, then share the tracking link on WhatsApp.';
+        '<strong>How it works:</strong> Keep your laptop powered off inside a <strong>padded laptop bag/backpack</strong> (no box needed). Send this booking on WhatsApp and we will arrange a direct bike pickup after prepaid UPI confirmation.';
     } else {
       if (courierPincodeWrap) courierPincodeWrap.hidden = true;
       courierGuidanceEl.innerHTML =
@@ -721,7 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '1. Power off your device and keep charger/accessories separate.<br/>' +
         '2. Visit your nearest <strong>DTDC branch</strong> and tell the counter:<br/>' +
         '<em>"I want to send a fragile laptop/computer part to Haringhata / Kalyani, Nadia, WB (741249). I don\'t have packing material—please pack it securely in a box with bubble wrap and book it as <strong>Fragile (Prepaid)</strong> to Galaxy Reboot."</em><br/>' +
-        '3. Send a photo of the DTDC tracking receipt to <strong>+91 89185 52814</strong> on WhatsApp. After repair, we return it via Shiprocket (Prepaid or COD).';
+        '3. Send a photo of the DTDC tracking receipt to <strong>+91 89185 52814</strong> on WhatsApp. After repair, we return it via tracked courier (Prepaid or COD).';
     }
   }
 
@@ -1138,7 +1137,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const samedaySubEl = document.getElementById('sameday-sub');
   const cartSubtotalEl = document.getElementById('cart-subtotal');
   const cartShippingEl = document.getElementById('cart-shipping');
-  const cartShippingBreakdownEl = document.getElementById('cart-shipping-breakdown');
   const cartTotalEl = document.getElementById('cart-total');
   const placeOrderBtn = document.getElementById('place-order-btn');
   const orderSuccessBox = document.getElementById('order-success-box');
@@ -1429,6 +1427,13 @@ document.addEventListener('DOMContentLoaded', () => {
         mrpEl.textContent = formatINR(p.mrp);
         priceRow.appendChild(mrpEl);
       }
+      if (Number(p.free_shipping || 0) === 1) {
+        const freeBadge = document.createElement('span');
+        freeBadge.className = 'prod-pill new';
+        freeBadge.style.fontSize = '0.7rem';
+        freeBadge.textContent = 'Free Delivery';
+        priceRow.appendChild(freeBadge);
+      }
 
       const ctaRow = document.createElement('div');
       ctaRow.className = 'product-cta-row';
@@ -1467,6 +1472,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (
           item.name !== prod.name ||
           (item.category || '') !== (prod.category || '') ||
+          Number(item.weight_kg || 0) !== Number(prod.weight_kg || 0) ||
+          Number(item.free_shipping || 0) !== Number(prod.free_shipping || 0) ||
           Number(item.price) !== Number(prod.price) ||
           Number(item.stock) !== maxStock ||
           Number(item.cod_available ?? 1) !== Number(prod.cod_available ?? 1) ||
@@ -1478,6 +1485,8 @@ document.addEventListener('DOMContentLoaded', () => {
           id: prod.id,
           name: prod.name,
           category: prod.category || '',
+          weight_kg: Number(prod.weight_kg || 0),
+          free_shipping: Number(prod.free_shipping || 0),
           price: Number(prod.price),
           stock: maxStock,
           cod_available: Number(prod.cod_available ?? 1),
@@ -1509,12 +1518,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         existing.qty = Math.min(maxStock, existing.qty + requestedQty);
         existing.category = product.category || existing.category || '';
+        existing.weight_kg = Number(product.weight_kg ?? existing.weight_kg ?? 0);
+        existing.free_shipping = Number(product.free_shipping ?? existing.free_shipping ?? 0);
         existing.cod_available = Number(product.cod_available ?? 1);
       } else {
         cart.push({
           id: product.id,
           name: product.name,
           category: product.category || '',
+          weight_kg: Number(product.weight_kg || 0),
+          free_shipping: Number(product.free_shipping || 0),
           price: Number(product.price),
           stock: maxStock,
           cod_available: Number(product.cod_available ?? 1),
@@ -1531,7 +1544,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Exact Shiprocket Quick hyperlocal PINs within 45 km of Pickup Hub 741249 (Haringhata)
+  // Local express hyperlocal PINs within 45 km of Pickup Hub 741249 (Haringhata)
   const SAMEDAY_45KM_PINS = new Set([
     '741249','741221','741246','741252','741257','741234','741235','741250','741251','741222','741223','741224','741245','741253','743145','743134','743135','743136',
     '741201','741202','741204','741232','741233','741238','741247','741248','741255','741256','743263','743222','743221','743262','743248','743165','743166','743123','743126','743127','743128','700120','700121','700122','700123','700124','700125','700126','700127','700128','700129','700130','700131',
@@ -1546,45 +1559,69 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastQuoteSignature = '';
   let quoteFetchTimer = null;
 
+  function computeLocalInstallFee(subtotal, wantInstall) {
+    if (!wantInstall || Number(subtotal) <= 0) return 0;
+    const sub = Number(subtotal);
+    if (sub < 10000) return 500;
+    return Math.min(2500, Math.round((sub * 0.05) / 50) * 50);
+  }
+
   function buildLocalFallbackQuote() {
     const pin = (checkoutPincodeInput?.value || '').trim();
     const pay = document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
     const mode = getSelectedDeliveryMode();
+    const wantInstall = Boolean(document.getElementById('checkout-install')?.checked);
     const hasPin = /^\d{6}$/.test(pin);
     const inWb = !hasPin || /^7[0-4]\d{4}$/.test(pin);
     const isCod = pay === 'Cash on Delivery (COD)';
     const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
-    const hasHeavy = cart.some((i) => /Desktop|Television|Refrigerator|Washing|Air Conditioner/i.test(i.category || i.name || ''));
-    const hasLaptop = cart.some((i) => /Laptop|Printer|Kitchen|Inverter/i.test(i.category || i.name || ''));
-    const hasMed = cart.some((i) => /Tablet|Processor|Charger|Router|Camera|Gaming/i.test(i.category || i.name || ''));
-    const packFee = hasHeavy || hasLaptop ? 60 : hasMed ? 45 : 30;
-    const baseCourier = hasHeavy ? (inWb ? 419 : 639) : hasLaptop ? (inWb ? 199 : 299) : hasMed ? (inWb ? 114 : 184) : (inWb ? 69 : 109);
+    const billable = cart.filter((i) => Number(i.free_shipping || 0) !== 1);
+    const allFree = billable.length === 0 && cart.length > 0;
     const codSur = isCod ? Math.round(Math.max(45, sub * 0.03) * 1.18) : 0;
-    const stdPrepaid = baseCourier + packFee;
+    let totalKg = 0;
+    let billUnits = 0;
+    for (const i of billable) {
+      const cat = i.category || '';
+      const defKg = /Desktop|Television|Refrigerator|Washing|Air Conditioner/i.test(cat)
+        ? 10
+        : /Laptop|Printer|Kitchen|Inverter/i.test(cat)
+          ? 3.5
+          : /Tablet|Processor|Charger|Router|Camera|Gaming/i.test(cat)
+            ? 1.5
+            : 0.5;
+      const w = Number(i.weight_kg) > 0 ? Number(i.weight_kg) : defKg;
+      const q = Math.max(1, Number(i.qty) || 1);
+      totalKg += w * q;
+      billUnits += q;
+    }
+    const billedKg = allFree ? 0 : Math.max(0.5, Math.ceil(totalKg * 2) / 2);
+    const slabs = allFree ? 0 : Math.max(0, Math.round((billedKg - 0.5) * 2));
+    const basePack = allFree ? 0 : (billedKg > 2 ? 60 : billedKg > 0.5 ? 45 : 30) + (billUnits > 2 ? Math.min(30, (billUnits - 2) * 10) : 0);
+    const stdPrepaid = allFree ? 0 : ((inWb ? 69 : 109) + slabs * (inWb ? 25 : 35) + basePack);
     const stdTotal = stdPrepaid + codSur;
-    const quickEligible = !hasHeavy && hasPin && isNearbyPincode(pin);
-    const quickCourier = hasLaptop ? 189 : hasMed ? 144 : 119;
-    const quickTotal = quickCourier + packFee + codSur;
+    const quickEligible = (allFree ? true : billedKg <= 5.0) && hasPin && isNearbyPincode(pin);
+    const quickPrepaid = (119 + slabs * 20) + basePack;
+    const quickTotal = quickPrepaid + codSur;
     const useSameDay = mode === 'Same-Day Bike Delivery' && quickEligible;
     return {
-      parcelTier: hasHeavy ? 'XL' : hasLaptop ? 'L' : hasMed ? 'M' : 'S',
-      parcelLabel: hasHeavy ? 'Heavy Crate' : hasLaptop ? 'Large Box' : hasMed ? 'Medium Box' : 'Compact Box',
-      packagingFee: packFee,
+      allFreeShipping: allFree,
+      packagingFee: basePack,
       codSurcharge: codSur,
+      installationFee: computeLocalInstallFee(sub, wantInstall),
       hasValidPin: hasPin,
       inWestBengal: inWb,
-      zoneLabel: !hasPin ? 'Estimated (WB Base)' : inWb ? 'West Bengal Regional' : 'All-India Zone',
+      zoneLabel: !hasPin ? 'West Bengal Base' : inWb ? 'West Bengal' : 'All-India',
+      standardPrepaidTotal: stdPrepaid,
       standardSelectedTotal: stdTotal,
       sameDayEligible: quickEligible,
-      sameDayReason: hasHeavy
-        ? 'Unavailable for heavy/XL parcels (> 5 kg) — Standard Courier required'
+      sameDayReason: !allFree && billedKg > 5.0
+        ? 'Unavailable for heavy items (> 5 kg) — Standard Delivery selected'
         : !hasPin
-          ? 'Enter 6-digit PIN above to check Shiprocket Quick 45 km eligibility'
+          ? 'Enter 6-digit PIN above to check Same-Day availability'
           : quickEligible
-            ? `✓ Shiprocket Quick eligible for PIN ${pin}`
-            : `Not available for PIN ${pin} (outside Shiprocket Quick 45 km limit from 741249)`,
+            ? `✓ Same-Day Express available for PIN ${pin}`
+            : `Same-Day Express not available for PIN ${pin} (over 45 km away)`,
       sameDayTotal: quickTotal,
-      activeCourierFee: useSameDay ? quickCourier : baseCourier,
       activeShippingTotal: useSameDay ? quickTotal : stdTotal
     };
   }
@@ -1596,16 +1633,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
     const previewCodFee = Math.round(Math.max(45, sub * 0.03) * 1.18);
 
-    if (stdFeeLabelEl) stdFeeLabelEl.textContent = formatINR(q.standardSelectedTotal);
+    if (stdFeeLabelEl) {
+      stdFeeLabelEl.textContent = q.standardSelectedTotal === 0 ? 'FREE' : formatINR(q.standardSelectedTotal);
+    }
     if (stdFeeSubEl) {
-      stdFeeSubEl.textContent = `${q.zoneLabel} • ${q.parcelLabel} (+₹${q.packagingFee} packing & buffer)`;
+      stdFeeSubEl.textContent = q.allFreeShipping && !isCod
+        ? 'Free delivery included on items in cart • 2–5 business days'
+        : 'Estimated 2–5 business days • Tracked delivery';
     }
 
     const codNote = document.getElementById('payment-cod-note');
-    if (codNote && !cartHasPrepaidOnly()) {
+    const installChecked = Boolean(document.getElementById('checkout-install')?.checked);
+    if (codNote && !cartHasPrepaidOnly() && !installChecked) {
       codNote.textContent = isCod
-        ? `Pay at doorstep (+₹${q.codSurcharge} Shiprocket COD + GST fee included)`
-        : `Pay at doorstep (+₹${previewCodFee} Shiprocket COD + GST fee if chosen)`;
+        ? `Pay at doorstep (+₹${q.codSurcharge} COD handling fee included)`
+        : `Pay at doorstep (+₹${previewCodFee} COD handling fee if chosen)`;
     }
 
     if (samedayCardEl && samedayRadioEl && samedayPinStatusEl) {
@@ -1615,15 +1657,15 @@ document.addEventListener('DOMContentLoaded', () => {
         samedayFeeLabelEl.textContent = q.sameDayEligible ? formatINR(q.sameDayTotal) : (pin.length < 6 ? 'PIN Needed' : 'Unavailable');
       }
       if (samedaySubEl) {
-        samedaySubEl.textContent = `Shiprocket Quick ≤ 45 km from Haringhata 741249 (+₹${q.packagingFee} packing)`;
+        samedaySubEl.textContent = 'Same-day doorstep delivery for eligible nearby PIN codes (≤ 45 km)';
       }
       if (!q.sameDayEligible) {
         samedayCardEl.classList.add('disabled');
         samedayRadioEl.disabled = true;
-        if (pin.length >= 6 || /XL|heavy/i.test(q.sameDayReason || '')) {
+        if (pin.length >= 6 || /heavy/i.test(q.sameDayReason || '')) {
           samedayPinStatusEl.classList.add('no');
         }
-        samedayPinStatusEl.textContent = q.sameDayReason || 'Enter 6-digit PIN above to check Shiprocket Quick 45 km eligibility';
+        samedayPinStatusEl.textContent = q.sameDayReason || 'Enter 6-digit PIN above to check Same-Day availability';
         const stdRadio = standardCardEl?.querySelector('input[type="radio"]');
         if (samedayRadioEl.checked && stdRadio) {
           stdRadio.checked = true;
@@ -1642,11 +1684,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const pin = (checkoutPincodeInput?.value || '').trim();
     const deliveryMode = getSelectedDeliveryMode();
     const paymentMethod = document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
+    const wantInstall = Boolean(document.getElementById('checkout-install')?.checked);
     const sig = JSON.stringify({
       items: cart.map((c) => [c.id, c.qty]),
       pin,
       deliveryMode,
-      paymentMethod
+      paymentMethod,
+      wantInstall
     });
     if (sig === lastQuoteSignature && latestShippingQuote) return;
     clearTimeout(quoteFetchTimer);
@@ -1656,10 +1700,18 @@ document.addEventListener('DOMContentLoaded', () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            items: cart.map((c) => ({ id: c.id, category: c.category || '', price: c.price, qty: c.qty })),
+            items: cart.map((c) => ({
+              id: c.id,
+              category: c.category || '',
+              price: c.price,
+              weight_kg: Number(c.weight_kg || 0),
+              free_shipping: Number(c.free_shipping || 0),
+              qty: c.qty
+            })),
             pincode: pin,
             deliveryMode,
-            paymentMethod
+            paymentMethod,
+            wantInstall
           })
         });
         const data = await res.json();
@@ -1675,7 +1727,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function getSelectedDeliveryMode() {
     return (
       document.querySelector('input[name="checkout-delivery"]:checked')?.value ||
-      'Shiprocket Standard Delivery'
+      'Standard Delivery'
     );
   }
 
@@ -1692,6 +1744,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const codPill = document.getElementById('payment-cod-pill');
     const codRadio = document.getElementById('payment-cod-radio');
     const codNote = document.getElementById('payment-cod-note');
+    const installChecked = Boolean(document.getElementById('checkout-install')?.checked);
 
     if (upiNote) {
       upiNote.textContent = razorpayEnabled
@@ -1704,19 +1757,21 @@ document.addEventListener('DOMContentLoaded', () => {
       cardPill.classList.toggle('disabled', !razorpayEnabled);
       cardNote.textContent = razorpayEnabled
         ? 'Powered by Razorpay • Visa, Mastercard, RuPay, NetBanking, Wallets'
-        : 'Enable Razorpay keys in Cloudflare to unlock Cards & NetBanking';
+        : 'Online Checkout';
       if (!razorpayEnabled && cardRadio.checked && upiRadio) {
         upiRadio.checked = true;
       }
     }
 
     if (codPill && codRadio && codNote) {
-      const codBlocked = cartHasPrepaidOnly();
+      const codBlocked = cartHasPrepaidOnly() || installChecked;
       codRadio.disabled = codBlocked;
       codPill.classList.toggle('disabled', codBlocked);
-      codNote.textContent = codBlocked
-        ? 'Unavailable — Prepaid-Only item (e.g. Laptop) in cart'
-        : 'Pay when parcel arrives (extra COD fee)';
+      codNote.textContent = installChecked
+        ? 'Prepaid Only — Required when Doorstep Fitting is selected'
+        : codBlocked
+          ? 'Unavailable — Prepaid-Only item (e.g. Laptop) in cart'
+          : 'Pay when parcel arrives (extra COD handling fee)';
       if (codBlocked && codRadio.checked && upiRadio) {
         upiRadio.checked = true;
       }
@@ -1732,17 +1787,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getShippingFee() {
     const q = latestShippingQuote || buildLocalFallbackQuote();
-    return Number(q.activeShippingTotal || 99);
+    return Number(q.activeShippingTotal || 0);
   }
 
   function updateTotalsDisplayOnly() {
     const subtotal = getCartSubtotal();
+    const wantInstall = Boolean(document.getElementById('checkout-install')?.checked);
     const q = latestShippingQuote || buildLocalFallbackQuote();
-    const baseShipping = Number(q.activeShippingTotal || 99);
+    const baseShipping = Number(q.activeShippingTotal || 0);
     const discountAmount = appliedPromo ? Math.min(subtotal, Number(appliedPromo.discountAmount) || 0) : 0;
     const shipDiscount = appliedPromo ? Math.min(baseShipping, Number(appliedPromo.shippingDiscount) || 0) : 0;
     const finalShipping = Math.max(0, baseShipping - shipDiscount);
-    const totalPayable = Math.max(1, subtotal - discountAmount + finalShipping);
+    const installFee = computeLocalInstallFee(subtotal, wantInstall);
+    const previewInstall = computeLocalInstallFee(subtotal, true);
+    const totalPayable = Math.max(1, subtotal - discountAmount + finalShipping + installFee);
+
+    const installBadgeEl = document.getElementById('install-fee-badge');
+    const installRowEl = document.getElementById('cart-install-row');
+    const installFeeEl = document.getElementById('cart-install-fee');
+    if (installBadgeEl) installBadgeEl.textContent = formatINR(previewInstall || 500);
+    if (installRowEl && installFeeEl) {
+      installRowEl.hidden = installFee <= 0;
+      installFeeEl.textContent = formatINR(installFee);
+    }
 
     if (cartSubtotalEl) cartSubtotalEl.textContent = formatINR(subtotal);
     if (cartDiscountRowEl && cartDiscountEl) {
@@ -1750,13 +1817,6 @@ document.addEventListener('DOMContentLoaded', () => {
       cartDiscountEl.textContent = `−${formatINR(discountAmount)}`;
     }
     if (cartShippingEl) cartShippingEl.textContent = finalShipping === 0 ? 'FREE' : formatINR(finalShipping);
-    if (cartShippingBreakdownEl) {
-      const parts = [`Courier ${formatINR(q.activeCourierFee)}`, `Packing ${formatINR(q.packagingFee)}`];
-      if (q.codSurcharge > 0) parts.push(`COD + GST ${formatINR(q.codSurcharge)}`);
-      if (shipDiscount > 0) parts.push(`Promo −${formatINR(shipDiscount)}`);
-      cartShippingBreakdownEl.hidden = false;
-      cartShippingBreakdownEl.textContent = parts.join(' • ');
-    }
     if (cartTotalEl) cartTotalEl.textContent = formatINR(totalPayable);
   }
 
@@ -1943,6 +2003,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('input[name="checkout-payment"]').forEach((r) => {
     r.addEventListener('change', renderCart);
   });
+  document.getElementById('checkout-install')?.addEventListener('change', renderCart);
 
   const shopCategorySelect = document.getElementById('shop-category-select');
   function applyCategoryFilter(cat, scrollTabIntoView) {
@@ -2115,7 +2176,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return showToast('Please enter full address and a valid 6-digit PIN code.');
     }
     if (deliveryMode === 'Same-Day Bike Delivery' && (latestShippingQuote ? !latestShippingQuote.sameDayEligible : !isNearbyPincode(pincode))) {
-      return showToast(latestShippingQuote?.sameDayReason || 'Same-Day delivery is outside the 45 km Shiprocket Quick limit.');
+      return showToast(latestShippingQuote?.sameDayReason || 'Same-Day delivery is not available for this address or parcel size.');
+    }
+    if (paymentMethod === 'Cash on Delivery (COD)' && wantInstall) {
+      return showToast('Doorstep Fitting orders must be Prepaid (COD is unavailable).');
     }
     if (paymentMethod === 'Cash on Delivery (COD)' && cartHasPrepaidOnly()) {
       return showToast('Cash on Delivery is unavailable for Prepaid-Only items in your cart.');
@@ -2127,6 +2191,7 @@ document.addEventListener('DOMContentLoaded', () => {
       pincode,
       address,
       notes,
+      wantInstall,
       deliveryMode,
       paymentMethod,
       promoCode,
@@ -2297,7 +2362,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const POLICY_DOCS = {
     shipping: {
       title: 'Shipping & COD Policy',
-      body: `<p><strong>Dispatch Time:</strong> In-stock items ship within 24–48 business hours via Shiprocket or Same-Day Bike Delivery (Kalyani / Kolkata nearby).</p>
+      body: `<p><strong>Dispatch Time:</strong> In-stock items ship within 24–48 business hours via our tracked courier partner or Same-Day Bike Delivery (nearby West Bengal zones).</p>
              <p style="margin-top:10px;"><strong>Shipping & COD:</strong> Prepaid orders enjoy lower shipping fees. Cash on Delivery (COD) is available on eligible pin codes with an additional COD handling fee.</p>
              <p style="margin-top:10px;"><strong>Service Pickups:</strong> For repair courier pickups sent to our shop, pickup shipping is prepaid prior to dispatch.</p>`
     },
@@ -2310,7 +2375,7 @@ document.addEventListener('DOMContentLoaded', () => {
     privacy: {
       title: 'Privacy Policy',
       body: `<p>Galaxy Reboot collects only the name, phone number, delivery address, and device details needed to fulfill your repair booking or store order.</p>
-             <p style="margin-top:10px;">We never sell or share customer details with third parties other than authorized logistics partners (Shiprocket / DTDC) and payment processors needed to complete your order.</p>`
+             <p style="margin-top:10px;">We never sell or share customer details with third parties other than authorized courier/logistics partners and payment processors needed to complete your order.</p>`
     },
     terms: {
       title: 'Terms & Conditions',

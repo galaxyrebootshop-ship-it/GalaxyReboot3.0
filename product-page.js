@@ -275,7 +275,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const condBadge = `<span class="prod-pill ${isNew ? 'new' : 'refurb'}">${escapeHtml(p.condition || 'Brand New')}</span>`;
     const isCod = Number(p.cod_available ?? 1) === 1;
     const codBadge = `<span class="prod-pill ${isCod ? 'new' : 'prepaid'}">${isCod ? 'Cash on Delivery Available' : 'Prepaid Online Only'}</span>`;
-    metaTagsEl.innerHTML = `${condBadge}${codBadge}<span class="prod-pill discount">${escapeHtml(p.category)}</span>`;
+    const isFreeShip = Number(p.free_shipping || 0) === 1;
+    const freeShipBadge = isFreeShip ? '<span class="prod-pill new">Free Delivery</span>' : '';
+    metaTagsEl.innerHTML = `${condBadge}${codBadge}${freeShipBadge}<span class="prod-pill discount">${escapeHtml(p.category)}</span>`;
 
     titleEl.textContent = p.name;
 
@@ -306,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
     trustStripEl.innerHTML = `
       <div>${stockBadge}</div>
       <div>🛡 <strong>${escapeHtml(p.warranty || 'Warranty Included')}</strong></div>
-      <div>🚚 <strong>Pan-India Shiprocket</strong> &amp; Local Same-Day Delivery</div>
+      <div>🚚 <strong>Pan-India Tracked Delivery</strong> &amp; Local Same-Day Delivery</div>
       <div>🔧 <strong>Optional Doorstep Fitting</strong> in Kalyani, Haringhata &amp; Kolkata</div>
     `;
 
@@ -378,38 +380,48 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     pinResultEl.style.color = '#cbd5e1';
-    pinResultEl.textContent = `Checking Shiprocket rate for PIN ${pin}...`;
+    pinResultEl.textContent = `Checking delivery availability for PIN ${pin}...`;
     try {
       const res = await fetch('/api/shipping-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: activeProduct ? [{ id: activeProduct.id, category: activeProduct.category, price: activeProduct.price, qty }] : [],
+          items: activeProduct
+            ? [{
+                id: activeProduct.id,
+                category: activeProduct.category,
+                price: activeProduct.price,
+                weight_kg: Number(activeProduct.weight_kg || 0),
+                free_shipping: Number(activeProduct.free_shipping || 0),
+                qty
+              }]
+            : [],
           pincode: pin,
-          deliveryMode: 'Shiprocket Standard Delivery',
+          deliveryMode: 'Standard Delivery',
           paymentMethod: 'UPI / Instant QR'
         })
       });
       const data = await res.json();
       if (res.ok && data.ok && data.quote) {
         const q = data.quote;
-        const codPart = Number(activeProduct?.cod_available ?? 1) === 1 ? ` / ₹${q.standardCodTotal} COD` : ' (Prepaid Only)';
+        const stdLabel = q.standardPrepaidTotal === 0 ? 'FREE Standard Delivery' : `Standard Delivery ₹${q.standardPrepaidTotal}`;
+        const codPart = Number(activeProduct?.cod_available ?? 1) === 1 ? ` (COD ₹${q.standardCodTotal})` : ' (Prepaid Only)';
         if (q.sameDayEligible) {
           pinResultEl.style.color = '#6ee7b7';
-          pinResultEl.textContent = `⚡ ${q.sameDayReason} • Same-Day ₹${q.sameDayPrepaidTotal} | Standard ₹${q.standardPrepaidTotal}${codPart} (incl. ₹${q.packagingFee} packing)`;
+          pinResultEl.textContent = `⚡ Eligible for Same-Day Express (₹${q.sameDayPrepaidTotal}) • ${stdLabel}${codPart}`;
         } else {
           pinResultEl.style.color = '#7dd3fc';
-          pinResultEl.textContent = `📦 ${q.zoneLabel} (${q.parcelLabel}): Standard ₹${q.standardPrepaidTotal} Prepaid${codPart} (incl. ₹${q.packagingFee} packing) • Same-Day unavailable (>45 km / bulky)`;
+          pinResultEl.textContent = `📦 Delivery to ${pin}: ${stdLabel}${codPart} in 2–5 business days`;
         }
         return;
       }
     } catch {}
     if (isNearbyPincode(pin)) {
       pinResultEl.style.color = '#6ee7b7';
-      pinResultEl.textContent = `⚡ PIN ${pin} is within 45 km Shiprocket Quick Same-Day range from Haringhata (741249)!`;
+      pinResultEl.textContent = `⚡ PIN ${pin} is eligible for Same-Day Bike Delivery + Optional Doorstep Fitting!`;
     } else {
       pinResultEl.style.color = '#7dd3fc';
-      pinResultEl.textContent = `📦 All-India Shiprocket Courier to ${pin} (2–5 business days; Same-Day disabled beyond 45 km).`;
+      pinResultEl.textContent = `📦 Tracked Pan-India Delivery to ${pin} (2–5 business days).`;
     }
   }
   pinBtnEl?.addEventListener('click', updatePinCheck);

@@ -260,25 +260,25 @@
           <label>Choose Delivery Speed</label>
           <div class="delivery-segments">
             <label class="delivery-card regular" id="standard-card">
-              <input type="radio" name="checkout-delivery" value="Shiprocket Standard Delivery" checked />
+              <input type="radio" name="checkout-delivery" value="Standard Delivery" checked />
               <div class="delivery-card-content">
                 <div class="delivery-card-top">
                   <span class="delivery-badge regular">STANDARD • ALL INDIA</span>
                   <strong class="delivery-price" id="std-fee-label">₹99</strong>
                 </div>
-                <strong class="delivery-title">Standard Delivery (Shiprocket)</strong>
-                <small class="delivery-sub" id="std-fee-sub">2–5 days tracked courier • Includes protective packaging</small>
+                <strong class="delivery-title">Standard Delivery</strong>
+                <small class="delivery-sub" id="std-fee-sub">Estimated 2–5 business days • Tracked delivery</small>
               </div>
             </label>
             <label class="delivery-card premium" id="sameday-card">
               <input type="radio" name="checkout-delivery" id="sameday-radio" value="Same-Day Bike Delivery" />
               <div class="delivery-card-content">
                 <div class="delivery-card-top">
-                  <span class="delivery-badge premium">⚡ SAME-DAY ≤ 45 KM</span>
+                  <span class="delivery-badge premium">⚡ SAME-DAY EXPRESS</span>
                   <strong class="delivery-price" id="sameday-fee-label">₹149</strong>
                 </div>
-                <strong class="delivery-title">Same-Day Express (Shiprocket Quick)</strong>
-                <small class="delivery-sub" id="sameday-sub">Hyperlocal bike within 45 km of Haringhata 741249 (≤ 5 kg)</small>
+                <strong class="delivery-title">Same-Day Bike Delivery</strong>
+                <small class="delivery-sub" id="sameday-sub">Same-day doorstep delivery for eligible nearby PINs</small>
                 <span class="pin-eligibility" id="sameday-pin-status">Enter 6-digit PIN above</span>
               </div>
             </label>
@@ -297,13 +297,13 @@
             </label>
             <label class="payment-pill" id="payment-cod-pill">
               <input type="radio" name="checkout-payment" id="payment-cod-radio" value="Cash on Delivery (COD)" />
-              <span><strong>Cash / UPI on Delivery (COD / Postpaid)</strong><small id="payment-cod-note">Includes Shiprocket COD + GST fee</small></span>
+              <span><strong>Cash / UPI on Delivery (COD / Postpaid)</strong><small id="payment-cod-note">Extra COD handling fee applies</small></span>
             </label>
           </div>
         </div>
         <label class="checkout-install-box" for="checkout-install">
           <input type="checkbox" id="checkout-install" />
-          <span><strong>Request Doorstep Part Installation</strong> (Haringhata, Kalyani &amp; nearby)</span>
+          <span><strong>Request Doorstep Fitting / Installation (<span id="install-fee-badge">₹500</span> • Prepaid Only)</strong><br /><small style="color:var(--text-muted);">Technician fits at your home (Prepaid required)</small></span>
         </label>
         <div class="promo-box">
           <label for="checkout-promo-code" style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);">Have a Promo or Creator Code?</label>
@@ -317,8 +317,8 @@
         <div class="checkout-summary-box">
           <div class="summary-row"><span>Items Subtotal</span><strong id="cart-subtotal">₹0</strong></div>
           <div class="summary-row discount" id="cart-discount-row" hidden><span>Promo Discount</span><strong id="cart-discount">−₹0</strong></div>
-          <div class="summary-row"><span>Courier, Packaging &amp; COD</span><strong id="cart-shipping">₹99</strong></div>
-          <div class="summary-row" id="cart-shipping-breakdown" style="font-size:0.76rem;color:var(--text-muted);" hidden></div>
+          <div class="summary-row" id="cart-install-row" hidden><span>Doorstep Fitting Charge</span><strong id="cart-install-fee">₹500</strong></div>
+          <div class="summary-row"><span>Delivery Charge</span><strong id="cart-shipping">₹99</strong></div>
           <div class="summary-row total"><span>Total Payable</span><strong id="cart-total">₹0</strong></div>
         </div>
         <div id="checkout-auth-notice" class="auth-gate-banner" style="margin-top:12px;">
