@@ -40,6 +40,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const qtyMinusBtn = document.getElementById('pdp-qty-minus');
   const qtyPlusBtn = document.getElementById('pdp-qty-plus');
   const qtyValEl = document.getElementById('pdp-qty-val');
+  const specBoxEl = document.getElementById('pdp-spec-box');
+  const specChipsEl = document.getElementById('pdp-spec-chips');
+  const specInputEl = document.getElementById('pdp-spec-input');
   const addBtn = document.getElementById('pdp-add-btn');
   const buyBtn = document.getElementById('pdp-buy-btn');
   const mobileBarEl = document.getElementById('pdp-mobile-sticky');
@@ -342,6 +345,43 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     descEl.textContent = p.description || '';
+
+    // Galaxy Reboot Direct only: show variant/wattage/size request box (never for partner sellers)
+    if (specBoxEl) {
+      if (p.seller_id) {
+        specBoxEl.hidden = true;
+        if (specInputEl) specInputEl.value = '';
+      } else {
+        specBoxEl.hidden = false;
+        if (specChipsEl) {
+          specChipsEl.innerHTML = '';
+          const rawTokens = [];
+          const scanText = `${p.name || ''} ${highlights.join(' ')}`;
+          const matches = scanText.match(/\b(?:\d+(?:\.\d+)?\s*(?:W|Wh|MHz|Hz|GB|TB|Pin|"|in|V)|Core\s*i[3579]|Ryzen\s*[3579]|OLED|IPS|HD|FHD|QHD)\b(?:\s*\/\s*\b(?:\d+(?:\.\d+)?\s*(?:W|Wh|MHz|Hz|GB|TB|Pin|"|in|V)|Core\s*i[3579]|Ryzen\s*[3579]|OLED|IPS|HD|FHD|QHD)\b)+/gi) || [];
+          matches.forEach((group) => {
+            group.split('/').forEach((part) => {
+              const clean = part.trim();
+              if (clean && !rawTokens.includes(clean) && rawTokens.length < 6) rawTokens.push(clean);
+            });
+          });
+          rawTokens.forEach((tok) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'btn btn-ghost btn-sm';
+            chip.style.cssText = 'padding:4px 9px;font-size:0.75rem;border-color:rgba(56,189,248,0.35);';
+            chip.textContent = `Need: ${tok}`;
+            chip.addEventListener('click', () => {
+              if (!specInputEl) return;
+              const cur = specInputEl.value.trim();
+              specInputEl.value = cur && !cur.includes(tok) ? `${cur}, ${tok}` : (cur || `Need exact ${tok}`);
+              specInputEl.focus();
+            });
+            specChipsEl.appendChild(chip);
+          });
+        }
+      }
+    }
+
     renderRatings(summary, reviews);
     renderRelated(related);
 
@@ -365,7 +405,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function triggerAdd(openDrawer) {
     if (!activeProduct) return;
-    addToCart(activeProduct, openDrawer, Math.max(1, qty));
+    const specNote = !activeProduct.seller_id && specInputEl ? specInputEl.value.trim() : '';
+    addToCart({ ...activeProduct, spec_note: specNote }, openDrawer, Math.max(1, qty));
   }
   addBtn?.addEventListener('click', () => triggerAdd(false));
   buyBtn?.addEventListener('click', () => triggerAdd(true));

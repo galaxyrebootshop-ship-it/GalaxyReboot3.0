@@ -120,6 +120,18 @@
               <div id="pdp-pin-result" class="pdp-pin-result">Standard All-India courier ₹69 (2–5 days) • Same-Day Bike ₹99 in nearby Nadia &amp; Kolkata</div>
             </div>
 
+            <!-- Galaxy Reboot In-House Variant / Exact Spec Request (hidden for partner shop items) -->
+            <div id="pdp-spec-box" hidden style="margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.26);">
+              <label for="pdp-spec-input" style="display:block;font-size:0.86rem;font-weight:700;color:#7dd3fc;margin-bottom:6px;">
+                Need an Exact Wattage, Size, Speed, or Laptop Model? <span style="font-weight:500;color:var(--text-muted);">(Galaxy Reboot Direct)</span>
+              </label>
+              <div id="pdp-spec-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+              <input type="text" id="pdp-spec-input" maxlength="200" placeholder="e.g. Need exact 85W, 15.6&quot; 40-Pin, 5600MHz, or laptop model..." style="width:100%;padding:9px 12px;border-radius:9px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);font-size:0.86rem;" />
+              <small style="display:block;margin-top:6px;color:var(--text-muted);font-size:0.76rem;line-height:1.4;">
+                If you specify an exact requirement, your order enters <strong>Pending Spec Confirmation</strong> and is confirmed for dispatch once our team verifies &amp; arranges that exact part.
+              </small>
+            </div>
+
             <!-- Quantity + Buy Actions -->
             <div class="pdp-buy-controls">
               <div class="pdp-qty-box" aria-label="Select quantity">
@@ -259,6 +271,12 @@
           <label for="checkout-address">Full Delivery Address</label>
           <textarea id="checkout-address" rows="2" placeholder="House/Flat no., street, landmark, city, state..." required></textarea>
         </div>
+        <div class="field" id="checkout-spec-wrap" hidden style="margin-top:12px;padding:11px 12px;border-radius:10px;background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.24);">
+          <label for="checkout-spec-note" style="color:#7dd3fc;">Exact Specification / Variant Query (Galaxy Reboot Direct Only)</label>
+          <textarea id="checkout-spec-note" rows="2" maxlength="450" placeholder="Need a specific wattage, size, MHz, pin type, or exact laptop model/FRU (e.g. 85W, 15.6&quot; 40-Pin, 5600MHz)? Tell us here — we confirm availability before dispatch."></textarea>
+          <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:0.75rem;">Applies only to Galaxy Reboot in-house products. Orders with a variant query are confirmed &amp; shipped once we arrange the exact part.</small>
+        </div>
+
         <div class="field" style="margin-top:14px;">
           <label>Choose Delivery Speed</label>
           <div class="delivery-segments">
