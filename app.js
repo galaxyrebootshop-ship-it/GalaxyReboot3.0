@@ -1269,7 +1269,8 @@ document.addEventListener('DOMContentLoaded', () => {
          <span class="prod-pill discount">${escapeHtml(p.category)}</span>
          ${p.seller_id && p.seller_name ? `<span class="prod-pill discount">Sold by: ${escapeHtml(p.seller_name)}</span>` : ''}
        </div>
-       <p style="color:var(--text-secondary);font-size:0.94rem;line-height:1.55;margin-bottom:12px;">${escapeHtml(p.description)}</p>
+       <p style="color:var(--text-secondary);font-size:0.94rem;line-height:1.55;margin-bottom:8px;">${escapeHtml(p.description)}</p>
+       <p style="color:#94a3b8;font-size:0.78rem;line-height:1.45;margin-bottom:12px;padding:7px 10px;border-radius:8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);">Image is for visual reference only — exact appearance or label may vary by model/FRU.</p>
        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;">
          Warranty: <strong style="color:var(--text-primary);">${escapeHtml(p.warranty || 'Warranty Included')}</strong> &bull;
          Stock: <strong style="color:${stockNum > 0 ? '#6ee7b7' : '#fca5a5'};">${stockNum > 0 ? `${stockNum} available` : 'Out of Stock'}</strong>
