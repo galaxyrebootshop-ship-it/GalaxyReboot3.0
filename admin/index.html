@@ -234,6 +234,7 @@
         <div class="shop-toolbar" style="margin-bottom:18px;">
           <select id="orders-filter-status" style="padding:9px 12px;border-radius:10px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);">
             <option value="All">All Order Statuses</option>
+            <option value="Pending Spec Confirmation">Pending Spec Confirmation</option>
             <option value="Awaiting Payment">Awaiting Payment</option>
             <option value="New">New</option>
             <option value="Confirmed">Confirmed</option>
@@ -724,8 +725,14 @@
           notesEl.textContent = `Note: ${o.notes}`;
         }
 
+        const specQueryEl = o.spec_notes ? document.createElement('div') : null;
+        if (specQueryEl) {
+          specQueryEl.style.cssText = 'font-size:0.82rem;color:#7dd3fc;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:7px 10px;margin:4px 0;';
+          specQueryEl.textContent = `Requested Exact Spec (Verify Before Dispatch): ${o.spec_notes}`;
+        }
+
         const statusSel = document.createElement('select');
-        ['Awaiting Payment', 'New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'].forEach((st) => {
+        ['Pending Spec Confirmation', 'Awaiting Payment', 'New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'].forEach((st) => {
           const opt = document.createElement('option');
           opt.value = st;
           opt.textContent = `Order: ${st}`;
@@ -844,6 +851,7 @@
         card.append(head, cust, itemsEl, payInfo);
         if (shipBreakdownEl) card.appendChild(shipBreakdownEl);
         if (notesEl) card.appendChild(notesEl);
+        if (specQueryEl) card.appendChild(specQueryEl);
         card.append(statusSel, paySel, trackIn, actions);
         container.appendChild(card);
       });

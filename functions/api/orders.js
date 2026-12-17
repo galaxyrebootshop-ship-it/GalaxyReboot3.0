@@ -45,6 +45,7 @@ export async function ensureOrdersTable(db) {
       status TEXT NOT NULL DEFAULT 'New',
       tracking_id TEXT DEFAULT '',
       notes TEXT DEFAULT '',
+      spec_notes TEXT DEFAULT '',
       created_at TEXT NOT NULL
     )
   `).run();
@@ -65,6 +66,9 @@ export async function ensureOrdersTable(db) {
   } catch {}
   try {
     await db.prepare('ALTER TABLE orders ADD COLUMN installation_fee INTEGER NOT NULL DEFAULT 0').run();
+  } catch {}
+  try {
+    await db.prepare("ALTER TABLE orders ADD COLUMN spec_notes TEXT DEFAULT ''").run();
   } catch {}
 }
 
@@ -231,6 +235,8 @@ async function resolveVerifiedCart(db, rawItems) {
     }
 
     const lineTotal = Number(product.price) * qty;
+    const isInHouse = !product.seller_id;
+    const itemSpecNote = isInHouse ? String(item.spec_note || '').trim().slice(0, 220) : '';
     subtotal += lineTotal;
     verifiedItems.push({
       id: product.id,
@@ -241,6 +247,7 @@ async function resolveVerifiedCart(db, rawItems) {
       free_shipping: Number(product.free_shipping || 0),
       qty,
       lineTotal,
+      spec_note: itemSpecNote,
       seller_id: product.seller_id || null,
       seller_name: product.seller_name || ''
     });
@@ -276,6 +283,7 @@ function formatOrderResponse(orderRow, itemsOverride = null) {
     discount_amount: Number(orderRow.discount_amount || 0),
     total: Number(orderRow.total || 0),
     status: orderRow.status || 'New',
+    spec_notes: orderRow.spec_notes || '',
     created_at: orderRow.created_at
   };
 }
@@ -390,8 +398,14 @@ async function applyConfirmedOrderSideEffects(env, orderRow, options = {}) {
     } catch {}
   }
 
-  // 5. Push to courier automatically for prepaid / COD standard delivery
+  // 5. Push to courier automatically for prepaid / COD standard delivery (hold if awaiting in-house spec confirmation)
+  const needsSpecConfirm =
+    orderRow.status === 'Pending Spec Confirmation' ||
+    Boolean(String(orderRow.spec_notes || '').trim()) ||
+    items.some((i) => !i.seller_id && String(i.spec_note || '').trim());
+
   if (
+    !needsSpecConfirm &&
     (orderRow.delivery_mode === 'Standard Delivery' || orderRow.delivery_mode === 'Shiprocket Standard Delivery') &&
     env.SHIPROCKET_EMAIL &&
     env.SHIPROCKET_PASSWORD &&
@@ -426,7 +440,7 @@ export async function finalizePaidOrderByRzpOrderId(env, rzpOrderId, rzpPaymentI
      SET payment_status = 'Paid (Online)',
          razorpay_payment_id = CASE WHEN ? != '' THEN ? ELSE razorpay_payment_id END,
          razorpay_signature = CASE WHEN ? != '' THEN ? ELSE razorpay_signature END,
-         status = CASE WHEN status = 'Awaiting Payment' THEN 'New' ELSE status END
+         status = CASE WHEN status = 'Awaiting Payment' THEN (CASE WHEN COALESCE(spec_notes, '') != '' THEN 'Pending Spec Confirmation' ELSE 'New' END) ELSE status END
      WHERE id = ? AND payment_status != 'Paid (Online)'`
   )
     .bind(rzpPaymentId, rzpPaymentId, rzpSignature, rzpSignature, existing.id)
@@ -517,7 +531,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     const order = await env.DB.prepare(
-      'SELECT order_code, customer_name, delivery_mode, payment_method, payment_status, total, status, tracking_id, created_at FROM orders WHERE order_code = ? AND phone LIKE ?'
+      'SELECT order_code, customer_name, delivery_mode, payment_method, payment_status, total, status, tracking_id, spec_notes, created_at FROM orders WHERE order_code = ? AND phone LIKE ?'
     )
       .bind(orderCode, `%${phone}`)
       .first();
@@ -661,6 +675,20 @@ export async function onRequestPost({ request, env }) {
     }
 
     const { verifiedItems, subtotal, codAllowed } = await resolveVerifiedCart(env.DB, data.items);
+    const hasInHouseItem = verifiedItems.some((i) => !i.seller_id);
+    const perItemSpecParts = verifiedItems
+      .filter((i) => !i.seller_id && i.spec_note)
+      .map((i) => `${i.name}: ${i.spec_note}`);
+    const rawSpecNotes = hasInHouseItem ? String(data.specNotes || '').trim().slice(0, 450) : '';
+    const mergedSpecSet = [];
+    perItemSpecParts.forEach((p) => {
+      if (!mergedSpecSet.includes(p)) mergedSpecSet.push(p);
+    });
+    if (rawSpecNotes && !mergedSpecSet.some((p) => p.includes(rawSpecNotes))) {
+      mergedSpecSet.push(rawSpecNotes);
+    }
+    const specNotes = mergedSpecSet.join(' | ').slice(0, 600);
+    const needsSpecConfirm = Boolean(specNotes);
     if (paymentMethod === 'Cash on Delivery (COD)' && wantInstall) {
       return Response.json(
         { ok: false, error: 'Orders with Doorstep Fitting / Installation must be Prepaid (COD unavailable).' },
@@ -740,8 +768,8 @@ export async function onRequestPost({ request, env }) {
         `INSERT INTO orders (
           order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
           payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature,
-          items_json, subtotal, shipping_fee, promo_code, discount_amount, installation_fee, shipping_meta, total, status, tracking_id, notes, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Online Payment', ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Payment', '', ?, ?)`
+          items_json, subtotal, shipping_fee, promo_code, discount_amount, installation_fee, shipping_meta, total, status, tracking_id, notes, spec_notes, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Online Payment', ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Payment', '', ?, ?, ?)`
       )
         .bind(
           draftOrderCode,
@@ -762,6 +790,7 @@ export async function onRequestPost({ request, env }) {
           shippingMetaJson,
           total,
           notes,
+          specNotes,
           createdAt
         )
         .run();
@@ -783,14 +812,15 @@ export async function onRequestPost({ request, env }) {
       : paymentMethod === 'Cash on Delivery (COD)'
         ? 'COD Due'
         : 'Awaiting UPI Verification';
+    const initialStatus = needsSpecConfirm ? 'Pending Spec Confirmation' : 'New';
 
     const orderCode = `GR-${Math.floor(100000 + Math.random() * 900000)}`;
     const insertRes = await env.DB.prepare(
       `INSERT INTO orders (
         order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
         payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature,
-        items_json, subtotal, shipping_fee, promo_code, discount_amount, installation_fee, shipping_meta, total, status, tracking_id, notes, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, ?)`
+        items_json, subtotal, shipping_fee, promo_code, discount_amount, installation_fee, shipping_meta, total, status, tracking_id, notes, spec_notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)`
     )
       .bind(
         orderCode,
@@ -813,7 +843,9 @@ export async function onRequestPost({ request, env }) {
         installationFee,
         shippingMetaJson,
         total,
+        initialStatus,
         notes,
+        specNotes,
         createdAt
       )
       .run();

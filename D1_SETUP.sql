@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS orders (
   status TEXT NOT NULL DEFAULT 'New',
   tracking_id TEXT DEFAULT '',
   notes TEXT DEFAULT '',
+  spec_notes TEXT DEFAULT '',
   created_at TEXT NOT NULL
 );
 

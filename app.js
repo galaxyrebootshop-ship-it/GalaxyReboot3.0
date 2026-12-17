@@ -1279,6 +1279,10 @@ document.addEventListener('DOMContentLoaded', () => {
          <span style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;">${formatINR(p.price)}</span>
          ${Number(p.mrp) > Number(p.price) ? `<span class="product-mrp">${formatINR(p.mrp)}</span>` : ''}
        </div>
+       ${!p.seller_id ? `<div style="margin-bottom:12px;">
+         <label for="qv-spec-note" style="display:block;font-size:0.78rem;font-weight:700;color:#7dd3fc;margin-bottom:4px;">Need Exact Wattage / Size / Model? (Galaxy Reboot Direct Only)</label>
+         <input type="text" id="qv-spec-note" maxlength="200" placeholder="Optional: e.g. Need exact 85W, 15.6&quot;, 5600MHz, or laptop model..." style="width:100%;padding:8px 10px;border-radius:8px;background:var(--bg-surface);color:var(--text-primary);border:1px solid rgba(56,189,248,0.3);font-size:0.82rem;" />
+       </div>` : ''}
        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
          <button type="button" class="btn btn-ghost btn-sm" id="qv-add-btn" ${stockNum === 0 ? 'disabled' : ''}>${stockNum === 0 ? 'Sold Out' : 'Add to Cart'}</button>
          <button type="button" class="btn btn-primary btn-sm" id="qv-buy-btn" ${stockNum === 0 ? 'disabled' : ''}>Buy Now</button>
@@ -1286,12 +1290,14 @@ document.addEventListener('DOMContentLoaded', () => {
     );
 
     document.getElementById('qv-add-btn')?.addEventListener('click', () => {
+      const qvSpec = !p.seller_id ? (document.getElementById('qv-spec-note')?.value.trim() || '') : '';
       if (infoBackdrop) infoBackdrop.hidden = true;
-      addToCart(p, false);
+      addToCart({ ...p, spec_note: qvSpec }, false);
     });
     document.getElementById('qv-buy-btn')?.addEventListener('click', () => {
+      const qvSpec = !p.seller_id ? (document.getElementById('qv-spec-note')?.value.trim() || '') : '';
       if (infoBackdrop) infoBackdrop.hidden = true;
-      addToCart(p, true);
+      addToCart({ ...p, spec_note: qvSpec }, true);
     });
   }
 
@@ -1491,6 +1497,8 @@ document.addEventListener('DOMContentLoaded', () => {
           price: Number(prod.price),
           stock: maxStock,
           cod_available: Number(prod.cod_available ?? 1),
+          seller_id: prod.seller_id || null,
+          spec_note: !prod.seller_id ? String(item.spec_note || '').trim().slice(0, 200) : '',
           qty: nextQty
         };
       })
@@ -1511,8 +1519,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const existing = cart.find((c) => Number(c.id) === Number(product.id));
       const maxStock = Number(product.stock) || 1;
       const requestedQty = Math.max(1, Number(addQty) || 1);
+      const isInHouse = !product.seller_id;
+      const nextSpecNote = isInHouse ? String(product.spec_note || '').trim().slice(0, 200) : '';
       if (existing) {
         if (existing.qty >= maxStock) {
+          if (nextSpecNote) {
+            existing.spec_note = nextSpecNote;
+            saveCart();
+            renderCart();
+          }
           showToast(`Maximum available stock (${maxStock}) reached.`);
           if (openDrawerAfter) openCart();
           return;
@@ -1522,6 +1537,9 @@ document.addEventListener('DOMContentLoaded', () => {
         existing.weight_kg = Number(product.weight_kg ?? existing.weight_kg ?? 0);
         existing.free_shipping = Number(product.free_shipping ?? existing.free_shipping ?? 0);
         existing.cod_available = Number(product.cod_available ?? 1);
+        existing.seller_id = product.seller_id || null;
+        if (nextSpecNote) existing.spec_note = nextSpecNote;
+        if (!isInHouse) existing.spec_note = '';
       } else {
         cart.push({
           id: product.id,
@@ -1532,6 +1550,8 @@ document.addEventListener('DOMContentLoaded', () => {
           price: Number(product.price),
           stock: maxStock,
           cod_available: Number(product.cod_available ?? 1),
+          seller_id: product.seller_id || null,
+          spec_note: nextSpecNote,
           qty: Math.min(maxStock, requestedQty)
         });
       }
@@ -1922,6 +1942,19 @@ document.addEventListener('DOMContentLoaded', () => {
       sub.style.color = 'var(--text-muted)';
       sub.textContent = `${formatINR(item.price)} × ${item.qty} = ${formatINR(item.price * item.qty)}`;
       info.append(title, sub);
+      if (!item.seller_id) {
+        const specInput = document.createElement('input');
+        specInput.type = 'text';
+        specInput.maxLength = 200;
+        specInput.placeholder = 'Exact size / wattage / model (optional)';
+        specInput.value = item.spec_note || '';
+        specInput.style.cssText = 'margin-top:6px;width:100%;padding:5px 8px;border-radius:7px;background:rgba(15,23,42,0.7);color:#7dd3fc;border:1px solid rgba(56,189,248,0.28);font-size:0.75rem;';
+        specInput.addEventListener('input', () => {
+          item.spec_note = specInput.value.trim().slice(0, 200);
+          saveCart();
+        });
+        info.appendChild(specInput);
+      }
 
       const controls = document.createElement('div');
       controls.className = 'cart-qty-controls';
@@ -1971,6 +2004,11 @@ document.addEventListener('DOMContentLoaded', () => {
       row.append(info, controls);
       cartItemsList.appendChild(row);
     });
+
+    const checkoutSpecWrap = document.getElementById('checkout-spec-wrap');
+    if (checkoutSpecWrap) {
+      checkoutSpecWrap.hidden = !cart.some((c) => !c.seller_id);
+    }
 
     updateDeliverySegments();
     updateTotalsDisplayOnly();
@@ -2089,6 +2127,10 @@ document.addEventListener('DOMContentLoaded', () => {
       ? `• Promo Code: ${order.promo_code}${order.discount_amount ? ` (−${formatINR(order.discount_amount)})` : ''}\n`
       : '';
 
+    const specLine = order.spec_notes
+      ? `• Requested Exact Spec: ${order.spec_notes}\n`
+      : '';
+
     const waMsg = encodeURIComponent(
       `Hello Galaxy Reboot! I placed an order:\n\n` +
         `• Order ID: ${order.order_code}\n` +
@@ -2097,6 +2139,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `• Delivery: ${order.delivery_mode}\n` +
         `• Payment: ${order.payment_method} (${order.payment_status})\n` +
         promoLine +
+        specLine +
         `• Items:\n• ${itemLines}\n` +
         `• Total: ${formatINR(order.total)}`
     );
@@ -2105,17 +2148,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (promoCodeInput) promoCodeInput.value = '';
     if (promoStatusEl) promoStatusEl.textContent = '';
     if (removePromoBtn) removePromoBtn.hidden = true;
+    const specNoteBox = document.getElementById('checkout-spec-note');
+    if (specNoteBox) specNoteBox.value = '';
 
     orderSuccessBox.innerHTML = '';
     const title = document.createElement('h4');
     title.style.fontFamily = 'var(--font-display)';
     title.style.fontSize = '1.15rem';
-    title.textContent = `Order Confirmed: ${order.order_code}`;
+    title.textContent = order.status === 'Pending Spec Confirmation'
+      ? `Order Received (Pending Spec Check): ${order.order_code}`
+      : `Order Confirmed: ${order.order_code}`;
 
     const summary = document.createElement('p');
     summary.style.fontSize = '0.9rem';
     summary.style.color = 'var(--text-secondary)';
-    summary.textContent = `Total: ${formatINR(order.total)} • Payment: ${order.payment_method} (${order.payment_status}). Save your Order ID to track delivery anytime.`;
+    summary.textContent = order.status === 'Pending Spec Confirmation'
+      ? `Total: ${formatINR(order.total)} • Requested Spec: ${order.spec_notes}. Our team will confirm exact availability before dispatch.`
+      : `Total: ${formatINR(order.total)} • Payment: ${order.payment_method} (${order.payment_status}). Save your Order ID to track delivery anytime.`;
 
     const waBtn = document.createElement('a');
     waBtn.href = `https://wa.me/${BUSINESS_CONFIG.phoneRaw}?text=${waMsg}`;
@@ -2161,6 +2210,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pincode = document.getElementById('checkout-pincode').value.trim();
     const address = document.getElementById('checkout-address').value.trim();
     const rawNotes = document.getElementById('checkout-notes').value.trim();
+    const hasInHouseCart = cart.some((c) => !c.seller_id);
+    const specNotes = hasInHouseCart ? (document.getElementById('checkout-spec-note')?.value.trim() || '') : '';
     const wantInstall = Boolean(document.getElementById('checkout-install')?.checked);
     const notes = wantInstall
       ? [rawNotes, 'Doorstep installation requested'].filter(Boolean).join(' • ')
@@ -2192,11 +2243,16 @@ document.addEventListener('DOMContentLoaded', () => {
       pincode,
       address,
       notes,
+      specNotes,
       wantInstall,
       deliveryMode,
       paymentMethod,
       promoCode,
-      items: cart.map((c) => ({ id: c.id, qty: c.qty }))
+      items: cart.map((c) => ({
+        id: c.id,
+        qty: c.qty,
+        spec_note: !c.seller_id ? (c.spec_note || '') : ''
+      }))
     };
 
     function resetPlaceOrderBtn() {
@@ -2350,7 +2406,7 @@ document.addEventListener('DOMContentLoaded', () => {
             trackResult.innerHTML = '';
             const box = document.createElement('div');
             box.className = 'courier-guide-box';
-            box.textContent = `Order ${o.order_code} • Status: ${o.status} • Payment: ${o.payment_status} • Total: ${formatINR(o.total)}${o.tracking_id ? ` • Tracking ID: ${o.tracking_id}` : ''}`;
+            box.textContent = `Order ${o.order_code} • Status: ${o.status} • Payment: ${o.payment_status} • Total: ${formatINR(o.total)}${o.tracking_id ? ` • Tracking ID: ${o.tracking_id}` : ''}${o.spec_notes ? ` • Requested Spec: ${o.spec_notes}` : ''}`;
             trackResult.appendChild(box);
           } catch {
             trackResult.textContent = 'Unable to check order right now.';
