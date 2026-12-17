@@ -177,6 +177,7 @@ export async function onRequestGet({ request, env }) {
       const product = await env.DB.prepare(
         `SELECT p.id, p.name, p.category, p.brand, p.price, p.mrp, p.stock, p.condition, p.warranty,
                 p.image_url, p.description, p.highlights_json, p.featured, p.cod_available,
+                p.free_shipping, p.weight_kg,
                 p.seller_id, p.seller_name, p.approved, p.media_count, p.has_video, p.created_at
          FROM products p WHERE p.id = ?`
       )
@@ -199,7 +200,7 @@ export async function onRequestGet({ request, env }) {
           : Promise.resolve(null),
         env.DB.prepare(
           `SELECT id, name, category, brand, price, mrp, stock, condition, warranty, image_url, description,
-                  cod_available, seller_id, seller_name, media_count, has_video
+                  cod_available, free_shipping, weight_kg, seller_id, seller_name, media_count, has_video
            FROM products
            WHERE approved = 1 AND id != ?
            ORDER BY (CASE WHEN category = ? THEN 0 ELSE 1 END), featured DESC, id DESC
@@ -230,6 +231,7 @@ export async function onRequestGet({ request, env }) {
     const query = isAdmin
       ? `SELECT p.id, p.name, p.category, p.brand, p.price, p.mrp, p.stock, p.condition, p.warranty,
                 p.image_url, p.description, p.highlights_json, p.featured, p.cod_available,
+                p.free_shipping, p.weight_kg,
                 p.seller_id, p.seller_name, p.approved, p.media_count, p.has_video, p.created_at,
                 COALESCE(ROUND(AVG(r.rating), 1), 0) AS avg_rating,
                 COUNT(r.id) AS review_count
@@ -239,6 +241,7 @@ export async function onRequestGet({ request, env }) {
          ORDER BY p.approved ASC, p.featured DESC, p.id DESC`
       : `SELECT p.id, p.name, p.category, p.brand, p.price, p.mrp, p.stock, p.condition, p.warranty,
                 p.image_url, p.description, p.highlights_json, p.featured, p.cod_available,
+                p.free_shipping, p.weight_kg,
                 p.seller_id, p.seller_name, p.approved, p.media_count, p.has_video, p.created_at,
                 COALESCE(ROUND(AVG(r.rating), 1), 0) AS avg_rating,
                 COUNT(r.id) AS review_count
@@ -276,8 +279,8 @@ export async function onRequestPost({ request, env }) {
 
   const today = new Date().toISOString().slice(0, 10);
   const res = await env.DB.prepare(
-    `INSERT INTO products (name, category, brand, price, mrp, stock, condition, warranty, image_url, description, highlights_json, featured, cod_available, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO products (name, category, brand, price, mrp, stock, condition, warranty, image_url, description, highlights_json, featured, cod_available, free_shipping, weight_kg, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       p.name,
@@ -293,6 +296,8 @@ export async function onRequestPost({ request, env }) {
       p.highlightsJson,
       p.featured,
       p.codAvailable,
+      p.freeShipping,
+      p.weightKg,
       today
     )
     .run();
@@ -318,6 +323,15 @@ export async function onRequestPut({ request, env }) {
     return Response.json({ ok: true, cod_available: codVal });
   }
 
+  // Quick toggle Free Delivery without needing full product form payload
+  if (id && data.action === 'toggle_free_shipping') {
+    const freeVal = data.free_shipping ? 1 : 0;
+    await env.DB.prepare('UPDATE products SET free_shipping = ? WHERE id = ?')
+      .bind(freeVal, id)
+      .run();
+    return Response.json({ ok: true, free_shipping: freeVal });
+  }
+
   // Approve or hide seller-uploaded product
   if (id && data.action === 'toggle_approve') {
     const approvedVal = data.approved ? 1 : 0;
@@ -336,7 +350,8 @@ export async function onRequestPut({ request, env }) {
   await env.DB.prepare(
     `UPDATE products
      SET name = ?, category = ?, brand = ?, price = ?, mrp = ?, stock = ?, condition = ?, warranty = ?,
-         image_url = ?, description = ?, highlights_json = ?, featured = ?, cod_available = ?
+         image_url = ?, description = ?, highlights_json = ?, featured = ?, cod_available = ?,
+         free_shipping = ?, weight_kg = ?
      WHERE id = ?`
   )
     .bind(
@@ -353,6 +368,8 @@ export async function onRequestPut({ request, env }) {
       p.highlightsJson,
       p.featured,
       p.codAvailable,
+      p.freeShipping,
+      p.weightKg,
       id
     )
     .run();

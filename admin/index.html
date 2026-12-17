@@ -160,6 +160,19 @@
             </div>
           </div>
 
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="prod-weight">Approx. Package Weight (kg, optional)</label>
+              <input type="number" id="prod-weight" min="0" max="100" step="0.05" placeholder="Leave 0 for auto category weight (e.g. 0.4, 1.5, 3.2)" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label style="display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px; border:1px solid rgba(148,163,184,0.24); background:rgba(5,10,20,0.45); font-size:0.9rem; color:var(--text-secondary); cursor:pointer;">
+                <input type="checkbox" id="prod-free-shipping" />
+                <span>Free Delivery (Turn off delivery charge for this item)</span>
+              </label>
+            </div>
+          </div>
+
           <div class="field" style="margin-top:12px;">
             <label for="prod-image-file">Upload Product Photos (Select up to 8 Photos directly from Phone / PC)</label>
             <div id="prod-upload-zone" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 14px; border:1.5px dashed rgba(96,165,250,0.4); border-radius:12px; background:rgba(15,23,42,0.45);">
@@ -417,6 +430,8 @@
       prodForm.reset();
       document.getElementById('prod-id').value = '';
       document.getElementById('prod-cod').checked = true;
+      document.getElementById('prod-free-shipping').checked = false;
+      document.getElementById('prod-weight').value = '';
       document.getElementById('product-form-title').textContent = 'Add New Product';
       prodCancelBtn.classList.add('hidden');
       adminMediaUploader.reset();
@@ -438,6 +453,8 @@
         stock: Number(document.getElementById('prod-stock').value) || 0,
         condition: document.getElementById('prod-condition').value,
         warranty: document.getElementById('prod-warranty').value.trim(),
+        weight_kg: Number(document.getElementById('prod-weight').value) || 0,
+        free_shipping: document.getElementById('prod-free-shipping').checked ? 1 : 0,
         image_url: adminMediaUploader.getCoverImageUrl(),
         highlights: document.getElementById('prod-highlights').value.trim(),
         description: document.getElementById('prod-desc').value.trim(),
@@ -497,7 +514,14 @@
         codBadge.className = 'badge-soft';
         codBadge.style.color = isCod ? '#6ee7b7' : '#fcd34d';
         codBadge.textContent = isCod ? 'COD Enabled' : 'Prepaid Only';
-        top.append(badge, codBadge);
+        const isFreeShip = Number(p.free_shipping || 0) === 1;
+        const shipBadge = document.createElement('span');
+        shipBadge.className = 'badge-soft';
+        shipBadge.style.color = isFreeShip ? '#6ee7b7' : '#93c5fd';
+        shipBadge.textContent = isFreeShip
+          ? 'Free Delivery'
+          : (Number(p.weight_kg) > 0 ? `Wt: ${p.weight_kg} kg` : 'Auto Weight');
+        top.append(badge, codBadge, shipBadge);
         if (p.seller_id) {
           const sellerBadge = document.createElement('span');
           const isApproved = Number(p.approved ?? 1) === 1;
@@ -551,6 +575,8 @@
           document.getElementById('prod-desc').value = p.description;
           document.getElementById('prod-featured').checked = Boolean(p.featured);
           document.getElementById('prod-cod').checked = Number(p.cod_available ?? 1) === 1;
+          document.getElementById('prod-free-shipping').checked = Number(p.free_shipping || 0) === 1;
+          document.getElementById('prod-weight').value = Number(p.weight_kg) > 0 ? p.weight_kg : '';
           document.getElementById('product-form-title').textContent = `Editing: ${p.name}`;
           prodCancelBtn.classList.remove('hidden');
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -568,6 +594,19 @@
             body: JSON.stringify({ id: p.id, action: 'toggle_cod', cod_available: isCod ? 0 : 1 })
           });
           showToast(isCod ? `COD disabled for ${p.name}` : `COD enabled for ${p.name}`);
+          loadProductsAdmin();
+        });
+
+        const toggleFreeShipBtn = document.createElement('button');
+        toggleFreeShipBtn.type = 'button';
+        toggleFreeShipBtn.className = 'btn btn-ghost btn-sm';
+        toggleFreeShipBtn.textContent = isFreeShip ? 'Charge Delivery' : 'Make Free Delivery';
+        toggleFreeShipBtn.addEventListener('click', async () => {
+          await apiFetch('/api/products', {
+            method: 'PUT',
+            body: JSON.stringify({ id: p.id, action: 'toggle_free_shipping', free_shipping: isFreeShip ? 0 : 1 })
+          });
+          showToast(isFreeShip ? `Delivery charge enabled for ${p.name}` : `Free delivery enabled for ${p.name}!`);
           loadProductsAdmin();
         });
 
@@ -596,9 +635,9 @@
             showToast(isApproved ? `Hidden "${p.name}"` : `Approved "${p.name}" live!`);
             loadProductsAdmin();
           });
-          actions.append(editBtn, toggleCodBtn, approveBtn, delBtn);
+          actions.append(editBtn, toggleCodBtn, toggleFreeShipBtn, approveBtn, delBtn);
         } else {
-          actions.append(editBtn, toggleCodBtn, delBtn);
+          actions.append(editBtn, toggleCodBtn, toggleFreeShipBtn, delBtn);
         }
         card.append(title, price, desc, actions);
         container.appendChild(card);
@@ -668,7 +707,13 @@
             shipBreakdownEl = document.createElement('div');
             shipBreakdownEl.style.fontSize = '0.78rem';
             shipBreakdownEl.style.color = '#93c5fd';
-            shipBreakdownEl.textContent = `Parcel Tier ${sm.parcelTier} (${sm.billedWeightKg} kg • ${sm.zoneLabel || 'India'}) • Items ₹${Number(o.subtotal || 0)} + Ship/Pack ₹${Number(o.shipping_fee || 0)} (Courier ₹${sm.courierFee || 0} + Pack ₹${sm.packagingFee || 0}${sm.codSurcharge ? ` + COD ₹${sm.codSurcharge}` : ''})`;
+            const fitTxt = Number(o.installation_fee || sm.installationFee || 0) > 0
+              ? ` + Fitting ₹${Number(o.installation_fee || sm.installationFee)}`
+              : '';
+            const shipDesc = sm.allFreeShipping
+              ? 'Free Delivery'
+              : `Courier ₹${sm.courierFee || 0} + Pack ₹${sm.packagingFee || 0}`;
+            shipBreakdownEl.textContent = `Parcel Tier ${sm.parcelTier} (${sm.billedWeightKg || 0} kg • ${sm.zoneLabel || 'India'}) • Items ₹${Number(o.subtotal || 0)}${fitTxt} + Ship ₹${Number(o.shipping_fee || 0)} (${shipDesc}${sm.codSurcharge ? ` + COD ₹${sm.codSurcharge}` : ''})`;
           }
         } catch {}
 
@@ -854,7 +899,9 @@
           <tbody>${rows}</tbody>
         </table>
         <div style="margin-top:8px;color:var(--text-secondary);line-height:1.5;">
-          <strong>COD / Postpaid Surcharge:</strong> Adds <code>max(₹45, 3% of subtotal) × 1.18</code> (covers Shiprocket COD fee + 18% GST). <strong>Seller Payout:</strong> Calculated on item price minus shop commission % (default 8%); courier &amp; packaging buffer stay with platform dispatch.
+          <strong>Weight-Based Scaling:</strong> Base 0.5 kg WB ₹99 / India ₹139, then +₹25 WB / +₹35 India per extra 0.5 kg slab (based on product's <code>Approx. Package Weight</code>). Items marked <strong>Free Delivery</strong> waive Standard Prepaid shipping.<br/>
+          <strong>Doorstep Fitting Fee (Prepaid Only):</strong> ₹500 for orders under ₹10,000, or 5% (₹500–₹2,500) for ₹10,000+.<br/>
+          <strong>COD / Postpaid Surcharge:</strong> Adds <code>max(₹45, 3% of subtotal) × 1.18</code>. <strong>Seller Payout:</strong> Item price minus commission %; shipping/packing stays with platform dispatch.
         </div>`;
       }
       renderOrdersAdmin();

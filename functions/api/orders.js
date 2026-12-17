@@ -39,6 +39,7 @@ export async function ensureOrdersTable(db) {
       shipping_fee INTEGER NOT NULL DEFAULT 0,
       promo_code TEXT DEFAULT '',
       discount_amount INTEGER NOT NULL DEFAULT 0,
+      installation_fee INTEGER NOT NULL DEFAULT 0,
       shipping_meta TEXT DEFAULT '',
       total INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'New',
@@ -61,6 +62,9 @@ export async function ensureOrdersTable(db) {
   } catch {}
   try {
     await db.prepare("ALTER TABLE orders ADD COLUMN shipping_meta TEXT DEFAULT ''").run();
+  } catch {}
+  try {
+    await db.prepare('ALTER TABLE orders ADD COLUMN installation_fee INTEGER NOT NULL DEFAULT 0').run();
   } catch {}
 }
 
@@ -211,7 +215,7 @@ async function resolveVerifiedCart(db, rawItems) {
     const productId = Number(item.id);
     const qty = Math.min(20, Math.max(1, Math.round(Number(item.qty) || 1)));
     const product = await db.prepare(
-      'SELECT id, name, category, price, stock, cod_available, seller_id, seller_name, approved FROM products WHERE id = ?'
+      'SELECT id, name, category, price, stock, cod_available, free_shipping, weight_kg, seller_id, seller_name, approved FROM products WHERE id = ?'
     )
       .bind(productId)
       .first();
@@ -233,6 +237,8 @@ async function resolveVerifiedCart(db, rawItems) {
       name: product.name,
       category: product.category || '',
       price: Number(product.price),
+      weight_kg: Number(product.weight_kg || 0),
+      free_shipping: Number(product.free_shipping || 0),
       qty,
       lineTotal,
       seller_id: product.seller_id || null,
@@ -265,6 +271,7 @@ function formatOrderResponse(orderRow, itemsOverride = null) {
     items,
     subtotal: Number(orderRow.subtotal || 0),
     shipping_fee: Number(orderRow.shipping_fee || 0),
+    installation_fee: Number(orderRow.installation_fee || 0),
     promo_code: orderRow.promo_code || '',
     discount_amount: Number(orderRow.discount_amount || 0),
     total: Number(orderRow.total || 0),
@@ -383,9 +390,9 @@ async function applyConfirmedOrderSideEffects(env, orderRow, options = {}) {
     } catch {}
   }
 
-  // 5. Push to Shiprocket automatically for prepaid / COD standard delivery
+  // 5. Push to courier automatically for prepaid / COD standard delivery
   if (
-    orderRow.delivery_mode === 'Shiprocket Standard Delivery' &&
+    (orderRow.delivery_mode === 'Standard Delivery' || orderRow.delivery_mode === 'Shiprocket Standard Delivery') &&
     env.SHIPROCKET_EMAIL &&
     env.SHIPROCKET_PASSWORD &&
     (orderRow.payment_status === 'Paid (Online)' || orderRow.payment_status === 'COD Due') &&
@@ -637,7 +644,8 @@ export async function onRequestPost({ request, env }) {
     const deliveryMode =
       data.deliveryMode === 'Same-Day Bike Delivery'
         ? 'Same-Day Bike Delivery'
-        : 'Shiprocket Standard Delivery';
+        : 'Standard Delivery';
+    const wantInstall = Boolean(data.wantInstall);
     const paymentMethod = String(data.paymentMethod || 'UPI / Instant QR').slice(0, 60);
     const pincode = String(data.pincode || '').trim().slice(0, 10);
     const customerName = String(data.customerName || '').trim().slice(0, 80);
@@ -653,6 +661,12 @@ export async function onRequestPost({ request, env }) {
     }
 
     const { verifiedItems, subtotal, codAllowed } = await resolveVerifiedCart(env.DB, data.items);
+    if (paymentMethod === 'Cash on Delivery (COD)' && wantInstall) {
+      return Response.json(
+        { ok: false, error: 'Orders with Doorstep Fitting / Installation must be Prepaid (COD unavailable).' },
+        { status: 400 }
+      );
+    }
     if (paymentMethod === 'Cash on Delivery (COD)' && !codAllowed) {
       return Response.json(
         { ok: false, error: 'Cash on Delivery is unavailable for one or more Prepaid-Only items in your cart.' },
@@ -665,7 +679,8 @@ export async function onRequestPost({ request, env }) {
       subtotalOverride: subtotal,
       pincode,
       deliveryMode,
-      paymentMethod
+      paymentMethod,
+      wantInstall
     });
     if (deliveryMode === 'Same-Day Bike Delivery' && !shippingQuote.sameDayEligible) {
       return Response.json(
@@ -675,13 +690,16 @@ export async function onRequestPost({ request, env }) {
     }
 
     const baseShippingFee = shippingQuote.activeShippingTotal;
+    const installationFee = shippingQuote.installationFee;
     const shippingMetaJson = JSON.stringify({
       parcelTier: shippingQuote.parcelTier,
       parcelLabel: shippingQuote.parcelLabel,
       billedWeightKg: shippingQuote.billedWeightKg,
+      allFreeShipping: shippingQuote.allFreeShipping,
       courierFee: shippingQuote.activeCourierFee,
       packagingFee: shippingQuote.packagingFee,
       codSurcharge: shippingQuote.codSurcharge,
+      installationFee,
       zoneLabel: shippingQuote.zoneLabel
     });
     let promoCode = '';
@@ -695,7 +713,7 @@ export async function onRequestPost({ request, env }) {
         shippingFee = Math.max(0, baseShippingFee - promoResult.shippingDiscount);
       }
     }
-    const total = Math.max(1, subtotal - discountAmount + shippingFee);
+    const total = Math.max(1, subtotal - discountAmount + shippingFee + installationFee);
     const createdAt = new Date().toLocaleString('en-IN', {
       day: '2-digit',
       month: 'short',
@@ -722,8 +740,8 @@ export async function onRequestPost({ request, env }) {
         `INSERT INTO orders (
           order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
           payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature,
-          items_json, subtotal, shipping_fee, promo_code, discount_amount, shipping_meta, total, status, tracking_id, notes, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Online Payment', ?, '', '', ?, ?, ?, ?, ?, ?, ?, 'Awaiting Payment', '', ?, ?)`
+          items_json, subtotal, shipping_fee, promo_code, discount_amount, installation_fee, shipping_meta, total, status, tracking_id, notes, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Online Payment', ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting Payment', '', ?, ?)`
       )
         .bind(
           draftOrderCode,
@@ -740,6 +758,7 @@ export async function onRequestPost({ request, env }) {
           shippingFee,
           promoCode,
           discountAmount,
+          installationFee,
           shippingMetaJson,
           total,
           notes,
@@ -770,8 +789,8 @@ export async function onRequestPost({ request, env }) {
       `INSERT INTO orders (
         order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
         payment_method, payment_status, razorpay_order_id, razorpay_payment_id, razorpay_signature,
-        items_json, subtotal, shipping_fee, promo_code, discount_amount, shipping_meta, total, status, tracking_id, notes, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, ?)`
+        items_json, subtotal, shipping_fee, promo_code, discount_amount, installation_fee, shipping_meta, total, status, tracking_id, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, ?)`
     )
       .bind(
         orderCode,
@@ -791,6 +810,7 @@ export async function onRequestPost({ request, env }) {
         shippingFee,
         promoCode,
         discountAmount,
+        installationFee,
         shippingMetaJson,
         total,
         notes,

@@ -19,6 +19,8 @@ export async function ensureProductsTableAndColumns(db) {
       description TEXT NOT NULL,
       featured INTEGER NOT NULL DEFAULT 0,
       cod_available INTEGER NOT NULL DEFAULT 1,
+      free_shipping INTEGER NOT NULL DEFAULT 0,
+      weight_kg REAL NOT NULL DEFAULT 0,
       seller_id INTEGER DEFAULT NULL,
       seller_name TEXT DEFAULT '',
       approved INTEGER NOT NULL DEFAULT 1,
@@ -55,6 +57,12 @@ export async function ensureProductsTableAndColumns(db) {
   }
   if (!names.has('has_video')) {
     await db.prepare('ALTER TABLE products ADD COLUMN has_video INTEGER NOT NULL DEFAULT 0').run();
+  }
+  if (!names.has('free_shipping')) {
+    await db.prepare('ALTER TABLE products ADD COLUMN free_shipping INTEGER NOT NULL DEFAULT 0').run();
+  }
+  if (!names.has('weight_kg')) {
+    await db.prepare('ALTER TABLE products ADD COLUMN weight_kg REAL NOT NULL DEFAULT 0').run();
   }
 
   await db.prepare(`
@@ -165,6 +173,13 @@ export function parseProductPayload(data) {
   const featured = data.featured ? 1 : 0;
   const codAvailable =
     data.cod_available === false || data.cod_available === 0 || data.cod_available === '0' ? 0 : 1;
+  const freeShipping =
+    data.free_shipping === true || data.free_shipping === 1 || data.free_shipping === '1' ? 1 : 0;
+  const rawWeight = Number(data.weight_kg);
+  const weightKg =
+    Number.isFinite(rawWeight) && rawWeight > 0
+      ? Math.min(100, Math.round(rawWeight * 100) / 100)
+      : 0;
 
   return {
     name,
@@ -179,6 +194,8 @@ export function parseProductPayload(data) {
     description,
     highlightsJson,
     featured,
-    codAvailable
+    codAvailable,
+    freeShipping,
+    weightKg
   };
 }

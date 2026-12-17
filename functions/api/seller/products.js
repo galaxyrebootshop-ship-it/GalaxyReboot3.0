@@ -24,8 +24,8 @@ export async function onRequestPost({ request, env }) {
     const res = await env.DB.prepare(
       `INSERT INTO products (
         name, category, brand, price, mrp, stock, condition, warranty, image_url,
-        description, highlights_json, featured, cod_available, seller_id, seller_name, approved, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, ?)`
+        description, highlights_json, featured, cod_available, weight_kg, seller_id, seller_name, approved, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0, ?)`
     )
       .bind(
         p.name,
@@ -40,6 +40,7 @@ export async function onRequestPost({ request, env }) {
         p.description,
         p.highlightsJson,
         p.codAvailable,
+        p.weightKg,
         seller.id,
         seller.shop_name,
         today
@@ -80,7 +81,7 @@ export async function onRequestPut({ request, env }) {
     await env.DB.prepare(
       `UPDATE products
        SET name = ?, category = ?, brand = ?, price = ?, mrp = ?, stock = ?, condition = ?, warranty = ?,
-           image_url = ?, description = ?, highlights_json = ?, cod_available = ?, seller_name = ?, approved = ?
+           image_url = ?, description = ?, highlights_json = ?, cod_available = ?, weight_kg = ?, seller_name = ?, approved = ?
        WHERE id = ? AND seller_id = ?`
     )
       .bind(
@@ -96,6 +97,7 @@ export async function onRequestPut({ request, env }) {
         p.description,
         p.highlightsJson,
         p.codAvailable,
+        p.weightKg,
         seller.shop_name,
         nextApproved,
         id,

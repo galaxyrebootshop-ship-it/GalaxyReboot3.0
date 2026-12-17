@@ -24,7 +24,7 @@ export async function onRequestGet({ request, env }) {
       const { results } = await env.DB.prepare(
         `SELECT order_code, customer_name, phone, address, pincode, delivery_mode,
                 payment_method, payment_status, razorpay_payment_id, items_json, subtotal, shipping_fee,
-                total, status, tracking_id, notes, created_at
+                installation_fee, total, status, tracking_id, notes, created_at
          FROM orders
          WHERE (user_id = ? OR phone LIKE ?) AND status != 'Awaiting Payment'
          ORDER BY id DESC

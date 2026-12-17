@@ -1,12 +1,12 @@
 // functions/_lib/shipping.js
-// Single source of truth for Shiprocket zone rates, parcel volumetric dimensions,
-// packaging + rate safety buffers (₹30 / ₹45 / ₹60), COD/Postpaid handling fees,
-// and Shiprocket Quick hyperlocal Same-Day eligibility (max ~45 km from PIN 741249).
+// Single source of truth for parcel weight/size rates, per-item free shipping,
+// packaging + safety buffers (+₹30/+₹45/+₹60), COD fees, Doorstep Fitting fees (prepaid-only),
+// and local Same-Day Express eligibility (max ~45 km from PIN 741249).
 
 export const PARCEL_TIERS = {
   S: {
     code: 'S',
-    label: 'Compact Box (≤ 500g)',
+    label: 'Compact Box (≤ 0.5 kg)',
     unitWeightKg: 0.5,
     lengthCm: 18,
     breadthCm: 12,
@@ -14,53 +14,45 @@ export const PARCEL_TIERS = {
     packagingFee: 30,
     wbBaseCourier: 69,
     indiaBaseCourier: 109,
-    wbExtraHalfKg: 35,
-    indiaExtraHalfKg: 55,
     sameDayAllowed: true,
     sameDayCourierByZone: { 1: 119, 2: 199, 3: 299 }
   },
   M: {
     code: 'M',
-    label: 'Medium Box (1.5 kg)',
+    label: 'Medium Box (0.5–2 kg)',
     unitWeightKg: 1.5,
     lengthCm: 28,
     breadthCm: 22,
     heightCm: 12,
     packagingFee: 45,
-    wbBaseCourier: 114,
-    indiaBaseCourier: 184,
-    wbExtraHalfKg: 35,
-    indiaExtraHalfKg: 55,
+    wbBaseCourier: 119,
+    indiaBaseCourier: 179,
     sameDayAllowed: true,
-    sameDayCourierByZone: { 1: 144, 2: 224, 3: 324 }
+    sameDayCourierByZone: { 1: 139, 2: 219, 3: 319 }
   },
   L: {
     code: 'L',
-    label: 'Large Laptop/Appliance Box (3.5 kg)',
+    label: 'Large Box (2–5 kg)',
     unitWeightKg: 3.5,
     lengthCm: 42,
     breadthCm: 32,
     heightCm: 12,
     packagingFee: 60,
-    wbBaseCourier: 199,
-    indiaBaseCourier: 299,
-    wbExtraHalfKg: 35,
-    indiaExtraHalfKg: 55,
+    wbBaseCourier: 219,
+    indiaBaseCourier: 319,
     sameDayAllowed: true,
-    sameDayCourierByZone: { 1: 189, 2: 269, 3: 369 }
+    sameDayCourierByZone: { 1: 179, 2: 259, 3: 359 }
   },
   XL: {
     code: 'XL',
-    label: 'Heavy Crate / Bulky Item (10 kg)',
+    label: 'Heavy Crate (> 5 kg)',
     unitWeightKg: 10.0,
     lengthCm: 58,
     breadthCm: 46,
     heightCm: 18,
     packagingFee: 60,
-    wbBaseCourier: 419,
-    indiaBaseCourier: 639,
-    wbExtraHalfKg: 35,
-    indiaExtraHalfKg: 55,
+    wbBaseCourier: 544,
+    indiaBaseCourier: 774,
     sameDayAllowed: false,
     sameDayCourierByZone: {}
   }
@@ -94,25 +86,25 @@ export const CATEGORY_TO_TIER = {
   'Air Conditioners & Coolers': 'XL'
 };
 
-// Shiprocket Quick hyperlocal radius coverage (~45 km max from Pickup Hub 741249 Haringhata, Nadia)
+// Local express delivery PIN coverage within ~45 km of Pickup Hub 741249 (Haringhata, Nadia)
 const SAME_DAY_ZONE_1_PINS = new Set([
-  '741249', '741221', '741246', '741252', '741257', // Haringhata / Jaguli / Mohanpur
-  '741234', '741235', '741250', '741251',           // Kalyani / Gayeshpur
-  '741222', '741223', '741224', '741245', '741253', // Chakdaha nearby
-  '743145', '743134', '743135', '743136'            // Kanchrapara / Halisahar
+  '741249', '741221', '741246', '741252', '741257',
+  '741234', '741235', '741250', '741251',
+  '741222', '741223', '741224', '741245', '741253',
+  '743145', '743134', '743135', '743136'
 ]);
 
 const SAME_DAY_ZONE_2_PINS = new Set([
-  '741201', '741202', '741204', '741232', '741233', '741238', '741247', '741248', '741255', '741256', // Ranaghat belt
-  '743263', '743222', '743221', '743262', '743248', // Habra / Ashoknagar / Gobardanga
-  '743165', '743166', '743123', '743126', '743127', '743128', // Naihati / Bhatpara / Barrackpore belt
-  '700120', '700121', '700122', '700123', '700124', '700125', '700126', '700127', '700128', '700129', '700130', '700131' // Barrackpore / Madhyamgram / Barasat
+  '741201', '741202', '741204', '741232', '741233', '741238', '741247', '741248', '741255', '741256',
+  '743263', '743222', '743221', '743262', '743248',
+  '743165', '743166', '743123', '743126', '743127', '743128',
+  '700120', '700121', '700122', '700123', '700124', '700125', '700126', '700127', '700128', '700129', '700130', '700131'
 ]);
 
 const SAME_DAY_ZONE_3_PINS = new Set([
-  '743235', '741101', '741102', '741103', // Bongaon / Krishnanagar outer edge (~40-45 km)
-  '700028', '700030', '700051', '700052', '700055', '700059', '700065', '700074', '700079', '700080', '700081', '700091', // Airport / Dum Dum / Salt Lake / Rajarhat
-  '700101', '700102', '700110', '700111', '700112', '700113', '700114', '700115', '700116', '700117', '700118', '700119', '700132', '700135', '700136', '700156', '700157' // North Kolkata / New Town
+  '743235', '741101', '741102', '741103',
+  '700028', '700030', '700051', '700052', '700055', '700059', '700065', '700074', '700079', '700080', '700081', '700091',
+  '700101', '700102', '700110', '700111', '700112', '700113', '700114', '700115', '700116', '700117', '700118', '700119', '700132', '700135', '700136', '700156', '700157'
 ]);
 
 export function getSameDayZoneInfo(pincode) {
@@ -133,7 +125,7 @@ export function getSameDayZoneInfo(pincode) {
     eligible: false,
     zone: 0,
     distanceLabel: '> 45 km',
-    areaHint: 'Outside Shiprocket Quick 45 km bike range'
+    areaHint: 'Outside 45 km express bike range'
   };
 }
 
@@ -146,53 +138,91 @@ export function getTierForCategory(category) {
   return PARCEL_TIERS[code] || PARCEL_TIERS.S;
 }
 
+export function getTierForWeight(weightKg) {
+  if (weightKg > 5.0) return PARCEL_TIERS.XL;
+  if (weightKg > 2.0) return PARCEL_TIERS.L;
+  if (weightKg > 0.5) return PARCEL_TIERS.M;
+  return PARCEL_TIERS.S;
+}
+
+export function computeInstallationFee(subtotal, wantInstall) {
+  if (!wantInstall || Number(subtotal) <= 0) return 0;
+  const sub = Number(subtotal);
+  if (sub < 10000) return 500;
+  return Math.min(2500, Math.round((sub * 0.05) / 50) * 50);
+}
+
 export function computeParcelProfile(items) {
   const list = Array.isArray(items) && items.length > 0
     ? items
-    : [{ category: 'Cables, Adapters & Accessories', qty: 1, price: 0 }];
+    : [{ category: 'Cables, Adapters & Accessories', qty: 1, price: 0, weight_kg: 0, free_shipping: 0 }];
 
   const rank = { S: 1, M: 2, L: 3, XL: 4 };
-  let maxTier = PARCEL_TIERS.S;
+  let maxCatTier = PARCEL_TIERS.S;
   let totalActualKg = 0;
+  let billableKg = 0;
+  let billableUnits = 0;
   let totalUnits = 0;
   let subtotal = 0;
+  let freeItemCount = 0;
 
   for (const item of list) {
-    const tier = getTierForCategory(item.category);
+    const catTier = getTierForCategory(item.category);
+    const customKg = Number(item.weight_kg);
+    const itemKg = Number.isFinite(customKg) && customKg > 0 ? customKg : catTier.unitWeightKg;
     const qty = Math.max(1, Math.round(Number(item.qty) || 1));
-    if (rank[tier.code] > rank[maxTier.code]) {
-      maxTier = tier;
-    }
-    totalActualKg += tier.unitWeightKg * qty;
+    const isFreeShip = Number(item.free_shipping) === 1;
+
+    totalActualKg += itemKg * qty;
     totalUnits += qty;
     subtotal += Number(item.lineTotal ?? Number(item.price || 0) * qty);
+
+    if (isFreeShip) {
+      freeItemCount += qty;
+    } else {
+      billableKg += itemKg * qty;
+      billableUnits += qty;
+      const effTier = Number.isFinite(customKg) && customKg > 0 ? getTierForWeight(itemKg) : catTier;
+      if (rank[effTier.code] > rank[maxCatTier.code]) {
+        maxCatTier = effTier;
+      }
+    }
   }
 
-  const billedWeightKg = Math.max(
-    maxTier.unitWeightKg,
-    Math.ceil(totalActualKg * 2) / 2
-  );
-  const extraHalfKgSlabs = Math.max(
-    0,
-    Math.round((billedWeightKg - maxTier.unitWeightKg) * 2)
-  );
-  // Multi-box extra packaging padding if customer orders 3+ items in one parcel
-  const multiBoxPackExtra = totalUnits > 2 ? Math.min(30, (totalUnits - 2) * 10) : 0;
+  const allFreeShipping = billableUnits === 0 && totalUnits > 0;
+  const billedWeightKg = allFreeShipping
+    ? 0
+    : Math.max(0.5, Math.ceil(billableKg * 2) / 2);
+  const weightTier = allFreeShipping ? PARCEL_TIERS.S : getTierForWeight(billedWeightKg);
+  const activeTier = rank[weightTier.code] >= rank[maxCatTier.code] ? weightTier : maxCatTier;
+
+  const extraHalfKgSlabs = allFreeShipping
+    ? 0
+    : Math.max(0, Math.round((billedWeightKg - 0.5) * 2));
+  const multiBoxPackExtra = billableUnits > 2 ? Math.min(30, (billableUnits - 2) * 10) : 0;
+  const packagingFee = allFreeShipping ? 0 : activeTier.packagingFee + multiBoxPackExtra;
+
+  // Real physical weight (used when pushing manifest silently)
+  const manifestWeightKg = Math.max(0.5, Math.ceil(totalActualKg * 2) / 2);
+  const manifestTier = getTierForWeight(manifestWeightKg);
 
   return {
-    tier: maxTier,
-    tierCode: maxTier.code,
-    tierLabel: maxTier.label,
+    tier: activeTier,
+    tierCode: activeTier.code,
+    tierLabel: activeTier.label,
+    allFreeShipping,
+    freeItemCount,
     totalUnits,
+    billableUnits,
     billedWeightKg,
     extraHalfKgSlabs,
-    packagingFee: maxTier.packagingFee + multiBoxPackExtra,
+    packagingFee,
     subtotal,
     dimensions: {
-      length: maxTier.lengthCm,
-      breadth: maxTier.breadthCm,
-      height: maxTier.heightCm,
-      weight: billedWeightKg
+      length: manifestTier.lengthCm,
+      breadth: manifestTier.breadthCm,
+      height: manifestTier.heightCm,
+      weight: manifestWeightKg
     }
   };
 }
@@ -201,71 +231,72 @@ export function computeShippingQuote({
   items,
   subtotalOverride = null,
   pincode = '',
-  deliveryMode = 'Shiprocket Standard Delivery',
-  paymentMethod = 'UPI / Instant QR'
+  deliveryMode = 'Standard Delivery',
+  paymentMethod = 'UPI / Instant QR',
+  wantInstall = false
 }) {
   const parcel = computeParcelProfile(items);
   const subtotal = subtotalOverride !== null ? Number(subtotalOverride) : parcel.subtotal;
   const pin = String(pincode || '').trim();
   const hasValidPin = /^\d{6}$/.test(pin);
-  // Default to West Bengal rate when PIN isn't entered yet, and recalculate once 6 digits entered
   const inWestBengal = !hasValidPin || isWestBengalPincode(pin);
 
-  const tier = parcel.tier;
-  const stdBaseCourier = inWestBengal ? tier.wbBaseCourier : tier.indiaBaseCourier;
-  const extraPerSlab = inWestBengal ? tier.wbExtraHalfKg : tier.indiaExtraHalfKg;
-  const standardCourierFee = stdBaseCourier + parcel.extraHalfKgSlabs * extraPerSlab;
-
   const isCod = paymentMethod === 'Cash on Delivery (COD)';
-  // Shiprocket COD handling fee (~3% or ₹45 min, + 18% GST)
   const codSurcharge = isCod ? Math.round(Math.max(45, subtotal * 0.03) * 1.18) : 0;
 
-  const standardPrepaidTotal = standardCourierFee + parcel.packagingFee;
+  // Weight-based Standard courier charges (+₹25 WB / +₹35 All-India per extra 0.5kg slab)
+  const standardCourierFee = parcel.allFreeShipping
+    ? 0
+    : (inWestBengal ? 69 : 109) + parcel.extraHalfKgSlabs * (inWestBengal ? 25 : 35);
+
+  const standardPrepaidTotal = parcel.allFreeShipping ? 0 : standardCourierFee + parcel.packagingFee;
   const standardCodTotal = standardPrepaidTotal + codSurcharge;
 
-  // Same-Day (Shiprocket Quick) check
+  // Local Same-Day Express check (≤ 45 km & ≤ 5 kg)
   const zoneInfo = getSameDayZoneInfo(pin);
-  const weightAllowedForQuick = parcel.billedWeightKg <= 5.0;
-  const sameDayEligible =
-    tier.sameDayAllowed && weightAllowedForQuick && zoneInfo.eligible;
+  const maxParcelKg = parcel.allFreeShipping ? parcel.dimensions.weight : parcel.billedWeightKg;
+  const weightAllowedForQuick = parcel.tier.sameDayAllowed && maxParcelKg <= 5.0;
+  const sameDayEligible = weightAllowedForQuick && zoneInfo.eligible;
 
   let sameDayReason = '';
-  if (!tier.sameDayAllowed || !weightAllowedForQuick) {
-    sameDayReason = 'Unavailable for heavy/XL parcels (> 5 kg) — Standard Courier required';
+  if (!weightAllowedForQuick) {
+    sameDayReason = 'Unavailable for heavy items (> 5 kg) — Standard Delivery selected';
   } else if (!hasValidPin) {
-    sameDayReason = 'Enter 6-digit PIN above to check Shiprocket Quick 45 km eligibility';
+    sameDayReason = 'Enter 6-digit PIN above to check Same-Day availability';
   } else if (!zoneInfo.eligible) {
-    sameDayReason = `Not available for PIN ${pin} (outside Shiprocket Quick 45 km limit from 741249)`;
+    sameDayReason = `Same-Day Express not available for PIN ${pin} (over 45 km away)`;
   } else {
-    sameDayReason = `✓ Shiprocket Quick eligible (${zoneInfo.distanceLabel} • ${zoneInfo.areaHint})`;
+    sameDayReason = `✓ Same-Day Express available for PIN ${pin} (${zoneInfo.distanceLabel})`;
   }
 
-  const quickBaseCourier = zoneInfo.eligible
-    ? (tier.sameDayCourierByZone[zoneInfo.zone] || 299)
-    : (tier.sameDayCourierByZone[1] || 149);
-  const sameDayCourierFee =
-    quickBaseCourier + (parcel.extraHalfKgSlabs > 0 ? parcel.extraHalfKgSlabs * 25 : 0);
-  const sameDayPrepaidTotal = sameDayCourierFee + parcel.packagingFee;
+  const quickZoneBase = zoneInfo.eligible
+    ? (PARCEL_TIERS.S.sameDayCourierByZone[zoneInfo.zone] || 299)
+    : 119;
+  const quickExtraSlabs = Math.max(0, Math.round((Math.max(0.5, maxParcelKg) - 0.5) * 2));
+  const quickPackFee = parcel.allFreeShipping ? 0 : parcel.packagingFee;
+  const sameDayCourierFee = quickZoneBase + quickExtraSlabs * 20;
+  const sameDayPrepaidTotal = sameDayCourierFee + quickPackFee;
   const sameDayTotal = sameDayPrepaidTotal + codSurcharge;
 
-  const useSameDay = deliveryMode === 'Same-Day Bike Delivery' && sameDayEligible;
+  const isStandardRequested = deliveryMode !== 'Same-Day Bike Delivery';
+  const useSameDay = !isStandardRequested && deliveryMode === 'Same-Day Bike Delivery' && sameDayEligible;
+
   const activeCourierFee = useSameDay ? sameDayCourierFee : standardCourierFee;
   const activeShippingTotal = useSameDay ? sameDayTotal : (isCod ? standardCodTotal : standardPrepaidTotal);
+  const installationFee = computeInstallationFee(subtotal, wantInstall);
 
   return {
     parcelTier: parcel.tierCode,
     parcelLabel: parcel.tierLabel,
+    allFreeShipping: parcel.allFreeShipping,
     billedWeightKg: parcel.billedWeightKg,
     dimensions: parcel.dimensions,
-    packagingFee: parcel.packagingFee,
+    packagingFee: useSameDay ? quickPackFee : parcel.packagingFee,
     codSurcharge,
+    installationFee,
     inWestBengal,
     hasValidPin,
-    zoneLabel: !hasValidPin
-      ? 'Estimated (WB Base)'
-      : inWestBengal
-        ? 'West Bengal Regional'
-        : 'All-India Zone',
+    zoneLabel: !hasValidPin ? 'West Bengal Base' : inWestBengal ? 'West Bengal' : 'All-India',
     standardPrepaidTotal,
     standardCodTotal,
     standardSelectedTotal: isCod ? standardCodTotal : standardPrepaidTotal,
@@ -274,7 +305,7 @@ export function computeShippingQuote({
     sameDayDistanceLabel: zoneInfo.distanceLabel,
     sameDayPrepaidTotal,
     sameDayTotal,
-    activeDeliveryMode: useSameDay ? 'Same-Day Bike Delivery' : 'Shiprocket Standard Delivery',
+    activeDeliveryMode: useSameDay ? 'Same-Day Bike Delivery' : 'Standard Delivery',
     activeCourierFee,
     activeShippingTotal
   };
