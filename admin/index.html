@@ -74,6 +74,7 @@
       <div class="admin-tabs">
         <button type="button" class="tab-btn active" data-pane="products">Store Products</button>
         <button type="button" class="tab-btn" data-pane="orders">Customer Orders</button>
+        <button type="button" class="tab-btn" data-pane="bookings">Service Bookings</button>
         <button type="button" class="tab-btn" data-pane="reviews">Customer Reviews</button>
       </div>
 
@@ -129,15 +130,23 @@
             </div>
           </div>
 
-          <div class="form-grid two-col" style="margin-top:12px;">
-            <div class="field">
-              <label for="prod-warranty">Warranty Label</label>
-              <input type="text" id="prod-warranty" placeholder="e.g. 3 Years Brand Warranty" value="1 Year Warranty" />
+          <div class="field" style="margin-top:12px;">
+            <label for="prod-warranty">Warranty Label</label>
+            <input type="text" id="prod-warranty" placeholder="e.g. 3 Years Brand Warranty" value="1 Year Warranty" />
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="prod-image-file">Upload Product Photo (Direct from PC / Phone)</label>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <input type="file" id="prod-image-file" accept="image/*" style="flex:1; min-width:220px;" />
+              <button type="button" id="prod-image-clear" class="btn btn-ghost btn-sm hidden">Remove Photo</button>
             </div>
-            <div class="field">
-              <label for="prod-image">Image URL (optional)</label>
-              <input type="url" id="prod-image" placeholder="https://... or ./assets/..." />
+            <div id="prod-image-preview-wrap" class="hidden" style="margin-top:10px; display:flex; align-items:center; gap:12px;">
+              <img id="prod-image-preview" alt="Product preview" style="width:78px; height:78px; object-fit:cover; border-radius:10px; border:1px solid var(--border-subtle);" />
+              <span id="prod-image-info" style="font-size:0.8rem; color:var(--text-muted);">Photo ready</span>
             </div>
+            <input type="hidden" id="prod-image" />
+            <input type="url" id="prod-image-url-opt" placeholder="Or optionally paste an external image link (https://...)" style="margin-top:8px;" />
           </div>
 
           <div class="field" style="margin-top:12px;">
@@ -145,10 +154,16 @@
             <textarea id="prod-desc" rows="2" placeholder="Key specs, compatibility, or installation details..." required></textarea>
           </div>
 
-          <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.9rem; color:var(--text-secondary); cursor:pointer;">
-            <input type="checkbox" id="prod-featured" />
-            <span>Pin as Featured Product (appears first)</span>
-          </label>
+          <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:12px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem; color:var(--text-secondary); cursor:pointer;">
+              <input type="checkbox" id="prod-cod" checked />
+              <span>Allow Cash on Delivery (COD) for this item</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem; color:var(--text-secondary); cursor:pointer;">
+              <input type="checkbox" id="prod-featured" />
+              <span>Pin as Featured Product (appears first)</span>
+            </label>
+          </div>
 
           <button type="submit" class="btn btn-primary" style="margin-top:16px;">Save Product →</button>
         </form>
@@ -158,13 +173,54 @@
 
       <!-- Pane 2: Orders -->
       <section id="pane-orders" class="hidden">
+        <div class="shop-toolbar" style="margin-bottom:18px;">
+          <select id="orders-filter-status" style="padding:9px 12px;border-radius:10px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);">
+            <option value="All">All Order Statuses</option>
+            <option value="New">New</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <input type="search" id="orders-search" class="shop-search-input" placeholder="Search Order ID, name, phone..." />
+        </div>
         <div id="admin-orders-list" class="admin-grid"></div>
       </section>
 
-      <!-- Pane 3: Reviews -->
+      <!-- Pane 3: Service Bookings -->
+      <section id="pane-bookings" class="hidden">
+        <div id="admin-bookings-list" class="admin-grid"></div>
+      </section>
+
+      <!-- Pane 4: Reviews -->
       <section id="pane-reviews" class="hidden">
         <div id="admin-reviews-list" class="admin-grid"></div>
       </section>
+
+      <!-- Owner Studio Products Footer -->
+      <footer class="booking-card" id="admin-products-footer" style="margin-top:34px;padding:20px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--border-subtle);padding-bottom:14px;margin-bottom:14px;">
+          <div>
+            <strong style="font-family:var(--font-display);font-size:1.05rem;">Uploaded Products Summary</strong>
+            <div style="font-size:0.82rem;color:var(--text-muted);">Live snapshot of your Galaxy Reboot Store catalog</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <a href="../#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Storefront ↗</a>
+            <a href="../marketing/" class="btn btn-ghost btn-sm">Social Media Studio →</a>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;" id="admin-products-stats">
+          <div class="trust-mini-card"><strong id="stat-total-products">0</strong><span>Products Uploaded</span></div>
+          <div class="trust-mini-card"><strong id="stat-total-stock">0</strong><span>Total Units in Stock</span></div>
+          <div class="trust-mini-card"><strong id="stat-out-stock">0</strong><span>Out of Stock</span></div>
+          <div class="trust-mini-card"><strong id="stat-cod-count">0</strong><span>COD Enabled</span></div>
+          <div class="trust-mini-card"><strong id="stat-prepaid-count">0</strong><span>Prepaid Only</span></div>
+        </div>
+        <div style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:0.8rem;color:var(--text-muted);">
+          <span>Galaxy Reboot Owner Studio • Ayespur, Narayanpur, Haringhata, Nadia – 741249</span>
+          <span id="owner-email-badge"></span>
+        </div>
+      </footer>
     </main>
   </div>
 
@@ -184,23 +240,28 @@
     }
 
     async function apiFetch(url, options = {}) {
-      const headers = { ...(options.headers || {}), 'x-admin-key': adminKey };
+      const headers = { ...(options.headers || {}) };
+      if (adminKey) headers['x-admin-key'] = adminKey;
       if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-      const res = await fetch(url, { ...options, headers });
+      const res = await fetch(url, { ...options, credentials: 'same-origin', headers });
       const data = await res.json();
       if (!res.ok || data.ok === false) throw new Error(data.error || 'Request failed');
       return data;
     }
 
     async function unlockStudio(secret) {
-      adminKey = secret;
+      adminKey = secret || '';
       const check = await apiFetch('/api/products');
       if (!check.isAdmin) {
         adminKey = '';
         sessionStorage.removeItem('gr_admin_key');
         throw new Error('Wrong ADMIN_SECRET password.');
       }
-      sessionStorage.setItem('gr_admin_key', adminKey);
+      if (adminKey) sessionStorage.setItem('gr_admin_key', adminKey);
+      if (check.ownerEmail) {
+        const badge = document.getElementById('owner-email-badge');
+        if (badge) badge.textContent = `Signed in as: ${check.ownerEmail}`;
+      }
       loginGate.classList.add('hidden');
       dashboard.classList.remove('hidden');
       logoutBtn.classList.remove('hidden');
@@ -217,9 +278,12 @@
       }
     });
 
-    logoutBtn.addEventListener('click', () => {
+    logoutBtn.addEventListener('click', async () => {
       adminKey = '';
       sessionStorage.removeItem('gr_admin_key');
+      try {
+        await fetch('/api/owner-auth', { method: 'DELETE', credentials: 'same-origin' });
+      } catch {}
       dashboard.classList.add('hidden');
       logoutBtn.classList.add('hidden');
       loginGate.classList.remove('hidden');
@@ -229,21 +293,107 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.admin-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        ['products', 'orders', 'reviews'].forEach((pane) => {
+        ['products', 'orders', 'bookings', 'reviews'].forEach((pane) => {
           document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
         });
       });
     });
 
-    // Products CRUD
+    // Products CRUD & Direct Image Upload
     const prodForm = document.getElementById('product-form');
     const prodCancelBtn = document.getElementById('product-cancel-edit');
+    const prodImageInput = document.getElementById('prod-image');
+    const prodImageFile = document.getElementById('prod-image-file');
+    const prodImageUrlOpt = document.getElementById('prod-image-url-opt');
+    const prodImagePreviewWrap = document.getElementById('prod-image-preview-wrap');
+    const prodImagePreview = document.getElementById('prod-image-preview');
+    const prodImageInfo = document.getElementById('prod-image-info');
+    const prodImageClear = document.getElementById('prod-image-clear');
+
+    function setProductPreview(src, labelText) {
+      prodImageInput.value = src || '';
+      if (src) {
+        prodImagePreview.src = src;
+        prodImageInfo.textContent = labelText || 'Photo ready';
+        prodImagePreviewWrap.classList.remove('hidden');
+        prodImageClear.classList.remove('hidden');
+      } else {
+        prodImagePreview.removeAttribute('src');
+        prodImagePreviewWrap.classList.add('hidden');
+        prodImageClear.classList.add('hidden');
+      }
+    }
+
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Unsupported image format.'));
+          img.onload = () => {
+            const maxSide = 720;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            resolve(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    prodImageFile.addEventListener('change', async () => {
+      const file = prodImageFile.files && prodImageFile.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageToDataUrl(file);
+        const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+        prodImageUrlOpt.value = '';
+        setProductPreview(dataUrl, `Compressed photo ready (${kb} KB)`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    prodImageUrlOpt.addEventListener('input', () => {
+      const url = prodImageUrlOpt.value.trim();
+      if (url) {
+        prodImageFile.value = '';
+        setProductPreview(url, 'External image link');
+      } else if (!prodImageFile.files.length) {
+        setProductPreview('');
+      }
+    });
+
+    prodImageClear.addEventListener('click', () => {
+      prodImageFile.value = '';
+      prodImageUrlOpt.value = '';
+      setProductPreview('');
+    });
 
     function resetProductForm() {
       prodForm.reset();
       document.getElementById('prod-id').value = '';
+      document.getElementById('prod-cod').checked = true;
       document.getElementById('product-form-title').textContent = 'Add New Product';
       prodCancelBtn.classList.add('hidden');
+      setProductPreview('');
     }
     prodCancelBtn.addEventListener('click', resetProductForm);
 
@@ -259,9 +409,10 @@
         stock: Number(document.getElementById('prod-stock').value) || 0,
         condition: document.getElementById('prod-condition').value,
         warranty: document.getElementById('prod-warranty').value.trim(),
-        image_url: document.getElementById('prod-image').value.trim(),
+        image_url: prodImageInput.value.trim(),
         description: document.getElementById('prod-desc').value.trim(),
-        featured: document.getElementById('prod-featured').checked
+        featured: document.getElementById('prod-featured').checked,
+        cod_available: document.getElementById('prod-cod').checked ? 1 : 0
       };
       try {
         await apiFetch('/api/products', {
@@ -279,18 +430,50 @@
     async function loadProductsAdmin() {
       const container = document.getElementById('admin-products-list');
       const data = await apiFetch('/api/products');
+      const products = data.products || [];
+      const totalProductsEl = document.getElementById('stat-total-products');
+      const totalStockEl = document.getElementById('stat-total-stock');
+      const outStockEl = document.getElementById('stat-out-stock');
+      const codCountEl = document.getElementById('stat-cod-count');
+      const prepaidCountEl = document.getElementById('stat-prepaid-count');
+      if (totalProductsEl) totalProductsEl.textContent = String(products.length);
+      if (totalStockEl) totalStockEl.textContent = String(products.reduce((s, p) => s + (Number(p.stock) || 0), 0));
+      if (outStockEl) outStockEl.textContent = String(products.filter((p) => (Number(p.stock) || 0) === 0).length);
+      if (codCountEl) codCountEl.textContent = String(products.filter((p) => Number(p.cod_available ?? 1) === 1).length);
+      if (prepaidCountEl) prepaidCountEl.textContent = String(products.filter((p) => Number(p.cod_available ?? 1) === 0).length);
+
       container.innerHTML = '';
-      (data.products || []).forEach((p) => {
+      products.forEach((p) => {
         const card = document.createElement('article');
         card.className = 'admin-card';
 
         const top = document.createElement('div');
         top.style.display = 'flex';
+        top.style.flexWrap = 'wrap';
+        top.style.gap = '6px';
         top.style.justifyContent = 'space-between';
         const badge = document.createElement('span');
         badge.className = 'badge-soft';
         badge.textContent = `${p.category} • Stock: ${p.stock}`;
-        top.appendChild(badge);
+        const codBadge = document.createElement('span');
+        const isCod = Number(p.cod_available ?? 1) === 1;
+        codBadge.className = 'badge-soft';
+        codBadge.style.color = isCod ? '#6ee7b7' : '#fcd34d';
+        codBadge.textContent = isCod ? 'COD Enabled' : 'Prepaid Only';
+        top.append(badge, codBadge);
+
+        if (p.image_url) {
+          const thumb = document.createElement('img');
+          thumb.src = p.image_url;
+          thumb.alt = p.name;
+          thumb.style.width = '100%';
+          thumb.style.height = '130px';
+          thumb.style.objectFit = 'cover';
+          thumb.style.borderRadius = '10px';
+          card.append(top, thumb);
+        } else {
+          card.append(top);
+        }
 
         const title = document.createElement('h4');
         title.textContent = p.name;
@@ -318,12 +501,28 @@
           document.getElementById('prod-stock').value = p.stock;
           document.getElementById('prod-condition').value = p.condition;
           document.getElementById('prod-warranty').value = p.warranty;
-          document.getElementById('prod-image').value = p.image_url || '';
           document.getElementById('prod-desc').value = p.description;
           document.getElementById('prod-featured').checked = Boolean(p.featured);
+          document.getElementById('prod-cod').checked = Number(p.cod_available ?? 1) === 1;
+          prodImageFile.value = '';
+          prodImageUrlOpt.value = (p.image_url && !p.image_url.startsWith('data:')) ? p.image_url : '';
+          setProductPreview(p.image_url || '', p.image_url ? 'Existing product photo' : '');
           document.getElementById('product-form-title').textContent = `Editing: ${p.name}`;
           prodCancelBtn.classList.remove('hidden');
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        const toggleCodBtn = document.createElement('button');
+        toggleCodBtn.type = 'button';
+        toggleCodBtn.className = 'btn btn-ghost btn-sm';
+        toggleCodBtn.textContent = isCod ? 'Disable COD' : 'Enable COD';
+        toggleCodBtn.addEventListener('click', async () => {
+          await apiFetch('/api/products', {
+            method: 'PUT',
+            body: JSON.stringify({ id: p.id, action: 'toggle_cod', cod_available: isCod ? 0 : 1 })
+          });
+          showToast(isCod ? `COD disabled for ${p.name}` : `COD enabled for ${p.name}`);
+          loadProductsAdmin();
         });
 
         const delBtn = document.createElement('button');
@@ -337,22 +536,39 @@
           loadProductsAdmin();
         });
 
-        actions.append(editBtn, delBtn);
-        card.append(top, title, price, desc, actions);
+        actions.append(editBtn, toggleCodBtn, delBtn);
+        card.append(title, price, desc, actions);
         container.appendChild(card);
       });
     }
 
     // Orders Admin
-    async function loadOrdersAdmin() {
+    let cachedOrders = [];
+    const ordersFilterEl = document.getElementById('orders-filter-status');
+    const ordersSearchEl = document.getElementById('orders-search');
+
+    function renderOrdersAdmin() {
       const container = document.getElementById('admin-orders-list');
-      const data = await apiFetch('/api/orders');
+      const statusFilter = ordersFilterEl ? ordersFilterEl.value : 'All';
+      const q = (ordersSearchEl ? ordersSearchEl.value : '').trim().toLowerCase();
+
+      const filtered = cachedOrders.filter((o) => {
+        const matchStatus = statusFilter === 'All' || o.status === statusFilter;
+        const matchQuery =
+          !q ||
+          String(o.order_code || '').toLowerCase().includes(q) ||
+          String(o.customer_name || '').toLowerCase().includes(q) ||
+          String(o.phone || '').toLowerCase().includes(q);
+        return matchStatus && matchQuery;
+      });
+
       container.innerHTML = '';
-      if (!data.orders || data.orders.length === 0) {
-        container.textContent = 'No store orders yet.';
+      if (!filtered.length) {
+        container.textContent = cachedOrders.length ? 'No orders match your filter.' : 'No store orders yet.';
         return;
       }
-      data.orders.forEach((o) => {
+
+      filtered.forEach((o) => {
         const card = document.createElement('article');
         card.className = 'admin-card';
 
@@ -380,7 +596,14 @@
         const payInfo = document.createElement('div');
         payInfo.style.fontSize = '0.8rem';
         payInfo.style.color = 'var(--brand-cyan)';
-        payInfo.textContent = `${o.delivery_mode} • ${o.payment_method}`;
+        payInfo.textContent = `${o.delivery_mode} • ${o.payment_method}${o.razorpay_payment_id ? ` • RZP: ${o.razorpay_payment_id}` : ''}`;
+
+        const notesEl = o.notes ? document.createElement('div') : null;
+        if (notesEl) {
+          notesEl.style.fontSize = '0.8rem';
+          notesEl.style.color = '#fcd34d';
+          notesEl.textContent = `Note: ${o.notes}`;
+        }
 
         const statusSel = document.createElement('select');
         ['New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'].forEach((st) => {
@@ -431,6 +654,7 @@
             })
           });
           showToast(`Updated ${o.order_code}`);
+          loadOrdersAdmin();
         });
 
         const shipBtn = document.createElement('button');
@@ -466,7 +690,107 @@
         });
 
         actions.append(saveBtn, shipBtn, delBtn);
-        card.append(head, cust, itemsEl, payInfo, statusSel, paySel, trackIn, actions);
+        card.append(head, cust, itemsEl, payInfo);
+        if (notesEl) card.appendChild(notesEl);
+        card.append(statusSel, paySel, trackIn, actions);
+        container.appendChild(card);
+      });
+    }
+
+    ordersFilterEl?.addEventListener('change', renderOrdersAdmin);
+    ordersSearchEl?.addEventListener('input', renderOrdersAdmin);
+
+    async function loadOrdersAdmin() {
+      const data = await apiFetch('/api/orders');
+      cachedOrders = data.orders || [];
+      renderOrdersAdmin();
+    }
+
+    // Service Bookings Admin
+    async function loadBookingsAdmin() {
+      const container = document.getElementById('admin-bookings-list');
+      const data = await apiFetch('/api/bookings');
+      container.innerHTML = '';
+      if (!data.bookings || data.bookings.length === 0) {
+        container.textContent = 'No service bookings saved yet.';
+        return;
+      }
+      data.bookings.forEach((b) => {
+        const card = document.createElement('article');
+        card.className = 'admin-card';
+
+        const head = document.createElement('div');
+        head.style.display = 'flex';
+        head.style.justifyContent = 'space-between';
+        const code = document.createElement('strong');
+        code.textContent = `${b.booking_code} • ${b.area}`;
+        const date = document.createElement('span');
+        date.style.fontSize = '0.78rem';
+        date.style.color = 'var(--text-muted)';
+        date.textContent = b.created_at;
+        head.append(code, date);
+
+        const cust = document.createElement('div');
+        cust.style.fontSize = '0.88rem';
+        cust.textContent = `${b.customer_name} (${b.phone}) • ${b.visit_mode}`;
+
+        const svc = document.createElement('div');
+        svc.style.fontSize = '0.84rem';
+        svc.style.color = 'var(--brand-cyan)';
+        svc.textContent = `${b.device_type} — ${b.service_needed}`;
+
+        const sched = document.createElement('div');
+        sched.style.fontSize = '0.8rem';
+        sched.style.color = 'var(--text-secondary)';
+        sched.textContent = `Schedule: ${b.preferred_date || 'Any date'} • ${b.preferred_slot || 'Earliest'}`;
+
+        const extra = document.createElement('div');
+        extra.style.fontSize = '0.8rem';
+        extra.style.color = 'var(--text-muted)';
+        extra.textContent = [b.notes, b.courier_details].filter(Boolean).join(' | ') || 'No extra notes';
+
+        const statusSel = document.createElement('select');
+        ['New', 'Scheduled', 'Completed', 'Cancelled'].forEach((st) => {
+          const opt = document.createElement('option');
+          opt.value = st;
+          opt.textContent = `Booking: ${st}`;
+          if (b.status === st) opt.selected = true;
+          statusSel.appendChild(opt);
+        });
+        statusSel.style.padding = '8px 10px';
+        statusSel.style.borderRadius = '8px';
+        statusSel.style.background = 'var(--bg-surface)';
+        statusSel.style.color = 'var(--text-primary)';
+        statusSel.style.border = '1px solid var(--border-subtle)';
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-card-actions';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'btn btn-primary btn-sm';
+        saveBtn.textContent = 'Update';
+        saveBtn.addEventListener('click', async () => {
+          await apiFetch('/api/bookings', {
+            method: 'PUT',
+            body: JSON.stringify({ id: b.id, status: statusSel.value })
+          });
+          showToast(`Updated ${b.booking_code}`);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'review-delete-btn';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete booking ${b.booking_code}?`)) return;
+          await apiFetch(`/api/bookings?id=${b.id}`, { method: 'DELETE' });
+          showToast('Booking deleted.');
+          loadBookingsAdmin();
+        });
+
+        actions.append(saveBtn, delBtn);
+        card.append(head, cust, svc, sched, extra, statusSel, actions);
         container.appendChild(card);
       });
     }
@@ -528,12 +852,11 @@
     function loadAll() {
       loadProductsAdmin().catch((e) => showToast(e.message));
       loadOrdersAdmin().catch(() => {});
+      loadBookingsAdmin().catch(() => {});
       loadReviewsAdmin().catch(() => {});
     }
 
-    if (adminKey) {
-      unlockStudio(adminKey).catch(() => {});
-    }
+    unlockStudio(adminKey).catch(() => {});
   </script>
 </body>
 </html>

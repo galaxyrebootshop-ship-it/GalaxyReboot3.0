@@ -1,9 +1,11 @@
-const CACHE_NAME = 'galaxy-reboot-v6';
+const CACHE_NAME = 'galaxy-reboot-v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './login.html',
   './styles.css',
   './app.js',
+  './auth.js',
   './manifest.json',
   './assets/logo.png',
   './assets/icon-192.png',

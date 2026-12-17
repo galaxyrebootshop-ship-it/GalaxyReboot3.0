@@ -3,41 +3,113 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Login – Galaxy Reboot</title>
+  <title>Customer Account – Galaxy Reboot</title>
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .auth-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: radial-gradient(circle at top, rgba(67, 133, 198, 0.14), transparent 55%), var(--bg-page, #0b1120);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-card, #111827);
+      border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .auth-tab {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted, #94a3b8);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--accent, #4385c6);
+      color: #fff;
+    }
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .auth-status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      min-height: 20px;
+    }
+  </style>
 </head>
-<body class="login-page">
-  <div class="login-container">
-    <h1>Sign in</h1>
-    <form id="login-form">
-      <!-- Full name -->
-      <label for="name">Full name</label>
-      <input type="text"
-             id="name"
-             name="name"
-             required
-             autocomplete="name">
+<body>
+  <main class="auth-shell">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <a href="./index.html" style="font-weight:700;text-decoration:none;color:inherit;">← Back to Store</a>
+        <span style="font-size:0.85rem;color:var(--text-muted, #94a3b8);">Galaxy Reboot</span>
+      </div>
 
-      <!-- Mobile number -->
-      <label for="phone">Mobile number</label>
-      <input type="tel"
-             id="phone"
-             name="phone"
-             required
-             placeholder="+1‑555‑123‑4567">
+      <div id="already-signed-in" hidden style="margin-bottom: 16px;">
+        <h2 style="margin-bottom: 6px;">You're signed in</h2>
+        <p id="signed-in-summary" style="color:var(--text-muted, #94a3b8);margin-bottom:14px;"></p>
+        <div style="display:flex;gap:10px;">
+          <a href="./index.html" class="btn btn-primary btn-sm" style="flex:1;text-align:center;">Go to Store</a>
+          <button type="button" id="auth-logout-btn" class="btn btn-sm" style="flex:1;">Log Out</button>
+        </div>
+      </div>
 
-      <!-- Password -->
-      <label for="password">Password</label>
-      <input type="password"
-             id="password"
-             name="password"
-             required
-             autocomplete="current-password">
+      <div id="auth-panel">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" id="tab-login" role="tab" aria-selected="true">Log In</button>
+          <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Create Account</button>
+        </div>
 
-      <button type="submit">Log In</button>
-    </form>
-  </div>
+        <form id="login-form" class="auth-form">
+          <div class="field" id="name-field" hidden>
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" autocomplete="name" placeholder="Your full name">
+          </div>
 
-  <!-- client‑side script -->
+          <div class="field">
+            <label for="phone">10-Digit Mobile Number</label>
+            <input type="tel" id="phone" name="phone" required placeholder="e.g. 9876543210" autocomplete="tel">
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required minlength="6" placeholder="At least 6 characters" autocomplete="current-password">
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="auth-submit-btn" style="width:100%;margin-top:4px;">Log In</button>
+        </form>
+      </div>
+
+      <div id="auth-status" class="auth-status" aria-live="polite"></div>
+    </section>
+  </main>
+
   <script src="/auth.js"></script>
 </body>
 </html>

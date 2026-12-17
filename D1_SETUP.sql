@@ -28,12 +28,39 @@ CREATE TABLE IF NOT EXISTS products (
   image_url TEXT DEFAULT '',
   description TEXT NOT NULL,
   featured INTEGER NOT NULL DEFAULT 0,
+  cod_available INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  email TEXT DEFAULT '',
+  default_address TEXT DEFAULT '',
+  default_pincode TEXT DEFAULT '',
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_carts (
+  user_id INTEGER PRIMARY KEY,
+  items_json TEXT NOT NULL DEFAULT '[]',
+  updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_code TEXT NOT NULL UNIQUE,
+  user_id INTEGER DEFAULT NULL,
   customer_name TEXT NOT NULL,
   phone TEXT NOT NULL,
   address TEXT NOT NULL,
@@ -49,6 +76,62 @@ CREATE TABLE IF NOT EXISTS orders (
   total INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'New',
   tracking_id TEXT DEFAULT '',
+  notes TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_code TEXT NOT NULL UNIQUE,
+  customer_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  area TEXT NOT NULL,
+  device_type TEXT NOT NULL,
+  service_needed TEXT NOT NULL,
+  visit_mode TEXT NOT NULL,
+  preferred_date TEXT DEFAULT '',
+  preferred_slot TEXT DEFAULT '',
+  courier_details TEXT DEFAULT '',
+  notes TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'New',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS marketing_campaigns (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  campaign_type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Idea',
+  scheduled_date TEXT DEFAULT '',
+  target_url TEXT DEFAULT '',
+  caption_notes TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS creator_deals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  creator_name TEXT NOT NULL,
+  handle TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  followers TEXT DEFAULT '',
+  promo_code TEXT DEFAULT '',
+  discount_offer TEXT DEFAULT '',
+  payout_deal TEXT DEFAULT '',
+  deal_status TEXT NOT NULL DEFAULT 'Outreach',
+  deliverables TEXT DEFAULT '',
+  post_link TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS promotions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  promo_code TEXT NOT NULL,
+  discount_text TEXT NOT NULL,
+  channel TEXT NOT NULL DEFAULT 'All Channels',
+  valid_till TEXT DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1,
   notes TEXT DEFAULT '',
   created_at TEXT NOT NULL
 );

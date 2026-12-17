@@ -1,4 +1,5 @@
 // functions/api/products.js
+import { getVerifiedOwnerEmail, isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 
 const STARTER_PRODUCTS = [
   {
@@ -11,7 +12,8 @@ const STARTER_PRODUCTS = [
     warranty: '3 Years Brand Warranty',
     image_url: '',
     description: 'Up to 5x faster boot and app loading vs SATA HDD. Free doorstep fitting available in Kalyani & nearby areas.',
-    featured: 1
+    featured: 1,
+    cod_available: 1
   },
   {
     name: '8GB DDR4 3200MHz Laptop SO-DIMM RAM',
@@ -23,7 +25,8 @@ const STARTER_PRODUCTS = [
     warranty: '3 Years Brand Warranty',
     image_url: '',
     description: 'Instant multitasking boost for Windows 10/11 laptops. Checked for compatibility before dispatch.',
-    featured: 1
+    featured: 1,
+    cod_available: 1
   },
   {
     name: '65W USB-C / Pin Laptop Fast Adapter',
@@ -35,7 +38,8 @@ const STARTER_PRODUCTS = [
     warranty: '1 Year Replacement Warranty',
     image_url: '',
     description: 'Original-grade surge-protected 65W adapter with power cord for HP, Dell, Lenovo, Asus, and Acer.',
-    featured: 0
+    featured: 0,
+    cod_available: 1
   },
   {
     name: 'Dell Latitude / ThinkPad Business Laptop (i5 8th Gen, 16GB/512GB)',
@@ -47,7 +51,8 @@ const STARTER_PRODUCTS = [
     warranty: '6 Months Galaxy Reboot Warranty',
     image_url: '',
     description: '18-point lab tested, freshly serviced with new thermal paste, Windows 11 + MS Office ready to use.',
-    featured: 1
+    featured: 1,
+    cod_available: 0
   },
   {
     name: '256GB 2.5" SATA III SSD (For Old Laptops & PCs)',
@@ -59,7 +64,8 @@ const STARTER_PRODUCTS = [
     warranty: '3 Years Brand Warranty',
     image_url: '',
     description: 'Breathe new life into older Intel Core i3/i5/Pentium laptops and desktop PCs with fast SATA SSD speeds.',
-    featured: 0
+    featured: 0,
+    cod_available: 1
   },
   {
     name: 'Arctic-Grade Thermal Paste + Anti-Static Brush Kit',
@@ -71,7 +77,8 @@ const STARTER_PRODUCTS = [
     warranty: 'Sealed Pack',
     image_url: '',
     description: 'High-conductivity non-conductive thermal compound for CPU/GPU cooling maintenance at home.',
-    featured: 0
+    featured: 0,
+    cod_available: 1
   }
 ];
 
@@ -96,9 +103,17 @@ async function ensureProductsReady(db) {
       image_url TEXT DEFAULT '',
       description TEXT NOT NULL,
       featured INTEGER NOT NULL DEFAULT 0,
+      cod_available INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
     )
   `).run();
+
+  // Auto-migrate existing D1 tables created before cod_available was added
+  const cols = await db.prepare('PRAGMA table_info(products)').all();
+  const hasCod = (cols.results || []).some((c) => c.name === 'cod_available');
+  if (!hasCod) {
+    await db.prepare('ALTER TABLE products ADD COLUMN cod_available INTEGER NOT NULL DEFAULT 1').run();
+  }
 
   const seededRow = await db.prepare("SELECT value FROM settings WHERE key = 'products_seeded'").first();
   if (!seededRow) {
@@ -107,8 +122,8 @@ async function ensureProductsReady(db) {
       const today = new Date().toISOString().slice(0, 10);
       for (const item of STARTER_PRODUCTS) {
         await db.prepare(
-          `INSERT INTO products (name, category, price, mrp, stock, condition, warranty, image_url, description, featured, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO products (name, category, price, mrp, stock, condition, warranty, image_url, description, featured, cod_available, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
           .bind(
             item.name,
@@ -121,6 +136,7 @@ async function ensureProductsReady(db) {
             item.image_url,
             item.description,
             item.featured,
+            item.cod_available,
             today
           )
           .run();
@@ -130,9 +146,19 @@ async function ensureProductsReady(db) {
   }
 }
 
-function isAuthorized(request, env) {
-  const adminKey = request.headers.get('x-admin-key') || '';
-  return Boolean(env.ADMIN_SECRET && adminKey === env.ADMIN_SECRET);
+function sanitizeImageUrl(raw) {
+  const val = String(raw || '').trim().slice(0, 450000);
+  if (!val) return '';
+  if (
+    val.startsWith('data:image/') ||
+    val.startsWith('https://') ||
+    val.startsWith('http://') ||
+    val.startsWith('./') ||
+    val.startsWith('/')
+  ) {
+    return val;
+  }
+  return '';
 }
 
 function parseProductPayload(data) {
@@ -143,24 +169,40 @@ function parseProductPayload(data) {
   const stock = Math.max(0, Math.round(Number(data.stock) ?? 1));
   const condition = String(data.condition || 'Brand New').trim().slice(0, 40);
   const warranty = String(data.warranty || '6 Months Warranty').trim().slice(0, 80);
-  const imageUrl = String(data.image_url || '').trim().slice(0, 500);
+  const imageUrl = sanitizeImageUrl(data.image_url);
   const description = String(data.description || '').trim().slice(0, 400);
   const featured = data.featured ? 1 : 0;
+  const codAvailable =
+    data.cod_available === false || data.cod_available === 0 || data.cod_available === '0' ? 0 : 1;
 
-  return { name, category, price, mrp, stock, condition, warranty, imageUrl, description, featured };
+  return {
+    name,
+    category,
+    price,
+    mrp,
+    stock,
+    condition,
+    warranty,
+    imageUrl,
+    description,
+    featured,
+    codAvailable
+  };
 }
 
 export async function onRequestGet({ request, env }) {
   try {
     await ensureProductsReady(env.DB);
-    const isAdmin = isAuthorized(request, env);
+    const isAdmin = await isOwnerApiAuthorized(request, env);
+    const ownerEmail = isAdmin ? await getVerifiedOwnerEmail(request, env) : null;
     const { results } = await env.DB.prepare(
-      'SELECT id, name, category, price, mrp, stock, condition, warranty, image_url, description, featured, created_at FROM products ORDER BY featured DESC, id DESC'
+      'SELECT id, name, category, price, mrp, stock, condition, warranty, image_url, description, featured, cod_available, created_at FROM products ORDER BY featured DESC, id DESC'
     ).all();
 
     return Response.json({
       ok: true,
       isAdmin,
+      ownerEmail,
       razorpayEnabled: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
       products: results || []
     });
@@ -170,8 +212,8 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!isAuthorized(request, env)) {
-    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  if (!(await isOwnerApiAuthorized(request, env))) {
+    return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
   }
 
   await ensureProductsReady(env.DB);
@@ -184,8 +226,8 @@ export async function onRequestPost({ request, env }) {
 
   const today = new Date().toISOString().slice(0, 10);
   const res = await env.DB.prepare(
-    `INSERT INTO products (name, category, price, mrp, stock, condition, warranty, image_url, description, featured, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO products (name, category, price, mrp, stock, condition, warranty, image_url, description, featured, cod_available, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       p.name,
@@ -198,6 +240,7 @@ export async function onRequestPost({ request, env }) {
       p.imageUrl,
       p.description,
       p.featured,
+      p.codAvailable,
       today
     )
     .run();
@@ -206,13 +249,23 @@ export async function onRequestPost({ request, env }) {
 }
 
 export async function onRequestPut({ request, env }) {
-  if (!isAuthorized(request, env)) {
-    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  if (!(await isOwnerApiAuthorized(request, env))) {
+    return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
   }
 
   await ensureProductsReady(env.DB);
   const data = await request.json().catch(() => ({}));
   const id = Number(data.id);
+
+  // Quick toggle COD without needing full product form payload
+  if (id && data.action === 'toggle_cod') {
+    const codVal = data.cod_available ? 1 : 0;
+    await env.DB.prepare('UPDATE products SET cod_available = ? WHERE id = ?')
+      .bind(codVal, id)
+      .run();
+    return Response.json({ ok: true, cod_available: codVal });
+  }
+
   const p = parseProductPayload(data);
 
   if (!id || !p.name || !p.price || !p.description) {
@@ -221,7 +274,7 @@ export async function onRequestPut({ request, env }) {
 
   await env.DB.prepare(
     `UPDATE products
-     SET name = ?, category = ?, price = ?, mrp = ?, stock = ?, condition = ?, warranty = ?, image_url = ?, description = ?, featured = ?
+     SET name = ?, category = ?, price = ?, mrp = ?, stock = ?, condition = ?, warranty = ?, image_url = ?, description = ?, featured = ?, cod_available = ?
      WHERE id = ?`
   )
     .bind(
@@ -235,6 +288,7 @@ export async function onRequestPut({ request, env }) {
       p.imageUrl,
       p.description,
       p.featured,
+      p.codAvailable,
       id
     )
     .run();
@@ -243,8 +297,8 @@ export async function onRequestPut({ request, env }) {
 }
 
 export async function onRequestDelete({ request, env }) {
-  if (!isAuthorized(request, env)) {
-    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  if (!(await isOwnerApiAuthorized(request, env))) {
+    return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
   }
 
   await ensureProductsReady(env.DB);

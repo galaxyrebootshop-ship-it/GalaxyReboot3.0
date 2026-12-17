@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Galaxy Reboot — Social Media &amp; Creator Studio</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .mkt-shell { max-width: 1120px; margin: 0 auto; padding: 28px 20px 72px; }
+    .mkt-topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 26px;
+    }
+    .mkt-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    .mkt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+    .mkt-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .mkt-login-box { max-width: 420px; margin: 72px auto; }
+    .badge-soft {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      background: rgba(56, 189, 248, 0.14); color: var(--brand-cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+  <div class="mkt-shell">
+    <header class="mkt-topbar">
+      <div class="brand-link">
+        <span class="logo-badge"><img src="../assets/logo.png" alt="Galaxy Reboot" /></span>
+        <span class="brand-text">
+          <span class="brand-name">Galaxy Reboot — Marketing Studio</span>
+          <span class="brand-tag">SOCIAL MEDIA • CREATOR DEALS • PROMOTIONS</span>
+        </span>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="../" class="btn btn-ghost btn-sm">← Back to Website</a>
+        <button type="button" id="mkt-logout-btn" class="btn btn-ghost btn-sm hidden">Lock Studio</button>
+      </div>
+    </header>
+
+    <!-- Manager Login Gate -->
+    <section id="mkt-login-gate" class="booking-card mkt-login-box" style="padding:26px;">
+      <h2 style="font-family:var(--font-display); margin-bottom:8px;">Social Media Manager Login</h2>
+      <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:16px;">
+        Enter your <code>MARKETING_SECRET</code> password to manage social campaigns, creator deals, and promotional offers.
+      </p>
+      <form id="mkt-login-form">
+        <div class="field">
+          <label for="mkt-secret-input">Marketing Access Password</label>
+          <input type="password" id="mkt-secret-input" placeholder="Enter MARKETING_SECRET" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:14px;">
+          Unlock Marketing Studio →
+        </button>
+      </form>
+    </section>
+
+    <!-- Main Marketing Dashboard -->
+    <main id="mkt-dashboard" class="hidden">
+      <div class="mkt-tabs">
+        <button type="button" class="tab-btn active" data-pane="campaigns">Social Media Campaigns</button>
+        <button type="button" class="tab-btn" data-pane="deals">Content Creator Deals</button>
+        <button type="button" class="tab-btn" data-pane="promos">Promotions &amp; Offer Codes</button>
+      </div>
+
+      <!-- Pane 1: Social Media Campaigns -->
+      <section id="pane-campaigns">
+        <form id="campaign-form" class="booking-card" style="margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 id="campaign-form-title" style="font-family:var(--font-display);">Plan Social Media Post / Ad</h3>
+            <button type="button" id="campaign-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="camp-id" />
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="camp-title">Campaign / Post Title</label>
+              <input type="text" id="camp-title" placeholder="e.g. Kalyani Doorstep SSD Upgrade Reel" required />
+            </div>
+            <div class="field">
+              <label for="camp-platform">Platform</label>
+              <select id="camp-platform">
+                <option value="Instagram">Instagram</option>
+                <option value="Facebook">Facebook</option>
+                <option value="YouTube">YouTube</option>
+                <option value="WhatsApp Status">WhatsApp Status</option>
+                <option value="Google Ads">Google Ads</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="camp-type">Content Type</label>
+              <select id="camp-type">
+                <option value="Reel / Short">Reel / Short</option>
+                <option value="Carousel / Post">Carousel / Post</option>
+                <option value="Story">Story</option>
+                <option value="Paid Ad">Paid Ad</option>
+                <option value="Giveaway">Giveaway</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="camp-status">Status</label>
+              <select id="camp-status">
+                <option value="Idea">Idea</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Live / Posted">Live / Posted</option>
+                <option value="Paused">Paused</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="camp-date">Scheduled / Publish Date</label>
+              <input type="date" id="camp-date" />
+            </div>
+            <div class="field">
+              <label for="camp-url">Post / Landing URL (Optional)</label>
+              <input type="url" id="camp-url" placeholder="https://instagram.com/..." />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="camp-notes">Caption / Hook / CTA Notes</label>
+            <textarea id="camp-notes" rows="2" placeholder="Target audience, hashtags, CTA, or ad budget note..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Campaign →</button>
+        </form>
+        <div id="campaigns-list" class="mkt-grid"></div>
+      </section>
+
+      <!-- Pane 2: Content Creator Deals -->
+      <section id="pane-deals" class="hidden">
+        <form id="deal-form" class="booking-card" style="margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 id="deal-form-title" style="font-family:var(--font-display);">Add Content Creator Deal</h3>
+            <button type="button" id="deal-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="deal-id" />
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="deal-name">Creator Name</label>
+              <input type="text" id="deal-name" placeholder="e.g. Subham Tech" required />
+            </div>
+            <div class="field">
+              <label for="deal-handle">Handle / Channel</label>
+              <input type="text" id="deal-handle" placeholder="e.g. @subhamtech_wb" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-platform">Platform</label>
+              <select id="deal-platform">
+                <option value="Instagram">Instagram</option>
+                <option value="YouTube">YouTube</option>
+                <option value="Facebook">Facebook</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="deal-followers">Followers / Avg Views</label>
+              <input type="text" id="deal-followers" placeholder="e.g. 24K followers" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-code">Creator Promo Code</label>
+              <input type="text" id="deal-code" placeholder="e.g. SUBHAM10" />
+            </div>
+            <div class="field">
+              <label for="deal-offer">Audience Offer / Discount</label>
+              <input type="text" id="deal-offer" placeholder="e.g. ₹150 OFF Laptop Service" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-payout">Creator Payout / Barter Deal</label>
+              <input type="text" id="deal-payout" placeholder="e.g. ₹1,500 + Free PC Service" />
+            </div>
+            <div class="field">
+              <label for="deal-status">Deal Status</label>
+              <select id="deal-status">
+                <option value="Outreach">Outreach</option>
+                <option value="Negotiating">Negotiating</option>
+                <option value="Active">Active</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-deliverables">Deliverables</label>
+              <input type="text" id="deal-deliverables" placeholder="e.g. 1 Reel + 2 Story mentions" />
+            </div>
+            <div class="field">
+              <label for="deal-link">Published Post / Video Link</label>
+              <input type="url" id="deal-link" placeholder="https://..." />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Creator Deal →</button>
+        </form>
+        <div id="deals-list" class="mkt-grid"></div>
+      </section>
+
+      <!-- Pane 3: Promotions & Offer Codes -->
+      <section id="pane-promos" class="hidden">
+        <form id="promo-form" class="booking-card" style="margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 id="promo-form-title" style="font-family:var(--font-display);">Create Promotion / Offer</h3>
+            <button type="button" id="promo-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="promo-id" />
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="promo-title">Promotion Title</label>
+              <input type="text" id="promo-title" placeholder="e.g. Winter PC Cooling Special" required />
+            </div>
+            <div class="field">
+              <label for="promo-code">Promo Code</label>
+              <input type="text" id="promo-code" placeholder="e.g. COOL200" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="promo-discount">Discount / Deal Details</label>
+              <input type="text" id="promo-discount" placeholder="e.g. ₹200 OFF Full Thermal Service" required />
+            </div>
+            <div class="field">
+              <label for="promo-channel">Target Channel</label>
+              <select id="promo-channel">
+                <option value="All Channels">All Channels</option>
+                <option value="Instagram">Instagram</option>
+                <option value="Creators">Creators</option>
+                <option value="Facebook">Facebook</option>
+                <option value="WhatsApp">WhatsApp</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="promo-valid">Valid Till</label>
+              <input type="date" id="promo-valid" />
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.9rem;color:var(--text-secondary);cursor:pointer;">
+                <input type="checkbox" id="promo-active" checked />
+                <span>Active Promotion</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="promo-notes">Terms / Ad Copy Notes</label>
+            <textarea id="promo-notes" rows="2" placeholder="Minimum order or service terms..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Promotion →</button>
+        </form>
+        <div id="promos-list" class="mkt-grid"></div>
+      </section>
+
+      <!-- Marketing Studio Footer -->
+      <footer class="booking-card" style="margin-top:34px;padding:20px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--border-subtle);padding-bottom:14px;margin-bottom:14px;">
+          <div>
+            <strong style="font-family:var(--font-display);font-size:1.05rem;">Marketing &amp; Creator Hub Summary</strong>
+            <div style="font-size:0.82rem;color:var(--text-muted);">Galaxy Reboot Brand Promotion &amp; Influencer Workspace</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <a href="https://www.instagram.com/galaxy_reboot/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Instagram ↗</a>
+            <a href="https://www.facebook.com/profile.php?id=61590360587075" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Facebook ↗</a>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
+          <div class="trust-mini-card"><strong id="mkt-stat-campaigns">0</strong><span>Social Campaigns</span></div>
+          <div class="trust-mini-card"><strong id="mkt-stat-live">0</strong><span>Live / Scheduled</span></div>
+          <div class="trust-mini-card"><strong id="mkt-stat-deals">0</strong><span>Creator Deals</span></div>
+          <div class="trust-mini-card"><strong id="mkt-stat-promos">0</strong><span>Active Promos</span></div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    let marketingKey = sessionStorage.getItem('gr_marketing_key') || '';
+    const loginGate = document.getElementById('mkt-login-gate');
+    const dashboard = document.getElementById('mkt-dashboard');
+    const logoutBtn = document.getElementById('mkt-logout-btn');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    async function mktFetch(url, options = {}) {
+      const headers = { ...(options.headers || {}), 'x-marketing-key': marketingKey };
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    document.querySelectorAll('.mkt-tabs .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mkt-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['campaigns', 'deals', 'promos'].forEach((pane) => {
+          document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
+        });
+      });
+    });
+
+    async function unlockMarketing(secret) {
+      marketingKey = secret;
+      const data = await mktFetch('/api/marketing');
+      sessionStorage.setItem('gr_marketing_key', marketingKey);
+      loginGate.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+      renderAll(data);
+    }
+
+    document.getElementById('mkt-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await unlockMarketing(document.getElementById('mkt-secret-input').value.trim());
+        showToast('Marketing Studio unlocked!');
+      } catch (err) {
+        marketingKey = '';
+        sessionStorage.removeItem('gr_marketing_key');
+        showToast(err.message);
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      marketingKey = '';
+      sessionStorage.removeItem('gr_marketing_key');
+      dashboard.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+      loginGate.classList.remove('hidden');
+    });
+
+    async function refreshData() {
+      const data = await mktFetch('/api/marketing');
+      renderAll(data);
+    }
+
+    function renderAll(data) {
+      const campaigns = data.campaigns || [];
+      const deals = data.deals || [];
+      const promos = data.promos || [];
+
+      document.getElementById('mkt-stat-campaigns').textContent = String(campaigns.length);
+      document.getElementById('mkt-stat-live').textContent = String(
+        campaigns.filter((c) => c.status === 'Live / Posted' || c.status === 'Scheduled').length
+      );
+      document.getElementById('mkt-stat-deals').textContent = String(deals.length);
+      document.getElementById('mkt-stat-promos').textContent = String(
+        promos.filter((p) => Number(p.active) === 1).length
+      );
+
+      renderCampaigns(campaigns);
+      renderDeals(deals);
+      renderPromos(promos);
+    }
+
+    function makeCardActions(onEdit, onDelete) {
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.gap = '8px';
+      actions.style.marginTop = '6px';
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-ghost btn-sm';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', onEdit);
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'review-delete-btn';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', onDelete);
+      actions.append(editBtn, delBtn);
+      return actions;
+    }
+
+    // Campaigns
+    const campForm = document.getElementById('campaign-form');
+    const campCancel = document.getElementById('campaign-cancel-edit');
+    function resetCampForm() {
+      campForm.reset();
+      document.getElementById('camp-id').value = '';
+      document.getElementById('campaign-form-title').textContent = 'Plan Social Media Post / Ad';
+      campCancel.classList.add('hidden');
+    }
+    campCancel.addEventListener('click', resetCampForm);
+
+    campForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('camp-id').value;
+      await mktFetch('/api/marketing', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          kind: 'campaign',
+          id: id ? Number(id) : undefined,
+          title: document.getElementById('camp-title').value.trim(),
+          platform: document.getElementById('camp-platform').value,
+          campaign_type: document.getElementById('camp-type').value,
+          status: document.getElementById('camp-status').value,
+          scheduled_date: document.getElementById('camp-date').value,
+          target_url: document.getElementById('camp-url').value.trim(),
+          caption_notes: document.getElementById('camp-notes').value.trim()
+        })
+      });
+      showToast(id ? 'Campaign updated!' : 'Campaign added!');
+      resetCampForm();
+      refreshData();
+    });
+
+    function renderCampaigns(items) {
+      const box = document.getElementById('campaigns-list');
+      box.innerHTML = '';
+      if (!items.length) {
+        box.textContent = 'No campaigns added yet.';
+        return;
+      }
+      items.forEach((c) => {
+        const card = document.createElement('article');
+        card.className = 'mkt-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex';
+        top.style.justifyContent = 'space-between';
+        top.style.gap = '6px';
+        const b1 = document.createElement('span');
+        b1.className = 'badge-soft';
+        b1.textContent = `${c.platform} • ${c.campaign_type}`;
+        const b2 = document.createElement('span');
+        b2.className = 'badge-soft';
+        b2.textContent = c.status;
+        top.append(b1, b2);
+
+        const title = document.createElement('h4');
+        title.textContent = c.title;
+        const meta = document.createElement('div');
+        meta.style.fontSize = '0.82rem';
+        meta.style.color = 'var(--text-muted)';
+        meta.textContent = c.scheduled_date ? `Schedule: ${c.scheduled_date}` : `Created: ${c.created_at}`;
+        const notes = document.createElement('p');
+        notes.style.fontSize = '0.85rem';
+        notes.style.color = 'var(--text-secondary)';
+        notes.textContent = c.caption_notes || 'No caption notes';
+
+        card.append(top, title, meta, notes);
+        if (c.target_url) {
+          const a = document.createElement('a');
+          a.href = c.target_url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.style.fontSize = '0.82rem';
+          a.style.color = 'var(--brand-cyan)';
+          a.textContent = 'Open Link ↗';
+          card.appendChild(a);
+        }
+        card.appendChild(
+          makeCardActions(
+            () => {
+              document.getElementById('camp-id').value = c.id;
+              document.getElementById('camp-title').value = c.title;
+              document.getElementById('camp-platform').value = c.platform;
+              document.getElementById('camp-type').value = c.campaign_type;
+              document.getElementById('camp-status').value = c.status;
+              document.getElementById('camp-date').value = c.scheduled_date || '';
+              document.getElementById('camp-url').value = c.target_url || '';
+              document.getElementById('camp-notes').value = c.caption_notes || '';
+              document.getElementById('campaign-form-title').textContent = `Editing: ${c.title}`;
+              campCancel.classList.remove('hidden');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+            async () => {
+              if (!confirm(`Delete campaign "${c.title}"?`)) return;
+              await mktFetch(`/api/marketing?kind=campaign&id=${c.id}`, { method: 'DELETE' });
+              showToast('Campaign deleted.');
+              refreshData();
+            }
+          )
+        );
+        box.appendChild(card);
+      });
+    }
+
+    // Creator Deals
+    const dealForm = document.getElementById('deal-form');
+    const dealCancel = document.getElementById('deal-cancel-edit');
+    function resetDealForm() {
+      dealForm.reset();
+      document.getElementById('deal-id').value = '';
+      document.getElementById('deal-form-title').textContent = 'Add Content Creator Deal';
+      dealCancel.classList.add('hidden');
+    }
+    dealCancel.addEventListener('click', resetDealForm);
+
+    dealForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('deal-id').value;
+      await mktFetch('/api/marketing', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          kind: 'deal',
+          id: id ? Number(id) : undefined,
+          creator_name: document.getElementById('deal-name').value.trim(),
+          handle: document.getElementById('deal-handle').value.trim(),
+          platform: document.getElementById('deal-platform').value,
+          followers: document.getElementById('deal-followers').value.trim(),
+          promo_code: document.getElementById('deal-code').value.trim(),
+          discount_offer: document.getElementById('deal-offer').value.trim(),
+          payout_deal: document.getElementById('deal-payout').value.trim(),
+          deal_status: document.getElementById('deal-status').value,
+          deliverables: document.getElementById('deal-deliverables').value.trim(),
+          post_link: document.getElementById('deal-link').value.trim()
+        })
+      });
+      showToast(id ? 'Creator deal updated!' : 'Creator deal added!');
+      resetDealForm();
+      refreshData();
+    });
+
+    function renderDeals(items) {
+      const box = document.getElementById('deals-list');
+      box.innerHTML = '';
+      if (!items.length) {
+        box.textContent = 'No creator deals yet.';
+        return;
+      }
+      items.forEach((d) => {
+        const card = document.createElement('article');
+        card.className = 'mkt-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex';
+        top.style.justifyContent = 'space-between';
+        top.style.gap = '6px';
+        const b1 = document.createElement('span');
+        b1.className = 'badge-soft';
+        b1.textContent = `${d.platform}${d.followers ? ` • ${d.followers}` : ''}`;
+        const b2 = document.createElement('span');
+        b2.className = 'badge-soft';
+        b2.textContent = d.deal_status;
+        top.append(b1, b2);
+
+        const title = document.createElement('h4');
+        title.textContent = `${d.creator_name} (${d.handle})`;
+        const info = document.createElement('div');
+        info.style.fontSize = '0.84rem';
+        info.style.color = 'var(--text-secondary)';
+        info.textContent = [
+          d.promo_code ? `Code: ${d.promo_code}` : '',
+          d.discount_offer || '',
+          d.payout_deal ? `Payout: ${d.payout_deal}` : ''
+        ].filter(Boolean).join(' • ') || 'Details pending';
+
+        const deliv = document.createElement('div');
+        deliv.style.fontSize = '0.82rem';
+        deliv.style.color = 'var(--text-muted)';
+        deliv.textContent = d.deliverables || 'No deliverables listed';
+
+        card.append(top, title, info, deliv);
+        if (d.post_link) {
+          const a = document.createElement('a');
+          a.href = d.post_link;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.style.fontSize = '0.82rem';
+          a.style.color = 'var(--brand-cyan)';
+          a.textContent = 'View Creator Post ↗';
+          card.appendChild(a);
+        }
+        card.appendChild(
+          makeCardActions(
+            () => {
+              document.getElementById('deal-id').value = d.id;
+              document.getElementById('deal-name').value = d.creator_name;
+              document.getElementById('deal-handle').value = d.handle;
+              document.getElementById('deal-platform').value = d.platform;
+              document.getElementById('deal-followers').value = d.followers || '';
+              document.getElementById('deal-code').value = d.promo_code || '';
+              document.getElementById('deal-offer').value = d.discount_offer || '';
+              document.getElementById('deal-payout').value = d.payout_deal || '';
+              document.getElementById('deal-status').value = d.deal_status;
+              document.getElementById('deal-deliverables').value = d.deliverables || '';
+              document.getElementById('deal-link').value = d.post_link || '';
+              document.getElementById('deal-form-title').textContent = `Editing: ${d.creator_name}`;
+              dealCancel.classList.remove('hidden');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+            async () => {
+              if (!confirm(`Delete creator deal for "${d.creator_name}"?`)) return;
+              await mktFetch(`/api/marketing?kind=deal&id=${d.id}`, { method: 'DELETE' });
+              showToast('Deal deleted.');
+              refreshData();
+            }
+          )
+        );
+        box.appendChild(card);
+      });
+    }
+
+    // Promotions
+    const promoForm = document.getElementById('promo-form');
+    const promoCancel = document.getElementById('promo-cancel-edit');
+    function resetPromoForm() {
+      promoForm.reset();
+      document.getElementById('promo-id').value = '';
+      document.getElementById('promo-active').checked = true;
+      document.getElementById('promo-form-title').textContent = 'Create Promotion / Offer';
+      promoCancel.classList.add('hidden');
+    }
+    promoCancel.addEventListener('click', resetPromoForm);
+
+    promoForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('promo-id').value;
+      await mktFetch('/api/marketing', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          kind: 'promo',
+          id: id ? Number(id) : undefined,
+          title: document.getElementById('promo-title').value.trim(),
+          promo_code: document.getElementById('promo-code').value.trim(),
+          discount_text: document.getElementById('promo-discount').value.trim(),
+          channel: document.getElementById('promo-channel').value,
+          valid_till: document.getElementById('promo-valid').value,
+          active: document.getElementById('promo-active').checked ? 1 : 0,
+          notes: document.getElementById('promo-notes').value.trim()
+        })
+      });
+      showToast(id ? 'Promotion updated!' : 'Promotion created!');
+      resetPromoForm();
+      refreshData();
+    });
+
+    function renderPromos(items) {
+      const box = document.getElementById('promos-list');
+      box.innerHTML = '';
+      if (!items.length) {
+        box.textContent = 'No promotions yet.';
+        return;
+      }
+      items.forEach((p) => {
+        const card = document.createElement('article');
+        card.className = 'mkt-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex';
+        top.style.justifyContent = 'space-between';
+        top.style.gap = '6px';
+        const b1 = document.createElement('span');
+        b1.className = 'badge-soft';
+        b1.textContent = `CODE: ${p.promo_code}`;
+        const b2 = document.createElement('span');
+        b2.className = 'badge-soft';
+        b2.style.color = Number(p.active) === 1 ? '#6ee7b7' : '#fca5a5';
+        b2.textContent = Number(p.active) === 1 ? 'Active' : 'Inactive';
+        top.append(b1, b2);
+
+        const title = document.createElement('h4');
+        title.textContent = p.title;
+        const disc = document.createElement('div');
+        disc.style.fontWeight = '700';
+        disc.textContent = `${p.discount_text} (${p.channel})`;
+        const meta = document.createElement('div');
+        meta.style.fontSize = '0.82rem';
+        meta.style.color = 'var(--text-muted)';
+        meta.textContent = `${p.valid_till ? `Valid till: ${p.valid_till}` : 'No expiry'}${p.notes ? ` • ${p.notes}` : ''}`;
+
+        card.append(top, title, disc, meta);
+        card.appendChild(
+          makeCardActions(
+            () => {
+              document.getElementById('promo-id').value = p.id;
+              document.getElementById('promo-title').value = p.title;
+              document.getElementById('promo-code').value = p.promo_code;
+              document.getElementById('promo-discount').value = p.discount_text;
+              document.getElementById('promo-channel').value = p.channel;
+              document.getElementById('promo-valid').value = p.valid_till || '';
+              document.getElementById('promo-active').checked = Number(p.active) === 1;
+              document.getElementById('promo-notes').value = p.notes || '';
+              document.getElementById('promo-form-title').textContent = `Editing: ${p.promo_code}`;
+              promoCancel.classList.remove('hidden');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+            async () => {
+              if (!confirm(`Delete promo "${p.promo_code}"?`)) return;
+              await mktFetch(`/api/marketing?kind=promo&id=${p.id}`, { method: 'DELETE' });
+              showToast('Promotion deleted.');
+              refreshData();
+            }
+          )
+        );
+        box.appendChild(card);
+      });
+    }
+
+    if (marketingKey) {
+      unlockMarketing(marketingKey).catch(() => {});
+    }
+  </script>
+</body>
+</html>

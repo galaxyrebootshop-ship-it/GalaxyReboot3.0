@@ -1,7 +1,7 @@
 {
-  "name": "Galaxy Reboot — Doorstep Computer & Printer Service",
+  "name": "Galaxy Reboot — Doorstep Laptop & Desktop PC Service",
   "short_name": "Galaxy Reboot",
-  "description": "Trusted doorstep laptop, desktop, and printer servicing, hardware upgrades, and safe chip-level pickup repair across Kalyani, Nadia, Habra, Bongaon, Barrackpore & Kolkata.",
+  "description": "Trusted doorstep laptop and desktop PC servicing, hardware upgrades, Windows OS setup with free MS Office, and chip-level lab pickup across Haringhata, Kalyani, Nadia, Habra, Bongaon, Barrackpore & Kolkata.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#060b16",

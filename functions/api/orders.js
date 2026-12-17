@@ -1,10 +1,13 @@
 // functions/api/orders.js
+import { getSessionUser } from '../_lib/auth.js';
+import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 
 async function ensureOrdersTable(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS orders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       order_code TEXT NOT NULL UNIQUE,
+      user_id INTEGER DEFAULT NULL,
       customer_name TEXT NOT NULL,
       phone TEXT NOT NULL,
       address TEXT NOT NULL,
@@ -24,11 +27,9 @@ async function ensureOrdersTable(db) {
       created_at TEXT NOT NULL
     )
   `).run();
-}
-
-function isAuthorized(request, env) {
-  const adminKey = request.headers.get('x-admin-key') || '';
-  return Boolean(env.ADMIN_SECRET && adminKey === env.ADMIN_SECRET);
+  try {
+    await db.prepare('ALTER TABLE orders ADD COLUMN user_id INTEGER DEFAULT NULL').run();
+  } catch {}
 }
 
 function isNearbyPincode(pincode) {
@@ -128,7 +129,45 @@ async function pushOrderToShiprocket(env, orderRecord) {
     throw new Error(createData.message || 'Shiprocket rejected order creation.');
   }
 
-  return `SR-${createData.order_id}${createData.shipment_id ? ` / SHP-${createData.shipment_id}` : ''}`;
+  let trackingSummary = `SR-${createData.order_id}`;
+  const shipmentId = createData.shipment_id;
+
+  // Step 2 & 3: Auto-assign courier AWB & request pickup when wallet/pickup is ready
+  if (shipmentId) {
+    try {
+      const awbRes = await fetch('https://apiv2.shiprocket.in/v1/external/courier/assign/awb', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${loginData.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ shipment_id: shipmentId })
+      });
+      const awbData = await awbRes.json();
+      const awbCode = awbData?.response?.data?.awb_code;
+      const courierName = awbData?.response?.data?.courier_name;
+
+      if (awbCode) {
+        trackingSummary = courierName ? `${awbCode} (${courierName})` : String(awbCode);
+        if (String(env.SHIPROCKET_AUTO_PICKUP || 'true').toLowerCase() === 'true') {
+          await fetch('https://apiv2.shiprocket.in/v1/external/courier/generate/pickup', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${loginData.token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ shipment_id: [shipmentId] })
+          }).catch(() => {});
+        }
+      } else {
+        trackingSummary = `SR-${createData.order_id} / SHP-${shipmentId}`;
+      }
+    } catch {
+      trackingSummary = `SR-${createData.order_id} / SHP-${shipmentId}`;
+    }
+  }
+
+  return trackingSummary;
 }
 
 async function verifyRazorpaySignature(orderId, paymentId, signature, secret) {
@@ -154,12 +193,13 @@ async function resolveVerifiedCart(db, rawItems) {
 
   const verifiedItems = [];
   let subtotal = 0;
+  let codAllowed = true;
 
   for (const item of rawItems) {
     const productId = Number(item.id);
     const qty = Math.min(20, Math.max(1, Math.round(Number(item.qty) || 1)));
     const product = await db.prepare(
-      'SELECT id, name, price, stock FROM products WHERE id = ?'
+      'SELECT id, name, price, stock, cod_available FROM products WHERE id = ?'
     )
       .bind(productId)
       .first();
@@ -169,6 +209,9 @@ async function resolveVerifiedCart(db, rawItems) {
     }
     if (Number(product.stock) < qty) {
       throw new Error(`Only ${product.stock} left in stock for "${product.name}".`);
+    }
+    if (Number(product.cod_available ?? 1) === 0) {
+      codAllowed = false;
     }
 
     const lineTotal = Number(product.price) * qty;
@@ -182,7 +225,7 @@ async function resolveVerifiedCart(db, rawItems) {
     });
   }
 
-  return { verifiedItems, subtotal };
+  return { verifiedItems, subtotal, codAllowed };
 }
 
 export async function onRequestGet({ request, env }) {
@@ -190,7 +233,7 @@ export async function onRequestGet({ request, env }) {
     await ensureOrdersTable(env.DB);
     const url = new URL(request.url);
 
-    if (isAuthorized(request, env)) {
+    if (await isOwnerApiAuthorized(request, env)) {
       const { results } = await env.DB.prepare(
         'SELECT * FROM orders ORDER BY id DESC LIMIT 200'
       ).all();
@@ -230,8 +273,8 @@ export async function onRequestPost({ request, env }) {
 
     // Admin action: Push an existing order to Shiprocket
     if (data.action === 'push_shiprocket') {
-      if (!isAuthorized(request, env)) {
-        return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+      if (!(await isOwnerApiAuthorized(request, env))) {
+        return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
       }
       const id = Number(data.id);
       const orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
@@ -259,7 +302,13 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const { verifiedItems, subtotal } = await resolveVerifiedCart(env.DB, data.items);
+    const { verifiedItems, subtotal, codAllowed } = await resolveVerifiedCart(env.DB, data.items);
+    if (paymentMethod === 'Cash on Delivery (COD)' && !codAllowed) {
+      return Response.json(
+        { ok: false, error: 'Cash on Delivery is unavailable for one or more Prepaid-Only items in your cart.' },
+        { status: 400 }
+      );
+    }
     const shippingFee = computeShippingFee(deliveryMode, paymentMethod);
     const total = subtotal + shippingFee;
 
@@ -367,15 +416,18 @@ export async function onRequestPost({ request, env }) {
       } catch {}
     }
 
+    const sessionUser = await getSessionUser(request, env);
+
     await env.DB.prepare(
       `INSERT INTO orders (
-        order_code, customer_name, phone, address, pincode, delivery_mode,
+        order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
         payment_method, payment_status, razorpay_order_id, razorpay_payment_id,
         items_json, subtotal, shipping_fee, total, status, tracking_id, notes, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         orderCode,
+        sessionUser ? sessionUser.id : null,
         customerName,
         phone,
         address,
@@ -395,6 +447,22 @@ export async function onRequestPost({ request, env }) {
         createdAt
       )
       .run();
+
+    if (sessionUser) {
+      try {
+        await env.DB.prepare(
+          `UPDATE users
+           SET default_address = CASE WHEN COALESCE(default_address, '') = '' THEN ? ELSE default_address END,
+               default_pincode = CASE WHEN COALESCE(default_pincode, '') = '' THEN ? ELSE default_pincode END
+           WHERE id = ?`
+        )
+          .bind(address, pincode, sessionUser.id)
+          .run();
+        await env.DB.prepare('UPDATE user_carts SET items_json = ?, updated_at = ? WHERE user_id = ?')
+          .bind('[]', new Date().toISOString(), sessionUser.id)
+          .run();
+      } catch {}
+    }
 
     return Response.json(
       {
@@ -421,9 +489,24 @@ export async function onRequestPost({ request, env }) {
   }
 }
 
+async function restoreOrderStock(db, itemsJson) {
+  let items = [];
+  try {
+    items = JSON.parse(itemsJson || '[]');
+  } catch {}
+  if (!Array.isArray(items)) return;
+  for (const item of items) {
+    const id = Number(item?.id);
+    const qty = Math.max(0, Math.floor(Number(item?.qty) || 0));
+    if (id && qty > 0) {
+      await db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').bind(qty, id).run();
+    }
+  }
+}
+
 export async function onRequestPut({ request, env }) {
-  if (!isAuthorized(request, env)) {
-    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  if (!(await isOwnerApiAuthorized(request, env))) {
+    return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
   }
 
   await ensureOrdersTable(env.DB);
@@ -437,6 +520,15 @@ export async function onRequestPut({ request, env }) {
     return Response.json({ ok: false, error: 'Missing order id.' }, { status: 400 });
   }
 
+  const existing = await env.DB.prepare('SELECT status, items_json FROM orders WHERE id = ?').bind(id).first();
+  if (!existing) {
+    return Response.json({ ok: false, error: 'Order not found.' }, { status: 404 });
+  }
+
+  if (existing.status !== 'Cancelled' && status === 'Cancelled') {
+    await restoreOrderStock(env.DB, existing.items_json);
+  }
+
   await env.DB.prepare(
     'UPDATE orders SET status = ?, payment_status = ?, tracking_id = ? WHERE id = ?'
   )
@@ -447,8 +539,8 @@ export async function onRequestPut({ request, env }) {
 }
 
 export async function onRequestDelete({ request, env }) {
-  if (!isAuthorized(request, env)) {
-    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  if (!(await isOwnerApiAuthorized(request, env))) {
+    return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
   }
 
   await ensureOrdersTable(env.DB);
@@ -456,6 +548,11 @@ export async function onRequestDelete({ request, env }) {
   const id = Number(url.searchParams.get('id'));
   if (!id) {
     return Response.json({ ok: false, error: 'Missing order id.' }, { status: 400 });
+  }
+
+  const existing = await env.DB.prepare('SELECT status, items_json FROM orders WHERE id = ?').bind(id).first();
+  if (existing && existing.status !== 'Cancelled') {
+    await restoreOrderStock(env.DB, existing.items_json);
   }
 
   await env.DB.prepare('DELETE FROM orders WHERE id = ?').bind(id).run();

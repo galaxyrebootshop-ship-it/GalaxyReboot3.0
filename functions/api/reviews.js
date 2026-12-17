@@ -1,9 +1,8 @@
 // functions/api/reviews.js
+import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 
 export async function onRequestGet({ request, env }) {
-  const url = new URL(request.url);
-  const adminKey = request.headers.get('x-admin-key') || url.searchParams.get('adminKey') || '';
-  const isAdmin = Boolean(env.ADMIN_SECRET && adminKey === env.ADMIN_SECRET);
+  const isAdmin = await isOwnerApiAuthorized(request, env);
 
   const { results } = await env.DB.prepare(
     'SELECT id, date, name, area, service, rating, feedback FROM reviews ORDER BY id DESC'
@@ -40,9 +39,8 @@ export async function onRequestPost({ request, env }) {
 }
 
 export async function onRequestPut({ request, env }) {
-  const adminKey = request.headers.get('x-admin-key') || '';
-  if (!env.ADMIN_SECRET || adminKey !== env.ADMIN_SECRET) {
-    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  if (!(await isOwnerApiAuthorized(request, env))) {
+    return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
   }
 
   const data = await request.json().catch(() => ({}));
@@ -67,9 +65,8 @@ export async function onRequestPut({ request, env }) {
 }
 
 export async function onRequestDelete({ request, env }) {
-  const adminKey = request.headers.get('x-admin-key') || '';
-  if (!env.ADMIN_SECRET || adminKey !== env.ADMIN_SECRET) {
-    return Response.json({ ok: false, error: 'Wrong owner password.' }, { status: 401 });
+  if (!(await isOwnerApiAuthorized(request, env))) {
+    return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
   }
 
   const url = new URL(request.url);
