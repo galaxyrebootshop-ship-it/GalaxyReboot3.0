@@ -137,8 +137,10 @@
       }
 
       if (resp.ok && result.ok) {
-        statusEl.textContent = 'Signed in! Redirecting to store...';
-        window.location.href = '/index.html#shop';
+        statusEl.textContent = 'Signed in! Redirecting...';
+        const nextUrl = new URLSearchParams(window.location.search).get('next') || '';
+        const safeNext = nextUrl.startsWith('/') && !nextUrl.startsWith('//') ? nextUrl : './index.html#shop';
+        window.location.href = safeNext;
       } else {
         statusEl.textContent = result.error || 'Could not sign in.';
       }

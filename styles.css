@@ -233,6 +233,7 @@ section {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow: hidden;
 }
 
 .brand-name {
@@ -242,6 +243,17 @@ section {
   letter-spacing: -0.02em;
   line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#account-btn-label {
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .brand-tag {
@@ -2533,47 +2545,48 @@ footer {
 
 @media (max-width: 600px) {
   .nav-inner {
-    min-height: 62px;
+    min-height: 58px;
     padding: 8px 0;
     gap: 8px;
   }
   .logo-badge {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    border-radius: 10px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 9px;
     padding: 4px;
   }
   .brand-link {
     gap: 8px;
+    flex: 1;
+    min-width: 0;
   }
   .brand-name {
-    font-size: 1.02rem;
+    font-size: 0.96rem;
   }
   .brand-tag {
     display: none;
   }
   .nav-actions {
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
   .cart-nav-btn {
-    padding: 7px 10px;
-    font-size: 0.78rem;
-    gap: 5px;
+    padding: 6px 9px;
+    font-size: 0.74rem;
+    gap: 4px;
     white-space: nowrap;
   }
   .cart-word {
     display: none;
   }
-  .install-btn {
-    padding: 7px 10px;
-    font-size: 0.76rem;
+  .navbar .install-btn {
+    display: none !important;
   }
   .menu-toggle {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
   }
   .hero {
     padding-top: 28px;
@@ -3196,4 +3209,26 @@ footer {
   .pdp-trust-strip {
     grid-template-columns: 1fr;
   }
+
+  .pdp-desktop-only {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  body:has(#pdp-mobile-sticky) footer {
+    padding-bottom: 86px;
+  }
+}
+
+/* Keep dark theme consistent when browsers autofill inputs */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #0f192e inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #f8fafc;
+  transition: background-color 5000s ease-in-out 0s;
 }

@@ -49,7 +49,7 @@
           <span class="cart-word">Cart</span>
           <span class="cart-badge" id="cart-count">0</span>
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" id="open-track-btn">Track Order</button>
+        <button type="button" class="btn btn-ghost btn-sm pdp-desktop-only" id="open-track-btn">Track Order</button>
         <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
@@ -58,6 +58,7 @@
 
     <div class="mobile-drawer" id="mobile-drawer">
       <a href="./index.html#shop">← Back to All Electronics</a>
+      <button type="button" id="pdp-mobile-track-btn" class="btn btn-ghost btn-sm" style="margin:4px 0;justify-content:flex-start;">Track Order</button>
       <a href="./index.html#services">Doorstep PC Services</a>
       <a href="./index.html#areas">Service Areas</a>
       <a href="./index.html#book">Book Home Visit</a>
@@ -206,6 +207,12 @@
         </span>
       </div>
       <div class="footer-note">Support: +91 89185 52814 • Daily 8:30 AM – 11:30 PM</div>
+    </div>
+    <div class="container footer-policies">
+      <button type="button" class="policy-link" data-policy="shipping">Shipping &amp; COD Policy</button>
+      <button type="button" class="policy-link" data-policy="refund">Return &amp; Warranty Policy</button>
+      <button type="button" class="policy-link" data-policy="privacy">Privacy Policy</button>
+      <button type="button" class="policy-link" data-policy="terms">Terms &amp; Conditions</button>
     </div>
   </footer>
 

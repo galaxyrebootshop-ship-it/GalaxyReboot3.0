@@ -1844,7 +1844,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadProducts() {
-    if (!productsGrid) return;
     try {
       const res = await fetch(PRODUCTS_API_URL);
       const data = await res.json();
@@ -1859,7 +1858,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     syncCartWithProducts();
     updatePaymentAvailability();
-    renderProducts();
+    if (productsGrid) renderProducts();
   }
 
   function ensureRazorpayLoaded() {
@@ -2616,24 +2615,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // PWA Install Prompt
   let deferredPrompt = null;
   const installBtn = document.getElementById('install-app-btn');
+  const mobileInstallBtn = document.getElementById('mobile-install-btn');
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
     if (installBtn) installBtn.classList.add('visible');
   });
 
-  if (installBtn) {
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) {
-        showToast('Use your browser menu → "Add to Home screen" to install!');
-        return;
-      }
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.classList.remove('visible');
-    });
+  async function triggerAppInstall() {
+    if (mobileDrawer) mobileDrawer.classList.remove('open');
+    if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+    if (!deferredPrompt) {
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      showToast(
+        isIos
+          ? 'On iPhone/iPad: tap Share (↑) → "Add to Home Screen".'
+          : 'Tap browser menu (⋮) → "Install app" or "Add to Home screen"!'
+      );
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (installBtn) installBtn.classList.remove('visible');
   }
+
+  if (installBtn) installBtn.addEventListener('click', triggerAppInstall);
+  if (mobileInstallBtn) mobileInstallBtn.addEventListener('click', triggerAppInstall);
 
   // Register Service Worker
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {

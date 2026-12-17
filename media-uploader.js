@@ -98,7 +98,7 @@
               'position:relative;border-radius:10px;border:1px solid rgba(96,165,250,0.28);background:rgba(15,23,42,0.7);padding:6px;display:flex;flex-direction:column;gap:6px;';
 
             const img = document.createElement('img');
-            img.src = imgItem.kind === 'existing' ? imgItem.url : imgItem.dataUrl;
+            img.src = imgItem.kind === 'new' ? imgItem.dataUrl : imgItem.url;
             img.alt = `Photo ${idx + 1}`;
             img.style.cssText = 'width:100%;height:88px;object-fit:cover;border-radius:7px;';
 
@@ -286,12 +286,19 @@
             if (vid) {
               video = { kind: 'existing', id: vid.id, url: vid.url, sizeBytes: vid.total_size };
             }
+            if (!images.length && coverFallbackUrl) {
+              images = coverFallbackUrl.startsWith('data:image/')
+                ? [{ kind: 'new', dataUrl: coverFallbackUrl, kb: 0 }]
+                : [{ kind: 'legacy_url', url: coverFallbackUrl }];
+            }
             renderGallery();
             return;
           }
         } catch {}
         if (coverFallbackUrl) {
-          images = [{ kind: 'new', dataUrl: coverFallbackUrl, kb: 0 }];
+          images = coverFallbackUrl.startsWith('data:image/')
+            ? [{ kind: 'new', dataUrl: coverFallbackUrl, kb: 0 }]
+            : [{ kind: 'legacy_url', url: coverFallbackUrl }];
           renderGallery();
         }
       },

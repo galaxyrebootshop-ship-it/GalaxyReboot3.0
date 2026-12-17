@@ -262,8 +262,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const collected = [];
     if (Array.isArray(media) && media.length) {
       media.forEach((m) => collected.push(m));
-    } else if (p.image_url) {
-      collected.push({ media_type: 'image', url: p.image_url });
+    }
+    if (p.image_url && !collected.some((m) => m.media_type === 'image')) {
+      collected.unshift({ media_type: 'image', url: p.image_url });
     }
     activeMediaList = collected;
     activeMediaIdx = 0;
@@ -462,6 +463,12 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.href = './index.html#shop';
     }, 1800);
   }
+
+  document.getElementById('pdp-mobile-track-btn')?.addEventListener('click', () => {
+    document.getElementById('mobile-drawer')?.classList.remove('open');
+    document.getElementById('menu-toggle')?.setAttribute('aria-expanded', 'false');
+    document.getElementById('open-track-btn')?.click();
+  });
 
   initProductPage();
 });
