@@ -370,19 +370,46 @@ document.addEventListener('DOMContentLoaded', () => {
   mobileAddBtn?.addEventListener('click', () => triggerAdd(false));
   mobileBuyBtn?.addEventListener('click', () => triggerAdd(true));
 
-  function updatePinCheck() {
+  async function updatePinCheck() {
     const pin = String(pinInputEl?.value || '').trim();
     if (!/^\d{6}$/.test(pin)) {
       pinResultEl.style.color = '#fca5a5';
       pinResultEl.textContent = 'Enter a valid 6-digit Indian PIN code (e.g. 741249).';
       return;
     }
+    pinResultEl.style.color = '#cbd5e1';
+    pinResultEl.textContent = `Checking Shiprocket rate for PIN ${pin}...`;
+    try {
+      const res = await fetch('/api/shipping-quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: activeProduct ? [{ id: activeProduct.id, category: activeProduct.category, price: activeProduct.price, qty }] : [],
+          pincode: pin,
+          deliveryMode: 'Shiprocket Standard Delivery',
+          paymentMethod: 'UPI / Instant QR'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok && data.quote) {
+        const q = data.quote;
+        const codPart = Number(activeProduct?.cod_available ?? 1) === 1 ? ` / ₹${q.standardCodTotal} COD` : ' (Prepaid Only)';
+        if (q.sameDayEligible) {
+          pinResultEl.style.color = '#6ee7b7';
+          pinResultEl.textContent = `⚡ ${q.sameDayReason} • Same-Day ₹${q.sameDayPrepaidTotal} | Standard ₹${q.standardPrepaidTotal}${codPart} (incl. ₹${q.packagingFee} packing)`;
+        } else {
+          pinResultEl.style.color = '#7dd3fc';
+          pinResultEl.textContent = `📦 ${q.zoneLabel} (${q.parcelLabel}): Standard ₹${q.standardPrepaidTotal} Prepaid${codPart} (incl. ₹${q.packagingFee} packing) • Same-Day unavailable (>45 km / bulky)`;
+        }
+        return;
+      }
+    } catch {}
     if (isNearbyPincode(pin)) {
       pinResultEl.style.color = '#6ee7b7';
-      pinResultEl.textContent = `⚡ Fast Delivery to ${pin}: Eligible for Same-Day Bike Delivery (₹99) + Optional Doorstep Installation!`;
+      pinResultEl.textContent = `⚡ PIN ${pin} is within 45 km Shiprocket Quick Same-Day range from Haringhata (741249)!`;
     } else {
       pinResultEl.style.color = '#7dd3fc';
-      pinResultEl.textContent = `📦 All-India Delivery to ${pin}: Tracked Shiprocket Courier in 2–5 business days (₹69 Prepaid / ₹119 COD).`;
+      pinResultEl.textContent = `📦 All-India Shiprocket Courier to ${pin} (2–5 business days; Same-Day disabled beyond 45 km).`;
     }
   }
   pinBtnEl?.addEventListener('click', updatePinCheck);

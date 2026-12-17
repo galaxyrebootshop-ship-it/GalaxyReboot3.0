@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS orders (
   shipping_fee INTEGER NOT NULL DEFAULT 0,
   promo_code TEXT DEFAULT '',
   discount_amount INTEGER NOT NULL DEFAULT 0,
+  shipping_meta TEXT DEFAULT '',
   total INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'New',
   tracking_id TEXT DEFAULT '',

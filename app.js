@@ -1133,8 +1133,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const samedayRadioEl = document.getElementById('sameday-radio');
   const samedayPinStatusEl = document.getElementById('sameday-pin-status');
   const stdFeeLabelEl = document.getElementById('std-fee-label');
+  const stdFeeSubEl = document.getElementById('std-fee-sub');
+  const samedayFeeLabelEl = document.getElementById('sameday-fee-label');
+  const samedaySubEl = document.getElementById('sameday-sub');
   const cartSubtotalEl = document.getElementById('cart-subtotal');
   const cartShippingEl = document.getElementById('cart-shipping');
+  const cartShippingBreakdownEl = document.getElementById('cart-shipping-breakdown');
   const cartTotalEl = document.getElementById('cart-total');
   const placeOrderBtn = document.getElementById('place-order-btn');
   const orderSuccessBox = document.getElementById('order-success-box');
@@ -1462,6 +1466,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextQty = maxStock > 0 ? Math.min(item.qty, maxStock) : item.qty;
         if (
           item.name !== prod.name ||
+          (item.category || '') !== (prod.category || '') ||
           Number(item.price) !== Number(prod.price) ||
           Number(item.stock) !== maxStock ||
           Number(item.cod_available ?? 1) !== Number(prod.cod_available ?? 1) ||
@@ -1472,6 +1477,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return {
           id: prod.id,
           name: prod.name,
+          category: prod.category || '',
           price: Number(prod.price),
           stock: maxStock,
           cod_available: Number(prod.cod_available ?? 1),
@@ -1502,11 +1508,13 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         existing.qty = Math.min(maxStock, existing.qty + requestedQty);
+        existing.category = product.category || existing.category || '';
         existing.cod_available = Number(product.cod_available ?? 1);
       } else {
         cart.push({
           id: product.id,
           name: product.name,
+          category: product.category || '',
           price: Number(product.price),
           stock: maxStock,
           cod_available: Number(product.cod_available ?? 1),
@@ -1523,8 +1531,145 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Exact Shiprocket Quick hyperlocal PINs within 45 km of Pickup Hub 741249 (Haringhata)
+  const SAMEDAY_45KM_PINS = new Set([
+    '741249','741221','741246','741252','741257','741234','741235','741250','741251','741222','741223','741224','741245','741253','743145','743134','743135','743136',
+    '741201','741202','741204','741232','741233','741238','741247','741248','741255','741256','743263','743222','743221','743262','743248','743165','743166','743123','743126','743127','743128','700120','700121','700122','700123','700124','700125','700126','700127','700128','700129','700130','700131',
+    '743235','741101','741102','741103','700028','700030','700051','700052','700055','700059','700065','700074','700079','700080','700081','700091','700101','700102','700110','700111','700112','700113','700114','700115','700116','700117','700118','700119','700132','700135','700136','700156','700157'
+  ]);
+
   function isNearbyPincode(pin) {
-    return /^7(412|431|432|00)\d{2}$/.test(String(pin || '').trim());
+    return SAMEDAY_45KM_PINS.has(String(pin || '').trim());
+  }
+
+  let latestShippingQuote = null;
+  let lastQuoteSignature = '';
+  let quoteFetchTimer = null;
+
+  function buildLocalFallbackQuote() {
+    const pin = (checkoutPincodeInput?.value || '').trim();
+    const pay = document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
+    const mode = getSelectedDeliveryMode();
+    const hasPin = /^\d{6}$/.test(pin);
+    const inWb = !hasPin || /^7[0-4]\d{4}$/.test(pin);
+    const isCod = pay === 'Cash on Delivery (COD)';
+    const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+    const hasHeavy = cart.some((i) => /Desktop|Television|Refrigerator|Washing|Air Conditioner/i.test(i.category || i.name || ''));
+    const hasLaptop = cart.some((i) => /Laptop|Printer|Kitchen|Inverter/i.test(i.category || i.name || ''));
+    const hasMed = cart.some((i) => /Tablet|Processor|Charger|Router|Camera|Gaming/i.test(i.category || i.name || ''));
+    const packFee = hasHeavy || hasLaptop ? 60 : hasMed ? 45 : 30;
+    const baseCourier = hasHeavy ? (inWb ? 419 : 639) : hasLaptop ? (inWb ? 199 : 299) : hasMed ? (inWb ? 114 : 184) : (inWb ? 69 : 109);
+    const codSur = isCod ? Math.round(Math.max(45, sub * 0.03) * 1.18) : 0;
+    const stdPrepaid = baseCourier + packFee;
+    const stdTotal = stdPrepaid + codSur;
+    const quickEligible = !hasHeavy && hasPin && isNearbyPincode(pin);
+    const quickCourier = hasLaptop ? 189 : hasMed ? 144 : 119;
+    const quickTotal = quickCourier + packFee + codSur;
+    const useSameDay = mode === 'Same-Day Bike Delivery' && quickEligible;
+    return {
+      parcelTier: hasHeavy ? 'XL' : hasLaptop ? 'L' : hasMed ? 'M' : 'S',
+      parcelLabel: hasHeavy ? 'Heavy Crate' : hasLaptop ? 'Large Box' : hasMed ? 'Medium Box' : 'Compact Box',
+      packagingFee: packFee,
+      codSurcharge: codSur,
+      hasValidPin: hasPin,
+      inWestBengal: inWb,
+      zoneLabel: !hasPin ? 'Estimated (WB Base)' : inWb ? 'West Bengal Regional' : 'All-India Zone',
+      standardSelectedTotal: stdTotal,
+      sameDayEligible: quickEligible,
+      sameDayReason: hasHeavy
+        ? 'Unavailable for heavy/XL parcels (> 5 kg) — Standard Courier required'
+        : !hasPin
+          ? 'Enter 6-digit PIN above to check Shiprocket Quick 45 km eligibility'
+          : quickEligible
+            ? `✓ Shiprocket Quick eligible for PIN ${pin}`
+            : `Not available for PIN ${pin} (outside Shiprocket Quick 45 km limit from 741249)`,
+      sameDayTotal: quickTotal,
+      activeCourierFee: useSameDay ? quickCourier : baseCourier,
+      activeShippingTotal: useSameDay ? quickTotal : stdTotal
+    };
+  }
+
+  function applyShippingQuoteToUi(quote) {
+    latestShippingQuote = quote;
+    const q = quote || buildLocalFallbackQuote();
+    const isCod = (document.querySelector('input[name="checkout-payment"]:checked')?.value || '') === 'Cash on Delivery (COD)';
+    const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+    const previewCodFee = Math.round(Math.max(45, sub * 0.03) * 1.18);
+
+    if (stdFeeLabelEl) stdFeeLabelEl.textContent = formatINR(q.standardSelectedTotal);
+    if (stdFeeSubEl) {
+      stdFeeSubEl.textContent = `${q.zoneLabel} • ${q.parcelLabel} (+₹${q.packagingFee} packing & buffer)`;
+    }
+
+    const codNote = document.getElementById('payment-cod-note');
+    if (codNote && !cartHasPrepaidOnly()) {
+      codNote.textContent = isCod
+        ? `Pay at doorstep (+₹${q.codSurcharge} Shiprocket COD + GST fee included)`
+        : `Pay at doorstep (+₹${previewCodFee} Shiprocket COD + GST fee if chosen)`;
+    }
+
+    if (samedayCardEl && samedayRadioEl && samedayPinStatusEl) {
+      samedayPinStatusEl.classList.remove('ok', 'no');
+      const pin = (checkoutPincodeInput?.value || '').trim();
+      if (samedayFeeLabelEl) {
+        samedayFeeLabelEl.textContent = q.sameDayEligible ? formatINR(q.sameDayTotal) : (pin.length < 6 ? 'PIN Needed' : 'Unavailable');
+      }
+      if (samedaySubEl) {
+        samedaySubEl.textContent = `Shiprocket Quick ≤ 45 km from Haringhata 741249 (+₹${q.packagingFee} packing)`;
+      }
+      if (!q.sameDayEligible) {
+        samedayCardEl.classList.add('disabled');
+        samedayRadioEl.disabled = true;
+        if (pin.length >= 6 || /XL|heavy/i.test(q.sameDayReason || '')) {
+          samedayPinStatusEl.classList.add('no');
+        }
+        samedayPinStatusEl.textContent = q.sameDayReason || 'Enter 6-digit PIN above to check Shiprocket Quick 45 km eligibility';
+        const stdRadio = standardCardEl?.querySelector('input[type="radio"]');
+        if (samedayRadioEl.checked && stdRadio) {
+          stdRadio.checked = true;
+        }
+      } else {
+        samedayCardEl.classList.remove('disabled');
+        samedayRadioEl.disabled = false;
+        samedayPinStatusEl.classList.add('ok');
+        samedayPinStatusEl.textContent = q.sameDayReason;
+      }
+    }
+  }
+
+  function scheduleServerShippingQuote() {
+    if (!cart.length) return;
+    const pin = (checkoutPincodeInput?.value || '').trim();
+    const deliveryMode = getSelectedDeliveryMode();
+    const paymentMethod = document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
+    const sig = JSON.stringify({
+      items: cart.map((c) => [c.id, c.qty]),
+      pin,
+      deliveryMode,
+      paymentMethod
+    });
+    if (sig === lastQuoteSignature && latestShippingQuote) return;
+    clearTimeout(quoteFetchTimer);
+    quoteFetchTimer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/shipping-quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: cart.map((c) => ({ id: c.id, category: c.category || '', price: c.price, qty: c.qty })),
+            pincode: pin,
+            deliveryMode,
+            paymentMethod
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.quote) {
+          lastQuoteSignature = sig;
+          applyShippingQuoteToUi(data.quote);
+          updateTotalsDisplayOnly();
+        }
+      } catch {}
+    }, 120);
   }
 
   function getSelectedDeliveryMode() {
@@ -1580,46 +1725,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateDeliverySegments() {
     updatePaymentAvailability();
-    const pin = (checkoutPincodeInput?.value || '').trim();
-    const pay =
-      document.querySelector('input[name="checkout-payment"]:checked')?.value ||
-      'UPI / Instant QR';
-    const stdFee = pay === 'Cash on Delivery (COD)' ? 119 : 69;
-    if (stdFeeLabelEl) stdFeeLabelEl.textContent = formatINR(stdFee);
-
-    if (!samedayCardEl || !samedayRadioEl || !samedayPinStatusEl) return;
-
-    samedayPinStatusEl.classList.remove('ok', 'no');
-    if (pin.length < 6) {
-      samedayCardEl.classList.remove('disabled');
-      samedayRadioEl.disabled = false;
-      samedayPinStatusEl.textContent = 'Enter 6-digit PIN above to check eligibility';
-      return;
-    }
-
-    if (isNearbyPincode(pin)) {
-      samedayCardEl.classList.remove('disabled');
-      samedayRadioEl.disabled = false;
-      samedayPinStatusEl.classList.add('ok');
-      samedayPinStatusEl.textContent = `✓ Instant Same-Day Express available for PIN ${pin}!`;
-    } else {
-      samedayCardEl.classList.add('disabled');
-      samedayRadioEl.disabled = true;
-      samedayPinStatusEl.classList.add('no');
-      samedayPinStatusEl.textContent = `Not available for PIN ${pin} — Standard Delivery selected`;
-      const stdRadio = standardCardEl?.querySelector('input[type="radio"]');
-      if (samedayRadioEl.checked && stdRadio) {
-        stdRadio.checked = true;
-      }
-    }
+    const fallback = buildLocalFallbackQuote();
+    applyShippingQuoteToUi(fallback);
+    scheduleServerShippingQuote();
   }
 
   function getShippingFee() {
-    const mode = getSelectedDeliveryMode();
-    const pay = document.querySelector('input[name="checkout-payment"]:checked')?.value || 'UPI / Instant QR';
-    if (mode === 'Same-Day Bike Delivery') return 99;
-    if (pay === 'Cash on Delivery (COD)') return 119;
-    return 69;
+    const q = latestShippingQuote || buildLocalFallbackQuote();
+    return Number(q.activeShippingTotal || 99);
+  }
+
+  function updateTotalsDisplayOnly() {
+    const subtotal = getCartSubtotal();
+    const q = latestShippingQuote || buildLocalFallbackQuote();
+    const baseShipping = Number(q.activeShippingTotal || 99);
+    const discountAmount = appliedPromo ? Math.min(subtotal, Number(appliedPromo.discountAmount) || 0) : 0;
+    const shipDiscount = appliedPromo ? Math.min(baseShipping, Number(appliedPromo.shippingDiscount) || 0) : 0;
+    const finalShipping = Math.max(0, baseShipping - shipDiscount);
+    const totalPayable = Math.max(1, subtotal - discountAmount + finalShipping);
+
+    if (cartSubtotalEl) cartSubtotalEl.textContent = formatINR(subtotal);
+    if (cartDiscountRowEl && cartDiscountEl) {
+      cartDiscountRowEl.hidden = discountAmount <= 0;
+      cartDiscountEl.textContent = `−${formatINR(discountAmount)}`;
+    }
+    if (cartShippingEl) cartShippingEl.textContent = finalShipping === 0 ? 'FREE' : formatINR(finalShipping);
+    if (cartShippingBreakdownEl) {
+      const parts = [`Courier ${formatINR(q.activeCourierFee)}`, `Packing ${formatINR(q.packagingFee)}`];
+      if (q.codSurcharge > 0) parts.push(`COD + GST ${formatINR(q.codSurcharge)}`);
+      if (shipDiscount > 0) parts.push(`Promo −${formatINR(shipDiscount)}`);
+      cartShippingBreakdownEl.hidden = false;
+      cartShippingBreakdownEl.textContent = parts.join(' • ');
+    }
+    if (cartTotalEl) cartTotalEl.textContent = formatINR(totalPayable);
   }
 
   let appliedPromo = null;
@@ -1774,19 +1912,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     updateDeliverySegments();
-    const baseShipping = getShippingFee();
-    const discountAmount = appliedPromo ? Math.min(subtotal, Number(appliedPromo.discountAmount) || 0) : 0;
-    const shipDiscount = appliedPromo ? Math.min(baseShipping, Number(appliedPromo.shippingDiscount) || 0) : 0;
-    const finalShipping = Math.max(0, baseShipping - shipDiscount);
-    const totalPayable = Math.max(1, subtotal - discountAmount + finalShipping);
-
-    if (cartSubtotalEl) cartSubtotalEl.textContent = formatINR(subtotal);
-    if (cartDiscountRowEl && cartDiscountEl) {
-      cartDiscountRowEl.hidden = discountAmount <= 0;
-      cartDiscountEl.textContent = `−${formatINR(discountAmount)}`;
-    }
-    if (cartShippingEl) cartShippingEl.textContent = finalShipping === 0 ? 'FREE' : formatINR(finalShipping);
-    if (cartTotalEl) cartTotalEl.textContent = formatINR(totalPayable);
+    updateTotalsDisplayOnly();
     updateCartBadge();
   }
 
@@ -1988,8 +2114,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!address || !/^\d{6}$/.test(pincode)) {
       return showToast('Please enter full address and a valid 6-digit PIN code.');
     }
-    if (deliveryMode === 'Same-Day Bike Delivery' && !isNearbyPincode(pincode)) {
-      return showToast('Same-Day Bike Delivery is only available for nearby Nadia/Kolkata PINs.');
+    if (deliveryMode === 'Same-Day Bike Delivery' && (latestShippingQuote ? !latestShippingQuote.sameDayEligible : !isNearbyPincode(pincode))) {
+      return showToast(latestShippingQuote?.sameDayReason || 'Same-Day delivery is outside the 45 km Shiprocket Quick limit.');
     }
     if (paymentMethod === 'Cash on Delivery (COD)' && cartHasPrepaidOnly()) {
       return showToast('Cash on Delivery is unavailable for Prepaid-Only items in your cart.');

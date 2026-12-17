@@ -263,22 +263,22 @@
               <input type="radio" name="checkout-delivery" value="Shiprocket Standard Delivery" checked />
               <div class="delivery-card-content">
                 <div class="delivery-card-top">
-                  <span class="delivery-badge regular">REGULAR • ALL INDIA</span>
-                  <strong class="delivery-price" id="std-fee-label">₹69</strong>
+                  <span class="delivery-badge regular">STANDARD • ALL INDIA</span>
+                  <strong class="delivery-price" id="std-fee-label">₹99</strong>
                 </div>
                 <strong class="delivery-title">Standard Delivery (Shiprocket)</strong>
-                <small class="delivery-sub">Estimated 2–5 business days</small>
+                <small class="delivery-sub" id="std-fee-sub">2–5 days tracked courier • Includes protective packaging</small>
               </div>
             </label>
             <label class="delivery-card premium" id="sameday-card">
               <input type="radio" name="checkout-delivery" id="sameday-radio" value="Same-Day Bike Delivery" />
               <div class="delivery-card-content">
                 <div class="delivery-card-top">
-                  <span class="delivery-badge premium">⚡ PREMIUM • EXPRESS</span>
-                  <strong class="delivery-price">₹99</strong>
+                  <span class="delivery-badge premium">⚡ SAME-DAY ≤ 45 KM</span>
+                  <strong class="delivery-price" id="sameday-fee-label">₹149</strong>
                 </div>
-                <strong class="delivery-title">Same-Day Bike Delivery</strong>
-                <small class="delivery-sub">Nearby Nadia &amp; Kolkata</small>
+                <strong class="delivery-title">Same-Day Express (Shiprocket Quick)</strong>
+                <small class="delivery-sub" id="sameday-sub">Hyperlocal bike within 45 km of Haringhata 741249 (≤ 5 kg)</small>
                 <span class="pin-eligibility" id="sameday-pin-status">Enter 6-digit PIN above</span>
               </div>
             </label>
@@ -289,15 +289,15 @@
           <div class="payment-options">
             <label class="payment-pill">
               <input type="radio" name="checkout-payment" value="UPI / Instant QR" checked />
-              <span><strong>UPI (GPay / PhonePe / Paytm)</strong><small id="payment-upi-note">Lowest shipping fee</small></span>
+              <span><strong>UPI Prepaid (GPay / PhonePe / Paytm)</strong><small id="payment-upi-note">Prepaid rate (No COD fee)</small></span>
             </label>
             <label class="payment-pill" id="payment-card-pill">
               <input type="radio" name="checkout-payment" id="payment-card-radio" value="Card / NetBanking / Wallets" />
-              <span><strong>Cards / NetBanking / EMI</strong><small id="payment-card-note">All banks supported</small></span>
+              <span><strong>Cards / NetBanking / EMI</strong><small id="payment-card-note">Prepaid rate • Powered by Razorpay</small></span>
             </label>
             <label class="payment-pill" id="payment-cod-pill">
               <input type="radio" name="checkout-payment" id="payment-cod-radio" value="Cash on Delivery (COD)" />
-              <span><strong>Cash on Delivery (COD)</strong><small id="payment-cod-note">Extra COD fee applies</small></span>
+              <span><strong>Cash / UPI on Delivery (COD / Postpaid)</strong><small id="payment-cod-note">Includes Shiprocket COD + GST fee</small></span>
             </label>
           </div>
         </div>
@@ -317,7 +317,8 @@
         <div class="checkout-summary-box">
           <div class="summary-row"><span>Items Subtotal</span><strong id="cart-subtotal">₹0</strong></div>
           <div class="summary-row discount" id="cart-discount-row" hidden><span>Promo Discount</span><strong id="cart-discount">−₹0</strong></div>
-          <div class="summary-row"><span>Delivery / COD Fee</span><strong id="cart-shipping">₹69</strong></div>
+          <div class="summary-row"><span>Courier, Packaging &amp; COD</span><strong id="cart-shipping">₹99</strong></div>
+          <div class="summary-row" id="cart-shipping-breakdown" style="font-size:0.76rem;color:var(--text-muted);" hidden></div>
           <div class="summary-row total"><span>Total Payable</span><strong id="cart-total">₹0</strong></div>
         </div>
         <div id="checkout-auth-notice" class="auth-gate-banner" style="margin-top:12px;">
