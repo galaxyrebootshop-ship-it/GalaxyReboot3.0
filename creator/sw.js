@@ -1,4 +1,4 @@
-const CREATOR_CACHE = 'gr-creator-v1';
+const CREATOR_CACHE = 'gr-creator-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

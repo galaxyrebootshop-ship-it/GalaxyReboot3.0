@@ -52,6 +52,12 @@ export async function ensureMarketingAndReferralTables(db) {
       platform TEXT NOT NULL,
       followers TEXT DEFAULT '',
       promo_code TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      password_hash TEXT DEFAULT '',
+      instagram_url TEXT DEFAULT '',
+      facebook_url TEXT DEFAULT '',
+      youtube_url TEXT DEFAULT '',
       creator_pin TEXT DEFAULT '',
       creator_upi TEXT DEFAULT '',
       target_referrals INTEGER NOT NULL DEFAULT 10,
@@ -68,6 +74,24 @@ export async function ensureMarketingAndReferralTables(db) {
 
   const cols = await db.prepare('PRAGMA table_info(creator_deals)').all();
   const names = new Set((cols.results || []).map((c) => c.name));
+  if (!names.has('phone')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN phone TEXT DEFAULT ''").run();
+  }
+  if (!names.has('email')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN email TEXT DEFAULT ''").run();
+  }
+  if (!names.has('password_hash')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN password_hash TEXT DEFAULT ''").run();
+  }
+  if (!names.has('instagram_url')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN instagram_url TEXT DEFAULT ''").run();
+  }
+  if (!names.has('facebook_url')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN facebook_url TEXT DEFAULT ''").run();
+  }
+  if (!names.has('youtube_url')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN youtube_url TEXT DEFAULT ''").run();
+  }
   if (!names.has('creator_pin')) {
     await db.prepare("ALTER TABLE creator_deals ADD COLUMN creator_pin TEXT DEFAULT ''").run();
   }

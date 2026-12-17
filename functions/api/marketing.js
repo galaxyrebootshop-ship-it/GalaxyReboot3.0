@@ -27,7 +27,13 @@ export async function onRequestGet({ request, env }) {
   await ensureMarketingAndReferralTables(env.DB);
   const [campaignsRes, dealsRes, promosRes, accountsRes, referralsRes] = await Promise.all([
     env.DB.prepare('SELECT * FROM marketing_campaigns ORDER BY id DESC LIMIT 200').all(),
-    env.DB.prepare('SELECT * FROM creator_deals ORDER BY id DESC LIMIT 200').all(),
+    env.DB.prepare(
+      `SELECT id, creator_name, handle, platform, followers, promo_code, phone, email,
+              instagram_url, facebook_url, youtube_url, creator_pin, creator_upi,
+              target_referrals, reward_per_referral, commission_pct, discount_offer,
+              payout_deal, deal_status, deliverables, post_link, created_at
+       FROM creator_deals ORDER BY id DESC LIMIT 200`
+    ).all(),
     env.DB.prepare('SELECT * FROM promotions ORDER BY id DESC LIMIT 200').all(),
     env.DB.prepare('SELECT * FROM social_accounts ORDER BY id DESC LIMIT 100').all(),
     env.DB.prepare('SELECT * FROM referral_events ORDER BY id DESC LIMIT 300').all()
@@ -152,10 +158,11 @@ export async function onRequestPost({ request, env }) {
 
     await env.DB.prepare(
       `INSERT INTO creator_deals (
-        creator_name, handle, platform, followers, promo_code, creator_pin, creator_upi,
+        creator_name, handle, platform, followers, promo_code, phone, email,
+        instagram_url, facebook_url, youtube_url, creator_pin, creator_upi,
         target_referrals, reward_per_referral, commission_pct, discount_offer, payout_deal,
         deal_status, deliverables, post_link, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         creatorName,
@@ -163,6 +170,11 @@ export async function onRequestPost({ request, env }) {
         platform,
         String(data.followers || '').slice(0, 40),
         promoCode,
+        String(data.phone || '').trim().slice(0, 20),
+        String(data.email || '').trim().slice(0, 120),
+        String(data.instagram_url || '').trim().slice(0, 300),
+        String(data.facebook_url || '').trim().slice(0, 300),
+        String(data.youtube_url || '').trim().slice(0, 300),
         creatorPin,
         String(data.creator_upi || '').trim().slice(0, 80),
         targetReferrals,
@@ -282,6 +294,11 @@ export async function onRequestPut({ request, env }) {
     await env.DB.prepare(
       `UPDATE creator_deals
        SET creator_name = ?, handle = ?, platform = ?, followers = ?, promo_code = ?,
+           phone = COALESCE(NULLIF(?, ''), phone),
+           email = COALESCE(NULLIF(?, ''), email),
+           instagram_url = COALESCE(NULLIF(?, ''), instagram_url),
+           facebook_url = COALESCE(NULLIF(?, ''), facebook_url),
+           youtube_url = COALESCE(NULLIF(?, ''), youtube_url),
            creator_pin = CASE WHEN ? != '' THEN ? ELSE creator_pin END,
            creator_upi = ?, target_referrals = ?, reward_per_referral = ?, commission_pct = ?,
            discount_offer = ?, payout_deal = ?, deal_status = ?, deliverables = ?, post_link = ?
@@ -293,6 +310,11 @@ export async function onRequestPut({ request, env }) {
         platform,
         String(data.followers || '').slice(0, 40),
         String(data.promo_code || '').trim().toUpperCase().slice(0, 30),
+        String(data.phone || '').trim().slice(0, 20),
+        String(data.email || '').trim().slice(0, 120),
+        String(data.instagram_url || '').trim().slice(0, 300),
+        String(data.facebook_url || '').trim().slice(0, 300),
+        String(data.youtube_url || '').trim().slice(0, 300),
         String(data.creator_pin || '').trim().slice(0, 24),
         String(data.creator_pin || '').trim().slice(0, 24),
         String(data.creator_upi || '').trim().slice(0, 80),

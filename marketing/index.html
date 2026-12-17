@@ -170,6 +170,7 @@
               <label for="deal-status">Collaboration Status</label>
               <select id="deal-status">
                 <option value="Active">Active (Code Live)</option>
+                <option value="Pending Review">Pending Review</option>
                 <option value="Outreach">Outreach</option>
                 <option value="Negotiating">Negotiating</option>
                 <option value="Completed">Completed (Ended)</option>
@@ -622,7 +623,23 @@
 
         const codeInfo = document.createElement('div');
         codeInfo.style.cssText = 'font-size:0.84rem;color:#7dd3fc;font-weight:700;';
-        codeInfo.textContent = `Code: ${d.promo_code || '—'} • PIN: ${d.creator_pin || '—'} • Offer: ${d.discount_offer || '—'}`;
+        codeInfo.textContent = `Code: ${d.promo_code || '—'} • ${d.phone ? `Mob: ${d.phone}` : `PIN: ${d.creator_pin || '—'}`} • Offer: ${d.discount_offer || 'Pending'}`;
+
+        const socialRow = document.createElement('div');
+        socialRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        [
+          { name: 'Instagram ↗', url: d.instagram_url },
+          { name: 'Facebook ↗', url: d.facebook_url },
+          { name: 'YouTube ↗', url: d.youtube_url }
+        ].forEach((s) => {
+          if (!s.url) return;
+          const a = document.createElement('a');
+          a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+          a.className = 'btn btn-ghost btn-sm';
+          a.style.cssText = 'padding:3px 9px;font-size:0.74rem;';
+          a.textContent = s.name;
+          socialRow.appendChild(a);
+        });
 
         const progWrap = document.createElement('div');
         progWrap.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;"><span>Referrals: <strong>${st.confirmed} / ${target}</strong> (${st.visits} visits)</span><span>${pct}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
@@ -631,7 +648,9 @@
         money.style.cssText = 'font-size:0.83rem;color:var(--text-secondary);';
         money.textContent = `Rate: ₹${d.reward_per_referral || 0}/ref + ${d.commission_pct || 0}% • Earned: ₹${st.earned} • Unpaid: ₹${st.unpaid} • Paid: ₹${st.paid}${d.creator_upi ? ` • UPI: ${d.creator_upi}` : ''}`;
 
-        card.append(top, title, codeInfo, progWrap, money);
+        card.append(top, title, codeInfo);
+        if (socialRow.childElementCount > 0) card.appendChild(socialRow);
+        card.append(progWrap, money);
 
         const btnRow = makeCardActions(
           () => {
@@ -668,7 +687,7 @@
         copyCredsBtn.addEventListener('click', () => {
           const shareLink = `${window.location.origin}/?ref=${encodeURIComponent(d.promo_code || '')}`;
           const creatorPortal = `${window.location.origin}/creator/`;
-          const msg = `Galaxy Reboot Creator Access:\n• Referral Code: ${d.promo_code}\n• Share Link: ${shareLink}\n• Live Tracker App: ${creatorPortal}\n• Login PIN: ${d.creator_pin}`;
+          const msg = `Galaxy Reboot Creator Access:\n• Referral Code: ${d.promo_code}\n• Share Link: ${shareLink}\n• Live Tracker App: ${creatorPortal}${d.creator_pin ? `\n• One-Time PIN (if no password yet): ${d.creator_pin}` : '\n• Sign in with your Mobile Number & Password'}`;
           navigator.clipboard?.writeText(msg);
           showToast('Copied Creator Login & Referral Link!');
         });

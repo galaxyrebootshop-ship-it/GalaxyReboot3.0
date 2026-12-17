@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#0b1324" />
-  <title>Galaxy Reboot — Content Creator Referral App</title>
+  <title>Galaxy Reboot — Content Creator App</title>
   <link rel="icon" type="image/png" href="../assets/favicon.png" />
   <link rel="apple-touch-icon" href="../assets/icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -22,7 +22,8 @@
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 22px;
     }
-    .creator-auth-card { max-width: 440px; margin: 52px auto; }
+    .creator-auth-card { max-width: 520px; margin: 36px auto; }
+    .creator-reg-stack { display: flex; flex-direction: column; gap: 12px; }
     .creator-stats-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px;
     }
@@ -41,6 +42,10 @@
       padding: 14px 16px; border-radius: 14px; margin-bottom: 18px;
       background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45);
       color: #a7f3d0; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .creator-status-banner {
+      padding: 12px 16px; border-radius: 12px; margin-bottom: 18px; font-size: 0.88rem;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #e2e8f0;
     }
     .progress-track {
       height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px;
@@ -61,7 +66,7 @@
         <span class="logo-badge"><img src="../assets/logo.png" alt="Galaxy Reboot" /></span>
         <span class="brand-text">
           <span class="brand-name">Galaxy Reboot — Creator App</span>
-          <span class="brand-tag">LIVE REFERRALS • TARGETS • PAYOUTS</span>
+          <span class="brand-tag">SIGN UP • SOCIAL LINKS • LIVE REFERRALS</span>
         </span>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -74,23 +79,80 @@
       </div>
     </header>
 
-    <!-- Creator Login -->
+    <!-- Creator Sign In & Self Registration -->
     <section id="creator-login-gate" class="booking-card creator-auth-card" style="padding:26px;">
-      <h2 style="font-family:var(--font-display); margin-bottom:8px;">Content Creator Sign In</h2>
-      <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:16px;">
-        Track every referral in real time. Log in with your <strong>Referral Code</strong> and <strong>Creator PIN</strong> given by Galaxy Reboot Marketing Team.
-      </p>
-      <form id="creator-login-form" class="auth-modal-form">
+      <div class="auth-modal-tabs" role="tablist">
+        <button type="button" class="auth-modal-tab active" id="ctab-login">Creator Login</button>
+        <button type="button" class="auth-modal-tab" id="ctab-register">Sign Up as Creator</button>
+      </div>
+
+      <form id="creator-auth-form" class="auth-modal-form">
+        <div id="creator-reg-fields" class="creator-reg-stack" hidden>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="c-reg-name">Your Full Name</label>
+              <input id="c-reg-name" type="text" placeholder="e.g. Subham Roy" />
+            </div>
+            <div class="field">
+              <label for="c-reg-email">Email (Optional)</label>
+              <input id="c-reg-email" type="email" placeholder="you@gmail.com" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="c-reg-platform">Primary Platform</label>
+              <select id="c-reg-platform">
+                <option value="Instagram">Instagram</option>
+                <option value="YouTube">YouTube</option>
+                <option value="Facebook">Facebook</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="c-reg-followers">Followers / Subscribers</label>
+              <input id="c-reg-followers" type="text" placeholder="e.g. 15K followers" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="c-reg-ig">Instagram Profile URL</label>
+            <input id="c-reg-ig" type="url" placeholder="https://instagram.com/yourhandle" />
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="c-reg-fb">Facebook Page / Profile URL</label>
+              <input id="c-reg-fb" type="url" placeholder="https://facebook.com/yourpage" />
+            </div>
+            <div class="field">
+              <label for="c-reg-yt">YouTube Channel URL</label>
+              <input id="c-reg-yt" type="url" placeholder="https://youtube.com/@yourchannel" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="c-reg-code">Preferred Referral Code (Optional)</label>
+              <input id="c-reg-code" type="text" maxlength="24" placeholder="e.g. SUBHAM10" style="text-transform:uppercase;" />
+            </div>
+            <div class="field">
+              <label for="c-reg-upi">UPI ID for Payouts (Optional)</label>
+              <input id="c-reg-upi" type="text" placeholder="e.g. subham@okicici" />
+            </div>
+          </div>
+        </div>
+
         <div class="field">
-          <label for="c-login-code">Your Referral Code</label>
-          <input id="c-login-code" type="text" placeholder="e.g. SUBHAM10" style="text-transform:uppercase;" required />
+          <label for="c-auth-id" id="c-auth-id-label">Mobile Number, Email, or Referral Code</label>
+          <input id="c-auth-id" type="text" required placeholder="e.g. 9876543210 or SUBHAM10" />
         </div>
         <div class="field">
-          <label for="c-login-pin">Creator PIN</label>
-          <input id="c-login-pin" type="password" placeholder="Enter your 6-char Creator PIN" required />
+          <label for="c-auth-password" id="c-auth-pass-label">Password</label>
+          <input id="c-auth-password" type="password" required minlength="6" placeholder="Min 6 characters" />
         </div>
-        <button type="submit" id="c-login-btn" class="btn btn-primary" style="width:100%; margin-top:6px;">
-          Open Creator Dashboard →
+
+        <button type="submit" id="c-auth-submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
+          Log In to Creator App →
         </button>
       </form>
       <div id="c-login-status" style="margin-top:10px; font-size:0.86rem; color:#fca5a5;"></div>
@@ -103,7 +165,9 @@
         <button type="button" id="creator-alert-dismiss" class="btn btn-ghost btn-sm">Dismiss</button>
       </div>
 
-      <!-- Main Section: Profile & Live Goal Tracker -->
+      <div id="creator-status-banner" class="creator-status-banner"></div>
+
+      <!-- Main Section: Creator Referral Progression & Share Tools -->
       <section class="booking-card" style="margin-bottom:20px; padding:22px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
           <div>
@@ -137,22 +201,47 @@
         </div>
       </section>
 
-      <!-- Payout Settings & Deliverables -->
+      <!-- Creator Section: Social Links (IG / FB / YT) + Payout UPI -->
       <section class="form-grid two-col" style="margin-bottom:22px; gap:16px;">
-        <form id="c-upi-form" class="booking-card" style="padding:18px;">
-          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:6px;">Your Payout UPI Details</h3>
-          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
-            Galaxy Reboot transfers verified referral earnings directly to your UPI ID below.
+        <form id="c-profile-form" class="booking-card" style="padding:18px;">
+          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:6px;">Your Social Channels &amp; Payout UPI</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+            Keep your Instagram, Facebook &amp; YouTube links + UPI ID updated so Galaxy Reboot can track channel progress &amp; pay you directly.
           </p>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input id="c-upi-input" type="text" placeholder="e.g. yourname@okicici" style="flex:1; min-width:180px; padding:9px 12px; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); color:var(--text-primary);" />
-            <button type="submit" class="btn btn-primary btn-sm">Save UPI</button>
+
+          <div class="field">
+            <label for="c-prof-ig">Instagram Profile URL</label>
+            <input id="c-prof-ig" type="url" placeholder="https://instagram.com/..." />
           </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="c-prof-fb">Facebook Page / Profile URL</label>
+            <input id="c-prof-fb" type="url" placeholder="https://facebook.com/..." />
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="c-prof-yt">YouTube Channel URL</label>
+            <input id="c-prof-yt" type="url" placeholder="https://youtube.com/@..." />
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:10px;">
+            <div class="field">
+              <label for="c-prof-followers">Followers / Subscribers</label>
+              <input id="c-prof-followers" type="text" placeholder="e.g. 25K" />
+            </div>
+            <div class="field">
+              <label for="c-prof-upi">Payout UPI ID</label>
+              <input id="c-prof-upi" type="text" placeholder="e.g. yourname@okicici" />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm" style="margin-top:12px; width:100%;">Save Channels &amp; UPI →</button>
         </form>
 
-        <div class="booking-card" style="padding:18px;">
-          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:6px;">Campaign Deliverables &amp; Offer</h3>
-          <div id="c-deliverables-box" style="font-size:0.86rem; color:var(--text-secondary); line-height:1.55;"></div>
+        <div class="booking-card" style="padding:18px; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+          <div>
+            <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:6px;">Campaign Deliverables &amp; Social Links</h3>
+            <div id="c-deliverables-box" style="font-size:0.86rem; color:var(--text-secondary); line-height:1.55;"></div>
+          </div>
+          <div id="c-social-links-row" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
         </div>
       </section>
 
@@ -169,7 +258,7 @@
         <div id="creator-install-banner" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
             <strong>📲 Install Content Creator App</strong>
-            <div style="font-size:0.8rem; color:var(--text-muted);">Keep this tracker on your home screen for instant live referral updates.</div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">Keep this tracker on your phone or PC home screen for live referral updates.</div>
           </div>
           <button type="button" id="creator-footer-install-btn" class="btn btn-primary btn-sm">Install App Now</button>
         </div>
@@ -183,10 +272,17 @@
     const loginGate = document.getElementById('creator-login-gate');
     const dashboard = document.getElementById('creator-dashboard');
     const logoutBtn = document.getElementById('creator-logout-btn');
-    const loginForm = document.getElementById('creator-login-form');
+    const authForm = document.getElementById('creator-auth-form');
+    const regFields = document.getElementById('creator-reg-fields');
+    const tabLogin = document.getElementById('ctab-login');
+    const tabRegister = document.getElementById('ctab-register');
+    const idLabel = document.getElementById('c-auth-id-label');
+    const passLabel = document.getElementById('c-auth-pass-label');
+    const authSubmitBtn = document.getElementById('c-auth-submit');
     const loginStatus = document.getElementById('c-login-status');
     const toastEl = document.getElementById('toast');
 
+    let authMode = 'login';
     let currentCreator = null;
     let pollTimer = null;
 
@@ -195,6 +291,22 @@
       toastEl.classList.add('show');
       setTimeout(() => toastEl.classList.remove('show'), 3200);
     }
+
+    function setAuthMode(next) {
+      authMode = next;
+      const isReg = next === 'register';
+      tabLogin.classList.toggle('active', !isReg);
+      tabRegister.classList.toggle('active', isReg);
+      regFields.hidden = !isReg;
+      document.getElementById('c-reg-name').required = isReg;
+      idLabel.textContent = isReg ? '10-Digit Mobile Number (Your Creator Login ID)' : 'Mobile Number, Email, or Referral Code';
+      document.getElementById('c-auth-id').placeholder = isReg ? 'e.g. 9876543210' : 'e.g. 9876543210 or SUBHAM10';
+      passLabel.textContent = isReg ? 'Create Your Own Password (min 6 chars)' : 'Your Password';
+      authSubmitBtn.textContent = isReg ? 'Create Creator Account →' : 'Log In to Creator App →';
+      loginStatus.textContent = '';
+    }
+    tabLogin.addEventListener('click', () => setAuthMode('login'));
+    tabRegister.addEventListener('click', () => setAuthMode('register'));
 
     function playNotifyTone() {
       try {
@@ -222,10 +334,21 @@
       dashboard.classList.remove('hidden');
       logoutBtn.classList.remove('hidden');
 
-      document.getElementById('c-platform-badge').textContent = `${c.platform} Partner • ${c.deal_status}`;
-      document.getElementById('c-name-heading').textContent = `${c.creator_name} (${c.handle})`;
+      const banner = document.getElementById('creator-status-banner');
+      if (c.deal_status === 'Active') {
+        banner.style.borderColor = 'rgba(16,185,129,0.4)';
+        banner.style.background = 'rgba(16,185,129,0.1)';
+        banner.textContent = `✓ Active Partner Account • Your referral code ${c.promo_code} is LIVE! Audience discount: ${c.discount_offer || 'Applied at checkout'}.`;
+      } else {
+        banner.style.borderColor = 'rgba(245,158,11,0.4)';
+        banner.style.background = 'rgba(245,158,11,0.1)';
+        banner.textContent = `⏳ Status: ${c.deal_status} — Your social channels are saved! Galaxy Reboot Marketing Team will review your Instagram/Facebook/YouTube links and activate your referral rate shortly.`;
+      }
+
+      document.getElementById('c-platform-badge').textContent = `${c.platform} Creator • ${c.deal_status}`;
+      document.getElementById('c-name-heading').textContent = `${c.creator_name}${c.handle ? ` (${c.handle})` : ''}`;
       document.getElementById('c-deal-summary').textContent =
-        `Code: ${c.promo_code} • Audience Offer: ${c.discount_offer || 'Special Discount'} • Rate: ₹${c.reward_per_referral}/ref + ${c.commission_pct}% order share`;
+        `Code: ${c.promo_code} • Customer Offer: ${c.discount_offer || 'Pending Activation'} • Your Rate: ₹${c.reward_per_referral}/ref + ${c.commission_pct}% order share`;
 
       const confirmed = Number(st.confirmedReferrals || 0);
       const target = Math.max(1, Number(c.target_referrals) || 10);
@@ -247,18 +370,40 @@
 
       const shareLink = `${window.location.origin}/?ref=${encodeURIComponent(c.promo_code || '')}`;
       document.getElementById('c-share-preview').textContent = `Share Link: ${shareLink}`;
-      document.getElementById('c-upi-input').value = c.creator_upi || '';
-      document.getElementById('c-deliverables-box').textContent =
-        `${c.deliverables || 'Share your referral link & promo code in your reel/video.'}${c.payout_deal ? ` • Deal Note: ${c.payout_deal}` : ''}`;
 
-      // Check for new referrals since last check
+      document.getElementById('c-prof-ig').value = c.instagram_url || '';
+      document.getElementById('c-prof-fb').value = c.facebook_url || '';
+      document.getElementById('c-prof-yt').value = c.youtube_url || '';
+      document.getElementById('c-prof-followers').value = c.followers || '';
+      document.getElementById('c-prof-upi').value = c.creator_upi || '';
+
+      document.getElementById('c-deliverables-box').textContent =
+        `${c.deliverables || 'Share your personal referral link & promo code in your Instagram Reels, Facebook Reels, or YouTube videos.'}${c.payout_deal ? ` • Deal Note: ${c.payout_deal}` : ''}`;
+
+      const linksRow = document.getElementById('c-social-links-row');
+      linksRow.innerHTML = '';
+      [
+        { label: 'Instagram ↗', url: c.instagram_url },
+        { label: 'Facebook ↗', url: c.facebook_url },
+        { label: 'YouTube ↗', url: c.youtube_url }
+      ].forEach((s) => {
+        if (!s.url) return;
+        const a = document.createElement('a');
+        a.href = s.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.className = 'btn btn-ghost btn-sm';
+        a.textContent = s.label;
+        linksRow.appendChild(a);
+      });
+
       const seenKey = `gr_creator_seen_${c.promo_code}`;
       const prevSeen = Number(localStorage.getItem(seenKey) || '-1');
       if (prevSeen >= 0 && confirmed > prevSeen) {
         const diff = confirmed - prevSeen;
         const alertBar = document.getElementById('creator-new-alert');
         document.getElementById('creator-new-alert-text').textContent =
-          `🔔 +${diff} New Confirmed Referral${diff > 1 ? 's' : ''}! Total: ${confirmed} (${st.pendingPayout > 0 ? `₹${st.pendingPayout} pending payout` : ''})`;
+          `🔔 +${diff} New Confirmed Referral${diff > 1 ? 's' : ''}! Total: ${confirmed}${st.pendingPayout > 0 ? ` • ₹${st.pendingPayout} pending payout` : ''}`;
         alertBar.classList.remove('hidden');
         playNotifyTone();
       }
@@ -323,31 +468,54 @@
       } catch {}
     }
 
-    loginForm.addEventListener('submit', async (e) => {
+    authForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      loginStatus.textContent = 'Signing in...';
+      authSubmitBtn.disabled = true;
+      loginStatus.textContent = authMode === 'register' ? 'Creating creator account...' : 'Signing in...';
       try {
+        const payload =
+          authMode === 'register'
+            ? {
+                action: 'register',
+                creator_name: document.getElementById('c-reg-name').value.trim(),
+                email: document.getElementById('c-reg-email').value.trim(),
+                phone: document.getElementById('c-auth-id').value.trim(),
+                password: document.getElementById('c-auth-password').value,
+                platform: document.getElementById('c-reg-platform').value,
+                followers: document.getElementById('c-reg-followers').value.trim(),
+                instagram_url: document.getElementById('c-reg-ig').value.trim(),
+                facebook_url: document.getElementById('c-reg-fb').value.trim(),
+                youtube_url: document.getElementById('c-reg-yt').value.trim(),
+                promo_code: document.getElementById('c-reg-code').value.trim().toUpperCase(),
+                creator_upi: document.getElementById('c-reg-upi').value.trim()
+              }
+            : {
+                action: 'login',
+                identifier: document.getElementById('c-auth-id').value.trim(),
+                password: document.getElementById('c-auth-password').value
+              };
+
         const res = await fetch('/api/creator-portal', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'login',
-            promo_code: document.getElementById('c-login-code').value.trim().toUpperCase(),
-            creator_pin: document.getElementById('c-login-pin').value.trim()
-          })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          loginStatus.textContent = data.error || 'Could not sign in.';
+          loginStatus.textContent = data.error || 'Could not authenticate.';
           return;
         }
         loginStatus.textContent = '';
+        authForm.reset();
+        setAuthMode('login');
         renderDashboard(data);
         if (!pollTimer) pollTimer = setInterval(() => loadCreatorSession(true), 20000);
-        showToast('Creator Dashboard ready!');
+        showToast('Welcome to Creator Studio!');
       } catch {
         loginStatus.textContent = 'Network error. Please try again.';
+      } finally {
+        authSubmitBtn.disabled = false;
       }
     });
 
@@ -387,21 +555,25 @@
       showToast('Copied your tracking referral link!');
     });
 
-    document.getElementById('c-upi-form')?.addEventListener('submit', async (e) => {
+    document.getElementById('c-profile-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const res = await fetch('/api/creator-portal', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'update_upi',
-          creator_upi: document.getElementById('c-upi-input').value.trim()
+          action: 'update_profile',
+          instagram_url: document.getElementById('c-prof-ig').value.trim(),
+          facebook_url: document.getElementById('c-prof-fb').value.trim(),
+          youtube_url: document.getElementById('c-prof-yt').value.trim(),
+          followers: document.getElementById('c-prof-followers').value.trim(),
+          creator_upi: document.getElementById('c-prof-upi').value.trim()
         })
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) return showToast(data.error || 'Could not update UPI.');
+      if (!res.ok || !data.ok) return showToast(data.error || 'Could not update profile.');
       renderDashboard(data);
-      showToast('Payout UPI saved!');
+      showToast('Social links & UPI updated!');
     });
 
     // Install PWA

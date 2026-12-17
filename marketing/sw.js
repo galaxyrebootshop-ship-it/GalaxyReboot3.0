@@ -1,4 +1,4 @@
-const MKT_CACHE = 'gr-marketing-v1';
+const MKT_CACHE = 'gr-marketing-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
