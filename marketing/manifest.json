@@ -1,0 +1,26 @@
+{
+  "id": "/marketing/",
+  "name": "Galaxy Reboot — Marketing Manager App",
+  "short_name": "GR Marketing",
+  "description": "Social Media & Creator Referral App for Facebook, Instagram & YouTube campaigns, promo codes, and payouts.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060b16",
+  "theme_color": "#0b1324",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "../assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

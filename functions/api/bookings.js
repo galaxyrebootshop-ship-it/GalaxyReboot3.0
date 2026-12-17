@@ -1,7 +1,7 @@
 // functions/api/bookings.js
 import { getSessionUser } from '../_lib/auth.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
-import { lookupAndCalculatePromo } from '../_lib/promo.js';
+import { cancelReferralEvent, lookupAndCalculatePromo, recordReferralEvent } from '../_lib/promo.js';
 
 async function ensureBookingsTable(db) {
   await db.prepare(`
@@ -112,6 +112,19 @@ export async function onRequestPost({ request, env }) {
       )
       .run();
 
+    if (promoCode) {
+      try {
+        await recordReferralEvent(env.DB, {
+          promoCode,
+          eventType: 'booking',
+          refCodeId: bookingCode,
+          customerName,
+          areaOrPin: area,
+          grossAmount: 0
+        });
+      } catch {}
+    }
+
     return Response.json({ ok: true, booking_code: bookingCode, promo_code: promoCode, created_at: createdAt }, { status: 201 });
   } catch (err) {
     return Response.json({ ok: false, error: err.message || 'Could not save booking.' }, { status: 400 });
@@ -129,7 +142,13 @@ export async function onRequestPut({ request, env }) {
   if (!id) {
     return Response.json({ ok: false, error: 'Missing booking id.' }, { status: 400 });
   }
+  const existing = await env.DB.prepare('SELECT booking_code, status FROM bookings WHERE id = ?').bind(id).first();
   await env.DB.prepare('UPDATE bookings SET status = ? WHERE id = ?').bind(status, id).run();
+  if (existing && status === 'Cancelled') {
+    try {
+      await cancelReferralEvent(env.DB, existing.booking_code);
+    } catch {}
+  }
   return Response.json({ ok: true });
 }
 
@@ -142,6 +161,12 @@ export async function onRequestDelete({ request, env }) {
   const id = Number(url.searchParams.get('id'));
   if (!id) {
     return Response.json({ ok: false, error: 'Missing booking id.' }, { status: 400 });
+  }
+  const existing = await env.DB.prepare('SELECT booking_code FROM bookings WHERE id = ?').bind(id).first();
+  if (existing) {
+    try {
+      await cancelReferralEvent(env.DB, existing.booking_code);
+    } catch {}
   }
   await env.DB.prepare('DELETE FROM bookings WHERE id = ?').bind(id).run();
   return Response.json({ ok: true });

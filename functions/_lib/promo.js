@@ -1,7 +1,35 @@
 // functions/_lib/promo.js
-// Shared promo & content-creator code validation + discount calculator.
+// Shared promo, social accounts, content-creator deal & transparent referral tracking helpers.
 
-async function ensurePromoTablesExist(db) {
+export async function ensureMarketingAndReferralTables(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS marketing_campaigns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      campaign_type TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Idea',
+      scheduled_date TEXT DEFAULT '',
+      target_url TEXT DEFAULT '',
+      caption_notes TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  `).run();
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS social_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      platform TEXT NOT NULL,
+      account_name TEXT NOT NULL,
+      handle TEXT NOT NULL,
+      profile_url TEXT DEFAULT '',
+      followers_count TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Active',
+      notes TEXT DEFAULT '',
+      updated_at TEXT NOT NULL
+    )
+  `).run();
+
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS promotions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,6 +52,11 @@ async function ensurePromoTablesExist(db) {
       platform TEXT NOT NULL,
       followers TEXT DEFAULT '',
       promo_code TEXT DEFAULT '',
+      creator_pin TEXT DEFAULT '',
+      creator_upi TEXT DEFAULT '',
+      target_referrals INTEGER NOT NULL DEFAULT 10,
+      reward_per_referral INTEGER NOT NULL DEFAULT 0,
+      commission_pct INTEGER NOT NULL DEFAULT 0,
       discount_offer TEXT DEFAULT '',
       payout_deal TEXT DEFAULT '',
       deal_status TEXT NOT NULL DEFAULT 'Outreach',
@@ -32,6 +65,61 @@ async function ensurePromoTablesExist(db) {
       created_at TEXT NOT NULL
     )
   `).run();
+
+  const cols = await db.prepare('PRAGMA table_info(creator_deals)').all();
+  const names = new Set((cols.results || []).map((c) => c.name));
+  if (!names.has('creator_pin')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN creator_pin TEXT DEFAULT ''").run();
+  }
+  if (!names.has('creator_upi')) {
+    await db.prepare("ALTER TABLE creator_deals ADD COLUMN creator_upi TEXT DEFAULT ''").run();
+  }
+  if (!names.has('target_referrals')) {
+    await db.prepare('ALTER TABLE creator_deals ADD COLUMN target_referrals INTEGER NOT NULL DEFAULT 10').run();
+  }
+  if (!names.has('reward_per_referral')) {
+    await db.prepare('ALTER TABLE creator_deals ADD COLUMN reward_per_referral INTEGER NOT NULL DEFAULT 0').run();
+  }
+  if (!names.has('commission_pct')) {
+    await db.prepare('ALTER TABLE creator_deals ADD COLUMN commission_pct INTEGER NOT NULL DEFAULT 0').run();
+  }
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS referral_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      creator_deal_id INTEGER NOT NULL,
+      creator_name TEXT NOT NULL,
+      promo_code TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      ref_code_id TEXT DEFAULT '',
+      customer_label TEXT DEFAULT '',
+      gross_amount INTEGER NOT NULL DEFAULT 0,
+      reward_amount INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'Confirmed',
+      payout_ref TEXT DEFAULT '',
+      paid_at TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  `).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_referral_events_deal ON referral_events(creator_deal_id, id)').run();
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creator_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token TEXT NOT NULL UNIQUE,
+      creator_deal_id INTEGER NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `).run();
+}
+
+export function maskCustomerLabel(name, areaOrPin) {
+  const parts = String(name || 'Customer').trim().split(/\s+/);
+  const first = parts[0] || 'Customer';
+  const lastInitial = parts[1] ? `${parts[1][0].toUpperCase()}.` : '';
+  const loc = String(areaOrPin || '').trim().slice(0, 24);
+  return `${first}${lastInitial ? ` ${lastInitial}` : ''}${loc ? ` (${loc})` : ''}`;
 }
 
 export function parseDiscountCalculation(discountText, subtotal = 0, shippingFee = 0) {
@@ -64,8 +152,18 @@ export async function lookupAndCalculatePromo(db, rawCode, subtotal = 0, shippin
   const code = String(rawCode || '').trim().toUpperCase().slice(0, 30);
   if (!code) return null;
 
-  await ensurePromoTablesExist(db);
+  await ensureMarketingAndReferralTables(db);
   const todayIso = new Date().toISOString().slice(0, 10);
+
+  const deal = await db
+    .prepare(
+      `SELECT id, creator_name, handle, promo_code, discount_offer, deal_status, reward_per_referral, commission_pct
+       FROM creator_deals
+       WHERE UPPER(promo_code) = ? AND deal_status = 'Active'
+       ORDER BY id DESC LIMIT 1`
+    )
+    .bind(code)
+    .first();
 
   const promo = await db
     .prepare(
@@ -84,30 +182,22 @@ export async function lookupAndCalculatePromo(db, rawCode, subtotal = 0, shippin
     const calc = parseDiscountCalculation(promo.discount_text, subtotal, shippingFee);
     return {
       valid: true,
-      source: 'promo',
+      source: deal ? 'creator' : 'promo',
+      creatorDealId: deal ? deal.id : null,
       code: promo.promo_code,
-      title: promo.title,
+      title: deal ? `${deal.creator_name} (${deal.handle})` : promo.title,
       discountText: promo.discount_text,
       discountAmount: calc.discountAmount,
       shippingDiscount: calc.shippingDiscount
     };
   }
 
-  const deal = await db
-    .prepare(
-      `SELECT id, creator_name, handle, promo_code, discount_offer, deal_status
-       FROM creator_deals
-       WHERE UPPER(promo_code) = ? AND deal_status = 'Active'
-       ORDER BY id DESC LIMIT 1`
-    )
-    .bind(code)
-    .first();
-
   if (deal) {
     const calc = parseDiscountCalculation(deal.discount_offer, subtotal, shippingFee);
     return {
       valid: true,
       source: 'creator',
+      creatorDealId: deal.id,
       code: deal.promo_code,
       title: `${deal.creator_name} (${deal.handle})`,
       discountText: deal.discount_offer || 'Creator Referral Applied',
@@ -116,5 +206,78 @@ export async function lookupAndCalculatePromo(db, rawCode, subtotal = 0, shippin
     };
   }
 
-  throw new Error(`Promo code "${code}" is invalid or inactive.`);
+  throw new Error(`Promo / referral code "${code}" is invalid or inactive.`);
+}
+
+export async function recordReferralEvent(
+  db,
+  { promoCode, eventType, refCodeId = '', customerName = '', areaOrPin = '', grossAmount = 0 }
+) {
+  const code = String(promoCode || '').trim().toUpperCase().slice(0, 30);
+  if (!code) return null;
+
+  await ensureMarketingAndReferralTables(db);
+  const deal = await db
+    .prepare(
+      `SELECT id, creator_name, promo_code, reward_per_referral, commission_pct, deal_status
+       FROM creator_deals
+       WHERE UPPER(promo_code) = ? AND deal_status = 'Active'
+       ORDER BY id DESC LIMIT 1`
+    )
+    .bind(code)
+    .first();
+
+  if (!deal) return null;
+
+  const isConversion = eventType === 'order' || eventType === 'booking';
+  const gross = Math.max(0, Math.round(Number(grossAmount) || 0));
+  const fixedReward = Math.max(0, Number(deal.reward_per_referral) || 0);
+  const commPct = Math.max(0, Number(deal.commission_pct) || 0);
+  const rewardAmount = isConversion
+    ? fixedReward + (eventType === 'order' ? Math.round((gross * commPct) / 100) : 0)
+    : 0;
+
+  const createdAt = new Date().toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
+  const customerLabel = isConversion ? maskCustomerLabel(customerName, areaOrPin) : 'Website Visitor';
+  const status = isConversion ? 'Confirmed' : 'Tracked';
+
+  await db
+    .prepare(
+      `INSERT INTO referral_events (
+        creator_deal_id, creator_name, promo_code, event_type, ref_code_id,
+        customer_label, gross_amount, reward_amount, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      deal.id,
+      deal.creator_name,
+      deal.promo_code,
+      String(eventType || 'code_applied').slice(0, 30),
+      String(refCodeId || '').slice(0, 40),
+      customerLabel,
+      gross,
+      rewardAmount,
+      status,
+      createdAt
+    )
+    .run();
+
+  return { creatorDealId: deal.id, rewardAmount, status };
+}
+
+export async function cancelReferralEvent(db, refCodeId) {
+  const ref = String(refCodeId || '').trim();
+  if (!ref) return;
+  await ensureMarketingAndReferralTables(db);
+  await db
+    .prepare("UPDATE referral_events SET status = 'Cancelled' WHERE ref_code_id = ? AND status != 'Paid'")
+    .bind(ref)
+    .run();
 }

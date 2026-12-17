@@ -2,7 +2,7 @@
 import { getSessionUser } from '../_lib/auth.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 import { ensureProductsTableAndColumns } from '../_lib/product-schema.js';
-import { lookupAndCalculatePromo } from '../_lib/promo.js';
+import { cancelReferralEvent, lookupAndCalculatePromo, recordReferralEvent } from '../_lib/promo.js';
 import { ensureSellerTables } from '../_lib/seller-auth.js';
 
 async function ensureOrdersTable(db) {
@@ -482,6 +482,18 @@ export async function onRequestPost({ request, env }) {
       .run();
 
     const orderId = Number(orderInsertRes.meta?.last_row_id || 0);
+    if (promoCode) {
+      try {
+        await recordReferralEvent(env.DB, {
+          promoCode,
+          eventType: 'order',
+          refCodeId: orderCode,
+          customerName,
+          areaOrPin: pincode,
+          grossAmount: subtotal
+        });
+      } catch {}
+    }
     const sellerItems = verifiedItems.filter((i) => i.seller_id);
     if (sellerItems.length > 0) {
       try {
@@ -592,13 +604,16 @@ export async function onRequestPut({ request, env }) {
     return Response.json({ ok: false, error: 'Missing order id.' }, { status: 400 });
   }
 
-  const existing = await env.DB.prepare('SELECT status, items_json FROM orders WHERE id = ?').bind(id).first();
+  const existing = await env.DB.prepare('SELECT order_code, status, items_json FROM orders WHERE id = ?').bind(id).first();
   if (!existing) {
     return Response.json({ ok: false, error: 'Order not found.' }, { status: 404 });
   }
 
   if (existing.status !== 'Cancelled' && status === 'Cancelled') {
     await restoreOrderStock(env.DB, existing.items_json);
+    try {
+      await cancelReferralEvent(env.DB, existing.order_code);
+    } catch {}
     try {
       await ensureSellerTables(env.DB);
       await env.DB.prepare(
@@ -635,9 +650,14 @@ export async function onRequestDelete({ request, env }) {
     return Response.json({ ok: false, error: 'Missing order id.' }, { status: 400 });
   }
 
-  const existing = await env.DB.prepare('SELECT status, items_json FROM orders WHERE id = ?').bind(id).first();
+  const existing = await env.DB.prepare('SELECT order_code, status, items_json FROM orders WHERE id = ?').bind(id).first();
   if (existing && existing.status !== 'Cancelled') {
     await restoreOrderStock(env.DB, existing.items_json);
+  }
+  if (existing) {
+    try {
+      await cancelReferralEvent(env.DB, existing.order_code);
+    } catch {}
   }
   try {
     await ensureSellerTables(env.DB);

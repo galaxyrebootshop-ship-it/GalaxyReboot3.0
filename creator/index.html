@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1324" />
+  <title>Galaxy Reboot — Content Creator Referral App</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .creator-shell { max-width: 1080px; margin: 0 auto; padding: 24px 18px 72px; }
+    .creator-topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 22px;
+    }
+    .creator-auth-card { max-width: 440px; margin: 52px auto; }
+    .creator-stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px;
+    }
+    .creator-feed-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px;
+    }
+    .creator-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+      padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .badge-soft {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      background: rgba(56, 189, 248, 0.14); color: var(--brand-cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .creator-alert-bar {
+      padding: 14px 16px; border-radius: 14px; margin-bottom: 18px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .progress-track {
+      height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); border-radius: 999px; transition: width 0.35s ease;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+  <div class="creator-shell">
+    <header class="creator-topbar">
+      <div class="brand-link">
+        <span class="logo-badge"><img src="../assets/logo.png" alt="Galaxy Reboot" /></span>
+        <span class="brand-text">
+          <span class="brand-name">Galaxy Reboot — Creator App</span>
+          <span class="brand-tag">LIVE REFERRALS • TARGETS • PAYOUTS</span>
+        </span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="install-btn visible" id="creator-install-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install App
+        </button>
+        <a href="../#shop" class="btn btn-ghost btn-sm">Store ↗</a>
+        <button type="button" id="creator-logout-btn" class="btn btn-ghost btn-sm hidden">Log Out</button>
+      </div>
+    </header>
+
+    <!-- Creator Login -->
+    <section id="creator-login-gate" class="booking-card creator-auth-card" style="padding:26px;">
+      <h2 style="font-family:var(--font-display); margin-bottom:8px;">Content Creator Sign In</h2>
+      <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:16px;">
+        Track every referral in real time. Log in with your <strong>Referral Code</strong> and <strong>Creator PIN</strong> given by Galaxy Reboot Marketing Team.
+      </p>
+      <form id="creator-login-form" class="auth-modal-form">
+        <div class="field">
+          <label for="c-login-code">Your Referral Code</label>
+          <input id="c-login-code" type="text" placeholder="e.g. SUBHAM10" style="text-transform:uppercase;" required />
+        </div>
+        <div class="field">
+          <label for="c-login-pin">Creator PIN</label>
+          <input id="c-login-pin" type="password" placeholder="Enter your 6-char Creator PIN" required />
+        </div>
+        <button type="submit" id="c-login-btn" class="btn btn-primary" style="width:100%; margin-top:6px;">
+          Open Creator Dashboard →
+        </button>
+      </form>
+      <div id="c-login-status" style="margin-top:10px; font-size:0.86rem; color:#fca5a5;"></div>
+    </section>
+
+    <!-- Main Creator Dashboard -->
+    <main id="creator-dashboard" class="hidden">
+      <div id="creator-new-alert" class="creator-alert-bar hidden">
+        <span id="creator-new-alert-text">New referral received!</span>
+        <button type="button" id="creator-alert-dismiss" class="btn btn-ghost btn-sm">Dismiss</button>
+      </div>
+
+      <!-- Main Section: Profile & Live Goal Tracker -->
+      <section class="booking-card" style="margin-bottom:20px; padding:22px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+          <div>
+            <span class="badge-soft" id="c-platform-badge">Instagram Creator</span>
+            <h2 id="c-name-heading" style="font-family:var(--font-display); margin-top:6px;">Welcome</h2>
+            <div id="c-deal-summary" style="font-size:0.88rem; color:var(--text-secondary);"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="c-refresh-btn" class="btn btn-ghost btn-sm">Refresh Live Count</button>
+            <button type="button" id="c-copy-code-btn" class="btn btn-ghost btn-sm">Copy Code</button>
+            <button type="button" id="c-copy-link-btn" class="btn btn-primary btn-sm">Copy Share Link</button>
+          </div>
+        </div>
+
+        <div class="creator-stats-grid">
+          <div class="trust-mini-card"><strong id="c-stat-confirmed">0</strong><span>Confirmed Referrals</span></div>
+          <div class="trust-mini-card"><strong id="c-stat-visits">0</strong><span>Link Opens / Code Checks</span></div>
+          <div class="trust-mini-card"><strong id="c-stat-earned">₹0</strong><span>Total Earned</span></div>
+          <div class="trust-mini-card"><strong id="c-stat-pending">₹0</strong><span>Pending Payout</span></div>
+          <div class="trust-mini-card"><strong id="c-stat-paid">₹0</strong><span>Paid Already</span></div>
+        </div>
+
+        <!-- Milestone Progress -->
+        <div style="padding:14px 16px; border-radius:14px; background:rgba(15,23,42,0.55); border:1px solid var(--border-subtle);">
+          <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:700;">
+            <span id="c-target-label">Referral Target: 0 / 10 completed</span>
+            <span id="c-target-pct" style="color:#6ee7b7;">0%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="c-target-fill" style="width:0%"></div></div>
+          <div id="c-share-preview" style="font-size:0.8rem; color:var(--text-muted); margin-top:8px; word-break:break-all;"></div>
+        </div>
+      </section>
+
+      <!-- Payout Settings & Deliverables -->
+      <section class="form-grid two-col" style="margin-bottom:22px; gap:16px;">
+        <form id="c-upi-form" class="booking-card" style="padding:18px;">
+          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:6px;">Your Payout UPI Details</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
+            Galaxy Reboot transfers verified referral earnings directly to your UPI ID below.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="c-upi-input" type="text" placeholder="e.g. yourname@okicici" style="flex:1; min-width:180px; padding:9px 12px; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface); color:var(--text-primary);" />
+            <button type="submit" class="btn btn-primary btn-sm">Save UPI</button>
+          </div>
+        </form>
+
+        <div class="booking-card" style="padding:18px;">
+          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:6px;">Campaign Deliverables &amp; Offer</h3>
+          <div id="c-deliverables-box" style="font-size:0.86rem; color:var(--text-secondary); line-height:1.55;"></div>
+        </div>
+      </section>
+
+      <!-- Transparent Referral Activity Log -->
+      <section>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <h3 style="font-family:var(--font-display);">Live Transparent Referral Log (Auto-Syncs every 20s)</h3>
+          <span id="c-sync-time" style="font-size:0.78rem; color:var(--text-muted);">Synced just now</span>
+        </div>
+        <div id="creator-events-list" class="creator-feed-grid"></div>
+      </section>
+
+      <footer class="booking-card" style="margin-top:30px; padding:18px;">
+        <div id="creator-install-banner" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <strong>📲 Install Content Creator App</strong>
+            <div style="font-size:0.8rem; color:var(--text-muted);">Keep this tracker on your home screen for instant live referral updates.</div>
+          </div>
+          <button type="button" id="creator-footer-install-btn" class="btn btn-primary btn-sm">Install App Now</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const loginGate = document.getElementById('creator-login-gate');
+    const dashboard = document.getElementById('creator-dashboard');
+    const logoutBtn = document.getElementById('creator-logout-btn');
+    const loginForm = document.getElementById('creator-login-form');
+    const loginStatus = document.getElementById('c-login-status');
+    const toastEl = document.getElementById('toast');
+
+    let currentCreator = null;
+    let pollTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    function playNotifyTone() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch {}
+    }
+
+    function renderDashboard(data) {
+      const c = data.creator;
+      const st = data.stats || {};
+      const events = data.events || [];
+      currentCreator = c;
+
+      loginGate.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+
+      document.getElementById('c-platform-badge').textContent = `${c.platform} Partner • ${c.deal_status}`;
+      document.getElementById('c-name-heading').textContent = `${c.creator_name} (${c.handle})`;
+      document.getElementById('c-deal-summary').textContent =
+        `Code: ${c.promo_code} • Audience Offer: ${c.discount_offer || 'Special Discount'} • Rate: ₹${c.reward_per_referral}/ref + ${c.commission_pct}% order share`;
+
+      const confirmed = Number(st.confirmedReferrals || 0);
+      const target = Math.max(1, Number(c.target_referrals) || 10);
+      const pct = Math.min(100, Math.round((confirmed / target) * 100));
+
+      document.getElementById('c-stat-confirmed').textContent = String(confirmed);
+      document.getElementById('c-stat-visits').textContent = String(st.visitCount || 0);
+      document.getElementById('c-stat-earned').textContent = `₹${Number(st.totalEarned || 0).toLocaleString('en-IN')}`;
+      document.getElementById('c-stat-pending').textContent = `₹${Number(st.pendingPayout || 0).toLocaleString('en-IN')}`;
+      document.getElementById('c-stat-paid').textContent = `₹${Number(st.paidAmount || 0).toLocaleString('en-IN')}`;
+
+      const remaining = Math.max(0, target - confirmed);
+      document.getElementById('c-target-label').textContent =
+        remaining === 0
+          ? `🎉 Target Achieved! (${confirmed} / ${target} referrals)`
+          : `Goal Progress: ${confirmed} / ${target} referrals (${remaining} left)`;
+      document.getElementById('c-target-pct').textContent = `${pct}%`;
+      document.getElementById('c-target-fill').style.width = `${pct}%`;
+
+      const shareLink = `${window.location.origin}/?ref=${encodeURIComponent(c.promo_code || '')}`;
+      document.getElementById('c-share-preview').textContent = `Share Link: ${shareLink}`;
+      document.getElementById('c-upi-input').value = c.creator_upi || '';
+      document.getElementById('c-deliverables-box').textContent =
+        `${c.deliverables || 'Share your referral link & promo code in your reel/video.'}${c.payout_deal ? ` • Deal Note: ${c.payout_deal}` : ''}`;
+
+      // Check for new referrals since last check
+      const seenKey = `gr_creator_seen_${c.promo_code}`;
+      const prevSeen = Number(localStorage.getItem(seenKey) || '-1');
+      if (prevSeen >= 0 && confirmed > prevSeen) {
+        const diff = confirmed - prevSeen;
+        const alertBar = document.getElementById('creator-new-alert');
+        document.getElementById('creator-new-alert-text').textContent =
+          `🔔 +${diff} New Confirmed Referral${diff > 1 ? 's' : ''}! Total: ${confirmed} (${st.pendingPayout > 0 ? `₹${st.pendingPayout} pending payout` : ''})`;
+        alertBar.classList.remove('hidden');
+        playNotifyTone();
+      }
+      localStorage.setItem(seenKey, String(confirmed));
+      document.getElementById('c-sync-time').textContent = `Last synced: ${new Date().toLocaleTimeString('en-IN')}`;
+
+      const listBox = document.getElementById('creator-events-list');
+      listBox.innerHTML = '';
+      if (!events.length) {
+        listBox.textContent = 'No referrals tracked under your code yet. Share your link in your Reels/Videos to see live activity here!';
+        return;
+      }
+
+      events.forEach((ev) => {
+        const card = document.createElement('article');
+        card.className = 'creator-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft';
+        const typeMap = { order: 'Store Order', booking: 'Service Booking', link_visit: 'Link Visit', code_applied: 'Code Checked' };
+        b1.textContent = typeMap[ev.event_type] || ev.event_type;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft';
+        b2.style.color = ev.status === 'Paid' ? '#6ee7b7' : (ev.status === 'Cancelled' ? '#fca5a5' : '#7dd3fc');
+        b2.textContent = ev.status;
+        top.append(b1, b2);
+
+        const title = document.createElement('strong');
+        title.textContent = ev.ref_code_id ? `${ev.ref_code_id} • ${ev.customer_label || 'Customer'}` : (ev.customer_label || 'Website Visitor');
+
+        const meta = document.createElement('div');
+        meta.style.cssText = 'font-size:0.82rem; color:var(--text-secondary);';
+        meta.textContent = `${ev.created_at}${ev.gross_amount ? ` • Order Value: ₹${ev.gross_amount}` : ''}`;
+
+        const earn = document.createElement('div');
+        earn.style.cssText = 'font-size:0.86rem; font-weight:700; color:#6ee7b7;';
+        earn.textContent =
+          ev.status === 'Cancelled'
+            ? '₹0 (Order/Booking Cancelled)'
+            : ev.reward_amount > 0
+              ? `Your Reward: +₹${ev.reward_amount}${ev.payout_ref ? ` (Paid • UTR: ${ev.payout_ref})` : ''}`
+              : 'Engagement tracked';
+
+        card.append(top, title, meta, earn);
+        listBox.appendChild(card);
+      });
+    }
+
+    async function loadCreatorSession(quiet = false) {
+      try {
+        const res = await fetch('/api/creator-portal', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.ok && data.authenticated && data.creator) {
+          renderDashboard(data);
+          if (!pollTimer) {
+            pollTimer = setInterval(() => loadCreatorSession(true), 20000);
+          }
+        } else if (!quiet) {
+          loginGate.classList.remove('hidden');
+          dashboard.classList.add('hidden');
+          logoutBtn.classList.add('hidden');
+        }
+      } catch {}
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginStatus.textContent = 'Signing in...';
+      try {
+        const res = await fetch('/api/creator-portal', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'login',
+            promo_code: document.getElementById('c-login-code').value.trim().toUpperCase(),
+            creator_pin: document.getElementById('c-login-pin').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          loginStatus.textContent = data.error || 'Could not sign in.';
+          return;
+        }
+        loginStatus.textContent = '';
+        renderDashboard(data);
+        if (!pollTimer) pollTimer = setInterval(() => loadCreatorSession(true), 20000);
+        showToast('Creator Dashboard ready!');
+      } catch {
+        loginStatus.textContent = 'Network error. Please try again.';
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await fetch('/api/creator-portal', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout' })
+      });
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      currentCreator = null;
+      dashboard.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+      loginGate.classList.remove('hidden');
+    });
+
+    document.getElementById('creator-alert-dismiss')?.addEventListener('click', () => {
+      document.getElementById('creator-new-alert').classList.add('hidden');
+    });
+
+    document.getElementById('c-refresh-btn')?.addEventListener('click', async () => {
+      await loadCreatorSession(false);
+      showToast('Synced latest referrals!');
+    });
+
+    document.getElementById('c-copy-code-btn')?.addEventListener('click', () => {
+      if (!currentCreator?.promo_code) return;
+      navigator.clipboard?.writeText(currentCreator.promo_code);
+      showToast(`Copied code: ${currentCreator.promo_code}`);
+    });
+
+    document.getElementById('c-copy-link-btn')?.addEventListener('click', () => {
+      if (!currentCreator?.promo_code) return;
+      const link = `${window.location.origin}/?ref=${encodeURIComponent(currentCreator.promo_code)}`;
+      navigator.clipboard?.writeText(link);
+      showToast('Copied your tracking referral link!');
+    });
+
+    document.getElementById('c-upi-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/creator-portal', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_upi',
+          creator_upi: document.getElementById('c-upi-input').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Could not update UPI.');
+      renderDashboard(data);
+      showToast('Payout UPI saved!');
+    });
+
+    // Install PWA
+    let creatorPrompt = null;
+    const cInstallBtn = document.getElementById('creator-install-btn');
+    const cFooterInstallBtn = document.getElementById('creator-footer-install-btn');
+    const cInstallBanner = document.getElementById('creator-install-banner');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) {
+      cInstallBtn?.classList.remove('visible');
+      cInstallBanner?.classList.add('hidden');
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      creatorPrompt = e;
+    });
+    async function triggerCreatorInstall() {
+      if (creatorPrompt) {
+        creatorPrompt.prompt();
+        await creatorPrompt.userChoice.catch(() => null);
+        creatorPrompt = null;
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      showToast(isIos ? 'On iPhone/iPad: tap Share (↑) → "Add to Home Screen".' : 'Tap browser menu (⋮) → "Install app".');
+    }
+    cInstallBtn?.addEventListener('click', triggerCreatorInstall);
+    cFooterInstallBtn?.addEventListener('click', triggerCreatorInstall);
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    loadCreatorSession(false);
+  </script>
+</body>
+</html>

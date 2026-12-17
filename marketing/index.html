@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Galaxy Reboot — Social Media &amp; Creator Studio</title>
+  <meta name="theme-color" content="#0b1324" />
+  <title>Galaxy Reboot — Marketing Manager App (FB • IG • YT)</title>
   <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -14,21 +17,27 @@
   />
   <link rel="stylesheet" href="../styles.css" />
   <style>
-    .mkt-shell { max-width: 1120px; margin: 0 auto; padding: 28px 20px 72px; }
+    .mkt-shell { max-width: 1140px; margin: 0 auto; padding: 24px 18px 72px; }
     .mkt-topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 26px;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 22px;
     }
-    .mkt-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    .mkt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
     .mkt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
     .mkt-card {
       background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
       padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
-    .mkt-login-box { max-width: 420px; margin: 72px auto; }
+    .mkt-login-box { max-width: 430px; margin: 56px auto; }
     .badge-soft {
       display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
       background: rgba(56, 189, 248, 0.14); color: var(--brand-cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .progress-track {
+      height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); border-radius: 999px;
     }
     .hidden { display: none !important; }
   </style>
@@ -42,13 +51,18 @@
       <div class="brand-link">
         <span class="logo-badge"><img src="../assets/logo.png" alt="Galaxy Reboot" /></span>
         <span class="brand-text">
-          <span class="brand-name">Galaxy Reboot — Marketing Studio</span>
-          <span class="brand-tag">SOCIAL MEDIA • CREATOR DEALS • PROMOTIONS</span>
+          <span class="brand-name">Galaxy Reboot — Marketing App</span>
+          <span class="brand-tag">FACEBOOK • INSTAGRAM • YOUTUBE &amp; CREATORS</span>
         </span>
       </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="../" class="btn btn-ghost btn-sm">← Back to Website</a>
-        <button type="button" id="mkt-logout-btn" class="btn btn-ghost btn-sm hidden">Lock Studio</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="install-btn visible" id="mkt-install-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install App
+        </button>
+        <a href="../creator/" target="_blank" class="btn btn-ghost btn-sm">Creator App ↗</a>
+        <a href="../" class="btn btn-ghost btn-sm">Website ↗</a>
+        <button type="button" id="mkt-logout-btn" class="btn btn-ghost btn-sm hidden">Lock App</button>
       </div>
     </header>
 
@@ -56,7 +70,7 @@
     <section id="mkt-login-gate" class="booking-card mkt-login-box" style="padding:26px;">
       <h2 style="font-family:var(--font-display); margin-bottom:8px;">Social Media Manager Login</h2>
       <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:16px;">
-        Enter your <code>MARKETING_SECRET</code> password to manage social campaigns, creator deals, and promotional offers.
+        Enter your <code>MARKETING_SECRET</code> password to manage Facebook, Instagram &amp; YouTube accounts, creator collaborations, referral codes, and payouts.
       </p>
       <form id="mkt-login-form">
         <div class="field">
@@ -64,7 +78,7 @@
           <input type="password" id="mkt-secret-input" placeholder="Enter MARKETING_SECRET" required />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%; margin-top:14px;">
-          Unlock Marketing Studio →
+          Unlock Marketing App →
         </button>
       </form>
     </section>
@@ -72,33 +86,220 @@
     <!-- Main Marketing Dashboard -->
     <main id="mkt-dashboard" class="hidden">
       <div class="mkt-tabs">
-        <button type="button" class="tab-btn active" data-pane="campaigns">Social Media Campaigns</button>
-        <button type="button" class="tab-btn" data-pane="deals">Content Creator Deals</button>
-        <button type="button" class="tab-btn" data-pane="promos">Promotions &amp; Offer Codes</button>
+        <button type="button" class="tab-btn active" data-pane="deals">Creator Deals &amp; Referrals</button>
+        <button type="button" class="tab-btn" data-pane="referrals">Referral Ledger &amp; Payouts</button>
+        <button type="button" class="tab-btn" data-pane="accounts">FB / IG / YT Accounts</button>
+        <button type="button" class="tab-btn" data-pane="campaigns">Content Planner</button>
+        <button type="button" class="tab-btn" data-pane="promos">Promo Offers</button>
       </div>
 
-      <!-- Pane 1: Social Media Campaigns -->
-      <section id="pane-campaigns">
+      <!-- Pane 1: Creator Collaborations & Referral Targets -->
+      <section id="pane-deals">
+        <form id="deal-form" class="booking-card" style="margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 id="deal-form-title" style="font-family:var(--font-display);">Add Creator Collaboration &amp; Referral Code</h3>
+            <button type="button" id="deal-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="deal-id" />
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="deal-name">Content Creator Name</label>
+              <input type="text" id="deal-name" placeholder="e.g. Subham Tech" required />
+            </div>
+            <div class="field">
+              <label for="deal-handle">Channel / Page Handle</label>
+              <input type="text" id="deal-handle" placeholder="e.g. @subhamtech_wb" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-platform">Platform (Social Only)</label>
+              <select id="deal-platform">
+                <option value="Instagram">Instagram</option>
+                <option value="YouTube">YouTube</option>
+                <option value="Facebook">Facebook</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="deal-followers">Followers / Subscribers</label>
+              <input type="text" id="deal-followers" placeholder="e.g. 24K followers" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-code">Creator Referral Code (Auto-generated if blank)</label>
+              <input type="text" id="deal-code" placeholder="e.g. SUBHAM10" style="text-transform:uppercase;" />
+            </div>
+            <div class="field">
+              <label for="deal-pin">Creator App PIN (For /creator/ Login — Auto if blank)</label>
+              <input type="text" id="deal-pin" placeholder="e.g. 6-char PIN for Creator App" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-target">Referral Target (Goal Count)</label>
+              <input type="number" id="deal-target" min="1" value="10" />
+            </div>
+            <div class="field">
+              <label for="deal-reward">Fixed ₹ Earned Per Confirmed Referral</label>
+              <input type="number" id="deal-reward" min="0" value="100" placeholder="e.g. 100" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-comm-pct">Extra Commission % on Store Orders (Optional)</label>
+              <input type="number" id="deal-comm-pct" min="0" max="50" value="5" placeholder="e.g. 5" />
+            </div>
+            <div class="field">
+              <label for="deal-offer">Customer Discount Offer</label>
+              <input type="text" id="deal-offer" placeholder="e.g. ₹150 OFF or 10% OFF" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-upi">Creator UPI ID (For Payouts)</label>
+              <input type="text" id="deal-upi" placeholder="e.g. subham@okicici" />
+            </div>
+            <div class="field">
+              <label for="deal-status">Collaboration Status</label>
+              <select id="deal-status">
+                <option value="Active">Active (Code Live)</option>
+                <option value="Outreach">Outreach</option>
+                <option value="Negotiating">Negotiating</option>
+                <option value="Completed">Completed (Ended)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="deal-payout">Paid Promotion / Barter Notes</label>
+              <input type="text" id="deal-payout" placeholder="e.g. ₹1,000 Reel fee + ₹100/referral" />
+            </div>
+            <div class="field">
+              <label for="deal-link">Creator Reel / Video Link</label>
+              <input type="url" id="deal-link" placeholder="https://instagram.com/reel/..." />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="deal-deliverables">Deliverables / Rules</label>
+            <input type="text" id="deal-deliverables" placeholder="e.g. 1 IG Reel + Story link + pinned comment with referral code" />
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Creator &amp; Generate Access →</button>
+        </form>
+        <div id="deals-list" class="mkt-grid"></div>
+      </section>
+
+      <!-- Pane 2: Transparent Referral Tracking Ledger -->
+      <section id="pane-referrals" class="hidden">
+        <div class="booking-card" style="margin-bottom:18px;padding:18px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <h3 style="font-family:var(--font-display);">Transparent Referral Ledger</h3>
+              <p style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px;">
+                Every link open, store order, and doorstep booking verified in D1 — synced live with each creator's app.
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="ref-filter-creator" style="padding:8px 12px;border-radius:10px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);">
+                <option value="ALL">All Creators</option>
+              </select>
+              <button type="button" id="ref-refresh-btn" class="btn btn-ghost btn-sm">Refresh</button>
+            </div>
+          </div>
+        </div>
+        <div id="referrals-list" class="mkt-grid"></div>
+      </section>
+
+      <!-- Pane 3: Brand Accounts (Strictly Facebook, Instagram, YouTube) -->
+      <section id="pane-accounts" class="hidden">
+        <form id="account-form" class="booking-card" style="margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 id="account-form-title" style="font-family:var(--font-display);">Manage Facebook / Instagram / YouTube Account</h3>
+            <button type="button" id="account-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="acc-id" />
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="acc-platform">Platform</label>
+              <select id="acc-platform">
+                <option value="Instagram">Instagram</option>
+                <option value="Facebook">Facebook</option>
+                <option value="YouTube">YouTube</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="acc-name">Page / Channel Name</label>
+              <input type="text" id="acc-name" placeholder="e.g. Galaxy Reboot Official" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="acc-handle">Handle / Username</label>
+              <input type="text" id="acc-handle" placeholder="e.g. @galaxy_reboot" required />
+            </div>
+            <div class="field">
+              <label for="acc-followers">Followers / Subscribers Count</label>
+              <input type="text" id="acc-followers" placeholder="e.g. 12.5K" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="acc-url">Direct Profile / Studio Link</label>
+              <input type="url" id="acc-url" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label for="acc-status">Status</label>
+              <select id="acc-status">
+                <option value="Active">Active</option>
+                <option value="Growing">Growing</option>
+                <option value="Monetized">Monetized</option>
+                <option value="Paused">Paused</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="acc-notes">Manager Notes / Content Focus</label>
+            <textarea id="acc-notes" rows="2" placeholder="Posting schedule, Bio link status, pinned reels..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Social Account →</button>
+        </form>
+        <div id="accounts-list" class="mkt-grid"></div>
+      </section>
+
+      <!-- Pane 4: Social Media Campaigns (Strictly FB, IG, YT) -->
+      <section id="pane-campaigns" class="hidden">
         <form id="campaign-form" class="booking-card" style="margin-bottom:24px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-            <h3 id="campaign-form-title" style="font-family:var(--font-display);">Plan Social Media Post / Ad</h3>
+            <h3 id="campaign-form-title" style="font-family:var(--font-display);">Plan Post / Reel / Paid Ad</h3>
             <button type="button" id="campaign-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
           </div>
           <input type="hidden" id="camp-id" />
 
           <div class="form-grid two-col">
             <div class="field">
-              <label for="camp-title">Campaign / Post Title</label>
+              <label for="camp-title">Post / Campaign Title</label>
               <input type="text" id="camp-title" placeholder="e.g. Kalyani Doorstep SSD Upgrade Reel" required />
             </div>
             <div class="field">
-              <label for="camp-platform">Platform</label>
+              <label for="camp-platform">Platform (FB / IG / YT Only)</label>
               <select id="camp-platform">
                 <option value="Instagram">Instagram</option>
                 <option value="Facebook">Facebook</option>
                 <option value="YouTube">YouTube</option>
-                <option value="WhatsApp Status">WhatsApp Status</option>
-                <option value="Google Ads">Google Ads</option>
               </select>
             </div>
           </div>
@@ -108,10 +309,10 @@
               <label for="camp-type">Content Type</label>
               <select id="camp-type">
                 <option value="Reel / Short">Reel / Short</option>
+                <option value="YouTube Video">YouTube Long Video</option>
                 <option value="Carousel / Post">Carousel / Post</option>
+                <option value="Paid Boost / Collab">Paid Boost / Collab</option>
                 <option value="Story">Story</option>
-                <option value="Paid Ad">Paid Ad</option>
-                <option value="Giveaway">Giveaway</option>
               </select>
             </div>
             <div class="field">
@@ -131,100 +332,22 @@
               <input type="date" id="camp-date" />
             </div>
             <div class="field">
-              <label for="camp-url">Post / Landing URL (Optional)</label>
-              <input type="url" id="camp-url" placeholder="https://instagram.com/..." />
+              <label for="camp-url">Published Video / Post URL</label>
+              <input type="url" id="camp-url" placeholder="https://..." />
             </div>
           </div>
 
           <div class="field" style="margin-top:12px;">
-            <label for="camp-notes">Caption / Hook / CTA Notes</label>
-            <textarea id="camp-notes" rows="2" placeholder="Target audience, hashtags, CTA, or ad budget note..."></textarea>
+            <label for="camp-notes">Caption / Hook / Ad Budget Notes</label>
+            <textarea id="camp-notes" rows="2" placeholder="Hashtags, CTA, target audience, ad spend..."></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Campaign →</button>
+          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Content Plan →</button>
         </form>
         <div id="campaigns-list" class="mkt-grid"></div>
       </section>
 
-      <!-- Pane 2: Content Creator Deals -->
-      <section id="pane-deals" class="hidden">
-        <form id="deal-form" class="booking-card" style="margin-bottom:24px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-            <h3 id="deal-form-title" style="font-family:var(--font-display);">Add Content Creator Deal</h3>
-            <button type="button" id="deal-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
-          </div>
-          <input type="hidden" id="deal-id" />
-
-          <div class="form-grid two-col">
-            <div class="field">
-              <label for="deal-name">Creator Name</label>
-              <input type="text" id="deal-name" placeholder="e.g. Subham Tech" required />
-            </div>
-            <div class="field">
-              <label for="deal-handle">Handle / Channel</label>
-              <input type="text" id="deal-handle" placeholder="e.g. @subhamtech_wb" required />
-            </div>
-          </div>
-
-          <div class="form-grid two-col" style="margin-top:12px;">
-            <div class="field">
-              <label for="deal-platform">Platform</label>
-              <select id="deal-platform">
-                <option value="Instagram">Instagram</option>
-                <option value="YouTube">YouTube</option>
-                <option value="Facebook">Facebook</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="deal-followers">Followers / Avg Views</label>
-              <input type="text" id="deal-followers" placeholder="e.g. 24K followers" />
-            </div>
-          </div>
-
-          <div class="form-grid two-col" style="margin-top:12px;">
-            <div class="field">
-              <label for="deal-code">Creator Promo Code</label>
-              <input type="text" id="deal-code" placeholder="e.g. SUBHAM10" />
-            </div>
-            <div class="field">
-              <label for="deal-offer">Audience Offer / Discount</label>
-              <input type="text" id="deal-offer" placeholder="e.g. ₹150 OFF Laptop Service" />
-            </div>
-          </div>
-
-          <div class="form-grid two-col" style="margin-top:12px;">
-            <div class="field">
-              <label for="deal-payout">Creator Payout / Barter Deal</label>
-              <input type="text" id="deal-payout" placeholder="e.g. ₹1,500 + Free PC Service" />
-            </div>
-            <div class="field">
-              <label for="deal-status">Deal Status</label>
-              <select id="deal-status">
-                <option value="Outreach">Outreach</option>
-                <option value="Negotiating">Negotiating</option>
-                <option value="Active">Active</option>
-                <option value="Completed">Completed</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-grid two-col" style="margin-top:12px;">
-            <div class="field">
-              <label for="deal-deliverables">Deliverables</label>
-              <input type="text" id="deal-deliverables" placeholder="e.g. 1 Reel + 2 Story mentions" />
-            </div>
-            <div class="field">
-              <label for="deal-link">Published Post / Video Link</label>
-              <input type="url" id="deal-link" placeholder="https://..." />
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Creator Deal →</button>
-        </form>
-        <div id="deals-list" class="mkt-grid"></div>
-      </section>
-
-      <!-- Pane 3: Promotions & Offer Codes -->
+      <!-- Pane 5: Promotions & General Offer Codes -->
       <section id="pane-promos" class="hidden">
         <form id="promo-form" class="booking-card" style="margin-bottom:24px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
@@ -240,23 +363,22 @@
             </div>
             <div class="field">
               <label for="promo-code">Promo Code</label>
-              <input type="text" id="promo-code" placeholder="e.g. COOL200" required />
+              <input type="text" id="promo-code" placeholder="e.g. COOL200" style="text-transform:uppercase;" required />
             </div>
           </div>
 
           <div class="form-grid two-col" style="margin-top:12px;">
             <div class="field">
-              <label for="promo-discount">Discount / Deal Details</label>
-              <input type="text" id="promo-discount" placeholder="e.g. ₹200 OFF Full Thermal Service" required />
+              <label for="promo-discount">Discount Offer</label>
+              <input type="text" id="promo-discount" placeholder="e.g. ₹200 OFF or 10% OFF" required />
             </div>
             <div class="field">
-              <label for="promo-channel">Target Channel</label>
+              <label for="promo-channel">Social Channel</label>
               <select id="promo-channel">
-                <option value="All Channels">All Channels</option>
+                <option value="IG / FB / YT All">IG / FB / YT All</option>
                 <option value="Instagram">Instagram</option>
-                <option value="Creators">Creators</option>
                 <option value="Facebook">Facebook</option>
-                <option value="WhatsApp">WhatsApp</option>
+                <option value="YouTube">YouTube</option>
               </select>
             </div>
           </div>
@@ -275,7 +397,7 @@
           </div>
 
           <div class="field" style="margin-top:12px;">
-            <label for="promo-notes">Terms / Ad Copy Notes</label>
+            <label for="promo-notes">Terms / Notes</label>
             <textarea id="promo-notes" rows="2" placeholder="Minimum order or service terms..."></textarea>
           </div>
 
@@ -286,21 +408,19 @@
 
       <!-- Marketing Studio Footer -->
       <footer class="booking-card" style="margin-top:34px;padding:20px;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--border-subtle);padding-bottom:14px;margin-bottom:14px;">
+        <div id="mkt-install-banner" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border-subtle);padding-bottom:14px;margin-bottom:14px;">
           <div>
-            <strong style="font-family:var(--font-display);font-size:1.05rem;">Marketing &amp; Creator Hub Summary</strong>
-            <div style="font-size:0.82rem;color:var(--text-muted);">Galaxy Reboot Brand Promotion &amp; Influencer Workspace</div>
+            <strong style="font-family:var(--font-display);font-size:1rem;">📲 Install Marketing Manager App</strong>
+            <div style="font-size:0.82rem;color:var(--text-muted);">Manage Facebook, Instagram, YouTube, Creator Deals &amp; Referrals from your home screen.</div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <a href="https://www.instagram.com/galaxy_reboot/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Instagram ↗</a>
-            <a href="https://www.facebook.com/profile.php?id=61590360587075" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Facebook ↗</a>
-          </div>
+          <button type="button" id="mkt-footer-install-btn" class="btn btn-primary btn-sm">Install App Now</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
-          <div class="trust-mini-card"><strong id="mkt-stat-campaigns">0</strong><span>Social Campaigns</span></div>
-          <div class="trust-mini-card"><strong id="mkt-stat-live">0</strong><span>Live / Scheduled</span></div>
-          <div class="trust-mini-card"><strong id="mkt-stat-deals">0</strong><span>Creator Deals</span></div>
-          <div class="trust-mini-card"><strong id="mkt-stat-promos">0</strong><span>Active Promos</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
+          <div class="trust-mini-card"><strong id="mkt-stat-accounts">0</strong><span>FB / IG / YT Accounts</span></div>
+          <div class="trust-mini-card"><strong id="mkt-stat-deals">0</strong><span>Creator Collabs</span></div>
+          <div class="trust-mini-card"><strong id="mkt-stat-referrals">0</strong><span>Confirmed Referrals</span></div>
+          <div class="trust-mini-card"><strong id="mkt-stat-unpaid">₹0</strong><span>Pending Creator Payouts</span></div>
+          <div class="trust-mini-card"><strong id="mkt-stat-campaigns">0</strong><span>Content Plans</span></div>
         </div>
       </footer>
     </main>
@@ -314,11 +434,12 @@
     const dashboard = document.getElementById('mkt-dashboard');
     const logoutBtn = document.getElementById('mkt-logout-btn');
     const toastEl = document.getElementById('toast');
+    let latestData = { campaigns: [], deals: [], promos: [], socialAccounts: [], referrals: [] };
 
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add('show');
-      setTimeout(() => toastEl.classList.remove('show'), 2800);
+      setTimeout(() => toastEl.classList.remove('show'), 3200);
     }
 
     async function mktFetch(url, options = {}) {
@@ -334,7 +455,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.mkt-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        ['campaigns', 'deals', 'promos'].forEach((pane) => {
+        ['deals', 'referrals', 'accounts', 'campaigns', 'promos'].forEach((pane) => {
           document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
         });
       });
@@ -354,7 +475,7 @@
       e.preventDefault();
       try {
         await unlockMarketing(document.getElementById('mkt-secret-input').value.trim());
-        showToast('Marketing Studio unlocked!');
+        showToast('Marketing App unlocked!');
       } catch (err) {
         marketingKey = '';
         sessionStorage.removeItem('gr_marketing_key');
@@ -376,41 +497,328 @@
     }
 
     function renderAll(data) {
+      latestData = data;
       const campaigns = data.campaigns || [];
       const deals = data.deals || [];
       const promos = data.promos || [];
+      const accounts = data.socialAccounts || [];
+      const referrals = data.referrals || [];
 
-      document.getElementById('mkt-stat-campaigns').textContent = String(campaigns.length);
-      document.getElementById('mkt-stat-live').textContent = String(
-        campaigns.filter((c) => c.status === 'Live / Posted' || c.status === 'Scheduled').length
-      );
+      const totalConfirmed = deals.reduce((s, d) => s + (d.referral_stats?.confirmed || 0), 0);
+      const totalUnpaid = deals.reduce((s, d) => s + (d.referral_stats?.unpaid || 0), 0);
+
+      document.getElementById('mkt-stat-accounts').textContent = String(accounts.length);
       document.getElementById('mkt-stat-deals').textContent = String(deals.length);
-      document.getElementById('mkt-stat-promos').textContent = String(
-        promos.filter((p) => Number(p.active) === 1).length
-      );
+      document.getElementById('mkt-stat-referrals').textContent = String(totalConfirmed);
+      document.getElementById('mkt-stat-unpaid').textContent = `₹${totalUnpaid.toLocaleString('en-IN')}`;
+      document.getElementById('mkt-stat-campaigns').textContent = String(campaigns.length);
 
-      renderCampaigns(campaigns);
+      const filterSel = document.getElementById('ref-filter-creator');
+      if (filterSel) {
+        const cur = filterSel.value;
+        filterSel.innerHTML = '<option value="ALL">All Creators</option>';
+        deals.forEach((d) => {
+          const opt = document.createElement('option');
+          opt.value = String(d.id);
+          opt.textContent = `${d.creator_name} (${d.promo_code || 'No Code'})`;
+          if (opt.value === cur) opt.selected = true;
+          filterSel.appendChild(opt);
+        });
+      }
+
       renderDeals(deals);
+      renderReferrals(referrals);
+      renderAccounts(accounts);
+      renderCampaigns(campaigns);
       renderPromos(promos);
     }
 
     function makeCardActions(onEdit, onDelete) {
       const actions = document.createElement('div');
-      actions.style.display = 'flex';
-      actions.style.gap = '8px';
-      actions.style.marginTop = '6px';
+      actions.style.display = 'flex'; actions.style.gap = '8px'; actions.style.flexWrap = 'wrap'; actions.style.marginTop = '6px';
       const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.className = 'btn btn-ghost btn-sm';
-      editBtn.textContent = 'Edit';
+      editBtn.type = 'button'; editBtn.className = 'btn btn-ghost btn-sm'; editBtn.textContent = 'Edit';
       editBtn.addEventListener('click', onEdit);
       const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'review-delete-btn';
-      delBtn.textContent = 'Delete';
+      delBtn.type = 'button'; delBtn.className = 'review-delete-btn'; delBtn.textContent = 'Delete';
       delBtn.addEventListener('click', onDelete);
       actions.append(editBtn, delBtn);
       return actions;
+    }
+
+    // Creator Deals
+    const dealForm = document.getElementById('deal-form');
+    const dealCancel = document.getElementById('deal-cancel-edit');
+    function resetDealForm() {
+      dealForm.reset();
+      document.getElementById('deal-id').value = '';
+      document.getElementById('deal-target').value = '10';
+      document.getElementById('deal-reward').value = '100';
+      document.getElementById('deal-comm-pct').value = '5';
+      document.getElementById('deal-form-title').textContent = 'Add Creator Collaboration & Referral Code';
+      dealCancel.classList.add('hidden');
+    }
+    dealCancel.addEventListener('click', resetDealForm);
+
+    dealForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('deal-id').value;
+      const res = await mktFetch('/api/marketing', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          kind: 'deal',
+          id: id ? Number(id) : undefined,
+          creator_name: document.getElementById('deal-name').value.trim(),
+          handle: document.getElementById('deal-handle').value.trim(),
+          platform: document.getElementById('deal-platform').value,
+          followers: document.getElementById('deal-followers').value.trim(),
+          promo_code: document.getElementById('deal-code').value.trim().toUpperCase(),
+          creator_pin: document.getElementById('deal-pin').value.trim(),
+          creator_upi: document.getElementById('deal-upi').value.trim(),
+          target_referrals: Number(document.getElementById('deal-target').value) || 10,
+          reward_per_referral: Number(document.getElementById('deal-reward').value) || 0,
+          commission_pct: Number(document.getElementById('deal-comm-pct').value) || 0,
+          discount_offer: document.getElementById('deal-offer').value.trim(),
+          payout_deal: document.getElementById('deal-payout').value.trim(),
+          deal_status: document.getElementById('deal-status').value,
+          deliverables: document.getElementById('deal-deliverables').value.trim(),
+          post_link: document.getElementById('deal-link').value.trim()
+        })
+      });
+      showToast(
+        id
+          ? 'Creator updated!'
+          : `Saved! Code: ${res.promo_code} • Creator PIN: ${res.creator_pin}`
+      );
+      resetDealForm();
+      refreshData();
+    });
+
+    function renderDeals(items) {
+      const box = document.getElementById('deals-list');
+      box.innerHTML = '';
+      if (!items.length) {
+        box.textContent = 'No creator collaborations added yet.';
+        return;
+      }
+      items.forEach((d) => {
+        const card = document.createElement('article');
+        card.className = 'mkt-card';
+        const st = d.referral_stats || { visits: 0, confirmed: 0, earned: 0, paid: 0, unpaid: 0 };
+        const target = Math.max(1, Number(d.target_referrals) || 10);
+        const pct = Math.min(100, Math.round((st.confirmed / target) * 100));
+
+        const top = document.createElement('div');
+        top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px'; top.style.flexWrap = 'wrap';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft';
+        b1.textContent = `${d.platform}${d.followers ? ` • ${d.followers}` : ''}`;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft';
+        b2.style.color = d.deal_status === 'Active' ? '#6ee7b7' : '#fcd34d';
+        b2.textContent = d.deal_status;
+        top.append(b1, b2);
+
+        const title = document.createElement('h4');
+        title.textContent = `${d.creator_name} (${d.handle})`;
+
+        const codeInfo = document.createElement('div');
+        codeInfo.style.cssText = 'font-size:0.84rem;color:#7dd3fc;font-weight:700;';
+        codeInfo.textContent = `Code: ${d.promo_code || '—'} • PIN: ${d.creator_pin || '—'} • Offer: ${d.discount_offer || '—'}`;
+
+        const progWrap = document.createElement('div');
+        progWrap.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;"><span>Referrals: <strong>${st.confirmed} / ${target}</strong> (${st.visits} visits)</span><span>${pct}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
+
+        const money = document.createElement('div');
+        money.style.cssText = 'font-size:0.83rem;color:var(--text-secondary);';
+        money.textContent = `Rate: ₹${d.reward_per_referral || 0}/ref + ${d.commission_pct || 0}% • Earned: ₹${st.earned} • Unpaid: ₹${st.unpaid} • Paid: ₹${st.paid}${d.creator_upi ? ` • UPI: ${d.creator_upi}` : ''}`;
+
+        card.append(top, title, codeInfo, progWrap, money);
+
+        const btnRow = makeCardActions(
+          () => {
+            document.getElementById('deal-id').value = d.id;
+            document.getElementById('deal-name').value = d.creator_name;
+            document.getElementById('deal-handle').value = d.handle;
+            document.getElementById('deal-platform').value = d.platform;
+            document.getElementById('deal-followers').value = d.followers || '';
+            document.getElementById('deal-code').value = d.promo_code || '';
+            document.getElementById('deal-pin').value = d.creator_pin || '';
+            document.getElementById('deal-upi').value = d.creator_upi || '';
+            document.getElementById('deal-target').value = d.target_referrals || 10;
+            document.getElementById('deal-reward').value = d.reward_per_referral || 0;
+            document.getElementById('deal-comm-pct').value = d.commission_pct || 0;
+            document.getElementById('deal-offer').value = d.discount_offer || '';
+            document.getElementById('deal-payout').value = d.payout_deal || '';
+            document.getElementById('deal-status').value = d.deal_status;
+            document.getElementById('deal-deliverables').value = d.deliverables || '';
+            document.getElementById('deal-link').value = d.post_link || '';
+            document.getElementById('deal-form-title').textContent = `Editing: ${d.creator_name}`;
+            dealCancel.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          },
+          async () => {
+            if (!confirm(`Delete creator deal for "${d.creator_name}"?`)) return;
+            await mktFetch(`/api/marketing?kind=deal&id=${d.id}`, { method: 'DELETE' });
+            showToast('Creator removed.');
+            refreshData();
+          }
+        );
+
+        const copyCredsBtn = document.createElement('button');
+        copyCredsBtn.type = 'button'; copyCredsBtn.className = 'btn btn-ghost btn-sm'; copyCredsBtn.textContent = 'Copy Login + Link';
+        copyCredsBtn.addEventListener('click', () => {
+          const shareLink = `${window.location.origin}/?ref=${encodeURIComponent(d.promo_code || '')}`;
+          const creatorPortal = `${window.location.origin}/creator/`;
+          const msg = `Galaxy Reboot Creator Access:\n• Referral Code: ${d.promo_code}\n• Share Link: ${shareLink}\n• Live Tracker App: ${creatorPortal}\n• Login PIN: ${d.creator_pin}`;
+          navigator.clipboard?.writeText(msg);
+          showToast('Copied Creator Login & Referral Link!');
+        });
+        btnRow.appendChild(copyCredsBtn);
+
+        if (st.unpaid > 0) {
+          const payBtn = document.createElement('button');
+          payBtn.type = 'button'; payBtn.className = 'btn btn-primary btn-sm';
+          payBtn.textContent = `Pay ₹${st.unpaid}`;
+          payBtn.addEventListener('click', async () => {
+            const utr = prompt(`Enter UPI / UTR Reference for paying ₹${st.unpaid} to ${d.creator_name} (${d.creator_upi || 'UPI'}):`);
+            if (!utr || !utr.trim()) return;
+            await mktFetch('/api/marketing', {
+              method: 'POST',
+              body: JSON.stringify({ kind: 'mark_creator_paid', creator_deal_id: d.id, payout_ref: utr.trim() })
+            });
+            showToast(`Marked ₹${st.unpaid} paid for ${d.creator_name}!`);
+            refreshData();
+          });
+          btnRow.appendChild(payBtn);
+        }
+
+        card.appendChild(btnRow);
+        box.appendChild(card);
+      });
+    }
+
+    // Referrals Ledger
+    document.getElementById('ref-filter-creator')?.addEventListener('change', () => renderReferrals(latestData.referrals || []));
+    document.getElementById('ref-refresh-btn')?.addEventListener('click', refreshData);
+
+    function renderReferrals(items) {
+      const box = document.getElementById('referrals-list');
+      box.innerHTML = '';
+      const filterId = document.getElementById('ref-filter-creator')?.value || 'ALL';
+      const filtered = items.filter((r) => filterId === 'ALL' || String(r.creator_deal_id) === filterId);
+      if (!filtered.length) {
+        box.textContent = 'No customer referrals tracked yet.';
+        return;
+      }
+      filtered.forEach((r) => {
+        const card = document.createElement('article');
+        card.className = 'mkt-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft';
+        b1.textContent = `${r.promo_code} • ${r.event_type.toUpperCase()}`;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft';
+        b2.style.color = r.status === 'Paid' ? '#6ee7b7' : (r.status === 'Cancelled' ? '#fca5a5' : '#7dd3fc');
+        b2.textContent = r.status;
+        top.append(b1, b2);
+
+        const title = document.createElement('strong');
+        title.textContent = `${r.creator_name}${r.ref_code_id ? ` • ${r.ref_code_id}` : ''}`;
+        const meta = document.createElement('div');
+        meta.style.cssText = 'font-size:0.84rem;color:var(--text-secondary);';
+        meta.textContent = `${r.customer_label || 'Visitor'} • ${r.created_at}${r.gross_amount ? ` • Bill ₹${r.gross_amount}` : ''}`;
+        const rew = document.createElement('div');
+        rew.style.cssText = 'font-size:0.84rem;font-weight:700;color:#6ee7b7;';
+        rew.textContent = r.reward_amount ? `Creator Reward: ₹${r.reward_amount}${r.payout_ref ? ` • UTR: ${r.payout_ref}` : ''}` : 'Engagement / Visit Tracked';
+
+        card.append(top, title, meta, rew);
+        box.appendChild(card);
+      });
+    }
+
+    // Social Accounts (FB / IG / YT Only)
+    const accForm = document.getElementById('account-form');
+    const accCancel = document.getElementById('account-cancel-edit');
+    function resetAccForm() {
+      accForm.reset();
+      document.getElementById('acc-id').value = '';
+      document.getElementById('account-form-title').textContent = 'Manage Facebook / Instagram / YouTube Account';
+      accCancel.classList.add('hidden');
+    }
+    accCancel.addEventListener('click', resetAccForm);
+
+    accForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('acc-id').value;
+      await mktFetch('/api/marketing', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          kind: 'social_account',
+          id: id ? Number(id) : undefined,
+          platform: document.getElementById('acc-platform').value,
+          account_name: document.getElementById('acc-name').value.trim(),
+          handle: document.getElementById('acc-handle').value.trim(),
+          followers_count: document.getElementById('acc-followers').value.trim(),
+          profile_url: document.getElementById('acc-url').value.trim(),
+          status: document.getElementById('acc-status').value,
+          notes: document.getElementById('acc-notes').value.trim()
+        })
+      });
+      showToast(id ? 'Social account updated!' : 'Social account saved!');
+      resetAccForm();
+      refreshData();
+    });
+
+    function renderAccounts(items) {
+      const box = document.getElementById('accounts-list');
+      box.innerHTML = '';
+      if (!items.length) {
+        box.textContent = 'Add your Instagram, Facebook Page & YouTube channel above to manage them here.';
+        return;
+      }
+      items.forEach((a) => {
+        const card = document.createElement('article');
+        card.className = 'mkt-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex'; top.style.justifyContent = 'space-between';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft'; b1.textContent = a.platform;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft'; b2.textContent = a.status;
+        top.append(b1, b2);
+        const title = document.createElement('h4'); title.textContent = `${a.account_name} (${a.handle})`;
+        const meta = document.createElement('div'); meta.style.cssText = 'font-size:0.84rem;color:var(--text-secondary);';
+        meta.textContent = `${a.followers_count ? `Followers: ${a.followers_count} • ` : ''}Updated: ${a.updated_at}`;
+        const notes = document.createElement('p'); notes.style.cssText = 'font-size:0.82rem;color:var(--text-muted);';
+        notes.textContent = a.notes || 'No notes';
+        card.append(top, title, meta, notes);
+        if (a.profile_url) {
+          const link = document.createElement('a');
+          link.href = a.profile_url; link.target = '_blank'; link.rel = 'noopener';
+          link.style.cssText = 'font-size:0.82rem;color:var(--brand-cyan);';
+          link.textContent = `Open ${a.platform} Account ↗`;
+          card.appendChild(link);
+        }
+        card.appendChild(makeCardActions(
+          () => {
+            document.getElementById('acc-id').value = a.id;
+            document.getElementById('acc-platform').value = a.platform;
+            document.getElementById('acc-name').value = a.account_name;
+            document.getElementById('acc-handle').value = a.handle;
+            document.getElementById('acc-followers').value = a.followers_count || '';
+            document.getElementById('acc-url').value = a.profile_url || '';
+            document.getElementById('acc-status').value = a.status;
+            document.getElementById('acc-notes').value = a.notes || '';
+            document.getElementById('account-form-title').textContent = `Editing: ${a.account_name}`;
+            accCancel.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          },
+          async () => {
+            if (!confirm(`Remove "${a.account_name}"?`)) return;
+            await mktFetch(`/api/marketing?kind=social_account&id=${a.id}`, { method: 'DELETE' });
+            showToast('Social account removed.');
+            refreshData();
+          }
+        ));
+        box.appendChild(card);
+      });
     }
 
     // Campaigns
@@ -419,7 +827,7 @@
     function resetCampForm() {
       campForm.reset();
       document.getElementById('camp-id').value = '';
-      document.getElementById('campaign-form-title').textContent = 'Plan Social Media Post / Ad';
+      document.getElementById('campaign-form-title').textContent = 'Plan Post / Reel / Paid Ad';
       campCancel.classList.add('hidden');
     }
     campCancel.addEventListener('click', resetCampForm);
@@ -450,189 +858,52 @@
       const box = document.getElementById('campaigns-list');
       box.innerHTML = '';
       if (!items.length) {
-        box.textContent = 'No campaigns added yet.';
+        box.textContent = 'No content plans yet.';
         return;
       }
       items.forEach((c) => {
-        const card = document.createElement('article');
-        card.className = 'mkt-card';
-        const top = document.createElement('div');
-        top.style.display = 'flex';
-        top.style.justifyContent = 'space-between';
-        top.style.gap = '6px';
-        const b1 = document.createElement('span');
-        b1.className = 'badge-soft';
-        b1.textContent = `${c.platform} • ${c.campaign_type}`;
-        const b2 = document.createElement('span');
-        b2.className = 'badge-soft';
-        b2.textContent = c.status;
+        const card = document.createElement('article'); card.className = 'mkt-card';
+        const top = document.createElement('div'); top.style.display = 'flex'; top.style.justifyContent = 'space-between';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft'; b1.textContent = `${c.platform} • ${c.campaign_type}`;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft'; b2.textContent = c.status;
         top.append(b1, b2);
-
-        const title = document.createElement('h4');
-        title.textContent = c.title;
-        const meta = document.createElement('div');
-        meta.style.fontSize = '0.82rem';
-        meta.style.color = 'var(--text-muted)';
+        const title = document.createElement('h4'); title.textContent = c.title;
+        const meta = document.createElement('div'); meta.style.cssText = 'font-size:0.82rem;color:var(--text-muted);';
         meta.textContent = c.scheduled_date ? `Schedule: ${c.scheduled_date}` : `Created: ${c.created_at}`;
-        const notes = document.createElement('p');
-        notes.style.fontSize = '0.85rem';
-        notes.style.color = 'var(--text-secondary)';
+        const notes = document.createElement('p'); notes.style.cssText = 'font-size:0.85rem;color:var(--text-secondary);';
         notes.textContent = c.caption_notes || 'No caption notes';
-
         card.append(top, title, meta, notes);
         if (c.target_url) {
-          const a = document.createElement('a');
-          a.href = c.target_url;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.style.fontSize = '0.82rem';
-          a.style.color = 'var(--brand-cyan)';
-          a.textContent = 'Open Link ↗';
+          const a = document.createElement('a'); a.href = c.target_url; a.target = '_blank'; a.rel = 'noopener';
+          a.style.cssText = 'font-size:0.82rem;color:var(--brand-cyan);'; a.textContent = 'Open Link ↗';
           card.appendChild(a);
         }
-        card.appendChild(
-          makeCardActions(
-            () => {
-              document.getElementById('camp-id').value = c.id;
-              document.getElementById('camp-title').value = c.title;
-              document.getElementById('camp-platform').value = c.platform;
-              document.getElementById('camp-type').value = c.campaign_type;
-              document.getElementById('camp-status').value = c.status;
-              document.getElementById('camp-date').value = c.scheduled_date || '';
-              document.getElementById('camp-url').value = c.target_url || '';
-              document.getElementById('camp-notes').value = c.caption_notes || '';
-              document.getElementById('campaign-form-title').textContent = `Editing: ${c.title}`;
-              campCancel.classList.remove('hidden');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            },
-            async () => {
-              if (!confirm(`Delete campaign "${c.title}"?`)) return;
-              await mktFetch(`/api/marketing?kind=campaign&id=${c.id}`, { method: 'DELETE' });
-              showToast('Campaign deleted.');
-              refreshData();
-            }
-          )
-        );
+        card.appendChild(makeCardActions(
+          () => {
+            document.getElementById('camp-id').value = c.id;
+            document.getElementById('camp-title').value = c.title;
+            document.getElementById('camp-platform').value = c.platform;
+            document.getElementById('camp-type').value = c.campaign_type;
+            document.getElementById('camp-status').value = c.status;
+            document.getElementById('camp-date').value = c.scheduled_date || '';
+            document.getElementById('camp-url').value = c.target_url || '';
+            document.getElementById('camp-notes').value = c.caption_notes || '';
+            document.getElementById('campaign-form-title').textContent = `Editing: ${c.title}`;
+            campCancel.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          },
+          async () => {
+            if (!confirm(`Delete campaign "${c.title}"?`)) return;
+            await mktFetch(`/api/marketing?kind=campaign&id=${c.id}`, { method: 'DELETE' });
+            showToast('Campaign deleted.');
+            refreshData();
+          }
+        ));
         box.appendChild(card);
       });
     }
 
-    // Creator Deals
-    const dealForm = document.getElementById('deal-form');
-    const dealCancel = document.getElementById('deal-cancel-edit');
-    function resetDealForm() {
-      dealForm.reset();
-      document.getElementById('deal-id').value = '';
-      document.getElementById('deal-form-title').textContent = 'Add Content Creator Deal';
-      dealCancel.classList.add('hidden');
-    }
-    dealCancel.addEventListener('click', resetDealForm);
-
-    dealForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('deal-id').value;
-      await mktFetch('/api/marketing', {
-        method: id ? 'PUT' : 'POST',
-        body: JSON.stringify({
-          kind: 'deal',
-          id: id ? Number(id) : undefined,
-          creator_name: document.getElementById('deal-name').value.trim(),
-          handle: document.getElementById('deal-handle').value.trim(),
-          platform: document.getElementById('deal-platform').value,
-          followers: document.getElementById('deal-followers').value.trim(),
-          promo_code: document.getElementById('deal-code').value.trim(),
-          discount_offer: document.getElementById('deal-offer').value.trim(),
-          payout_deal: document.getElementById('deal-payout').value.trim(),
-          deal_status: document.getElementById('deal-status').value,
-          deliverables: document.getElementById('deal-deliverables').value.trim(),
-          post_link: document.getElementById('deal-link').value.trim()
-        })
-      });
-      showToast(id ? 'Creator deal updated!' : 'Creator deal added!');
-      resetDealForm();
-      refreshData();
-    });
-
-    function renderDeals(items) {
-      const box = document.getElementById('deals-list');
-      box.innerHTML = '';
-      if (!items.length) {
-        box.textContent = 'No creator deals yet.';
-        return;
-      }
-      items.forEach((d) => {
-        const card = document.createElement('article');
-        card.className = 'mkt-card';
-        const top = document.createElement('div');
-        top.style.display = 'flex';
-        top.style.justifyContent = 'space-between';
-        top.style.gap = '6px';
-        const b1 = document.createElement('span');
-        b1.className = 'badge-soft';
-        b1.textContent = `${d.platform}${d.followers ? ` • ${d.followers}` : ''}`;
-        const b2 = document.createElement('span');
-        b2.className = 'badge-soft';
-        b2.textContent = d.deal_status;
-        top.append(b1, b2);
-
-        const title = document.createElement('h4');
-        title.textContent = `${d.creator_name} (${d.handle})`;
-        const info = document.createElement('div');
-        info.style.fontSize = '0.84rem';
-        info.style.color = 'var(--text-secondary)';
-        info.textContent = [
-          d.promo_code ? `Code: ${d.promo_code}` : '',
-          d.discount_offer || '',
-          d.payout_deal ? `Payout: ${d.payout_deal}` : ''
-        ].filter(Boolean).join(' • ') || 'Details pending';
-
-        const deliv = document.createElement('div');
-        deliv.style.fontSize = '0.82rem';
-        deliv.style.color = 'var(--text-muted)';
-        deliv.textContent = d.deliverables || 'No deliverables listed';
-
-        card.append(top, title, info, deliv);
-        if (d.post_link) {
-          const a = document.createElement('a');
-          a.href = d.post_link;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.style.fontSize = '0.82rem';
-          a.style.color = 'var(--brand-cyan)';
-          a.textContent = 'View Creator Post ↗';
-          card.appendChild(a);
-        }
-        card.appendChild(
-          makeCardActions(
-            () => {
-              document.getElementById('deal-id').value = d.id;
-              document.getElementById('deal-name').value = d.creator_name;
-              document.getElementById('deal-handle').value = d.handle;
-              document.getElementById('deal-platform').value = d.platform;
-              document.getElementById('deal-followers').value = d.followers || '';
-              document.getElementById('deal-code').value = d.promo_code || '';
-              document.getElementById('deal-offer').value = d.discount_offer || '';
-              document.getElementById('deal-payout').value = d.payout_deal || '';
-              document.getElementById('deal-status').value = d.deal_status;
-              document.getElementById('deal-deliverables').value = d.deliverables || '';
-              document.getElementById('deal-link').value = d.post_link || '';
-              document.getElementById('deal-form-title').textContent = `Editing: ${d.creator_name}`;
-              dealCancel.classList.remove('hidden');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            },
-            async () => {
-              if (!confirm(`Delete creator deal for "${d.creator_name}"?`)) return;
-              await mktFetch(`/api/marketing?kind=deal&id=${d.id}`, { method: 'DELETE' });
-              showToast('Deal deleted.');
-              refreshData();
-            }
-          )
-        );
-        box.appendChild(card);
-      });
-    }
-
-    // Promotions
+    // Promos
     const promoForm = document.getElementById('promo-form');
     const promoCancel = document.getElementById('promo-cancel-edit');
     function resetPromoForm() {
@@ -653,7 +924,7 @@
           kind: 'promo',
           id: id ? Number(id) : undefined,
           title: document.getElementById('promo-title').value.trim(),
-          promo_code: document.getElementById('promo-code').value.trim(),
+          promo_code: document.getElementById('promo-code').value.trim().toUpperCase(),
           discount_text: document.getElementById('promo-discount').value.trim(),
           channel: document.getElementById('promo-channel').value,
           valid_till: document.getElementById('promo-valid').value,
@@ -674,57 +945,71 @@
         return;
       }
       items.forEach((p) => {
-        const card = document.createElement('article');
-        card.className = 'mkt-card';
-        const top = document.createElement('div');
-        top.style.display = 'flex';
-        top.style.justifyContent = 'space-between';
-        top.style.gap = '6px';
-        const b1 = document.createElement('span');
-        b1.className = 'badge-soft';
-        b1.textContent = `CODE: ${p.promo_code}`;
-        const b2 = document.createElement('span');
-        b2.className = 'badge-soft';
+        const card = document.createElement('article'); card.className = 'mkt-card';
+        const top = document.createElement('div'); top.style.display = 'flex'; top.style.justifyContent = 'space-between';
+        const b1 = document.createElement('span'); b1.className = 'badge-soft'; b1.textContent = `CODE: ${p.promo_code}`;
+        const b2 = document.createElement('span'); b2.className = 'badge-soft';
         b2.style.color = Number(p.active) === 1 ? '#6ee7b7' : '#fca5a5';
         b2.textContent = Number(p.active) === 1 ? 'Active' : 'Inactive';
         top.append(b1, b2);
-
-        const title = document.createElement('h4');
-        title.textContent = p.title;
-        const disc = document.createElement('div');
-        disc.style.fontWeight = '700';
-        disc.textContent = `${p.discount_text} (${p.channel})`;
-        const meta = document.createElement('div');
-        meta.style.fontSize = '0.82rem';
-        meta.style.color = 'var(--text-muted)';
+        const title = document.createElement('h4'); title.textContent = p.title;
+        const disc = document.createElement('div'); disc.style.fontWeight = '700'; disc.textContent = `${p.discount_text} (${p.channel})`;
+        const meta = document.createElement('div'); meta.style.cssText = 'font-size:0.82rem;color:var(--text-muted);';
         meta.textContent = `${p.valid_till ? `Valid till: ${p.valid_till}` : 'No expiry'}${p.notes ? ` • ${p.notes}` : ''}`;
-
         card.append(top, title, disc, meta);
-        card.appendChild(
-          makeCardActions(
-            () => {
-              document.getElementById('promo-id').value = p.id;
-              document.getElementById('promo-title').value = p.title;
-              document.getElementById('promo-code').value = p.promo_code;
-              document.getElementById('promo-discount').value = p.discount_text;
-              document.getElementById('promo-channel').value = p.channel;
-              document.getElementById('promo-valid').value = p.valid_till || '';
-              document.getElementById('promo-active').checked = Number(p.active) === 1;
-              document.getElementById('promo-notes').value = p.notes || '';
-              document.getElementById('promo-form-title').textContent = `Editing: ${p.promo_code}`;
-              promoCancel.classList.remove('hidden');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            },
-            async () => {
-              if (!confirm(`Delete promo "${p.promo_code}"?`)) return;
-              await mktFetch(`/api/marketing?kind=promo&id=${p.id}`, { method: 'DELETE' });
-              showToast('Promotion deleted.');
-              refreshData();
-            }
-          )
-        );
+        card.appendChild(makeCardActions(
+          () => {
+            document.getElementById('promo-id').value = p.id;
+            document.getElementById('promo-title').value = p.title;
+            document.getElementById('promo-code').value = p.promo_code;
+            document.getElementById('promo-discount').value = p.discount_text;
+            document.getElementById('promo-channel').value = p.channel;
+            document.getElementById('promo-valid').value = p.valid_till || '';
+            document.getElementById('promo-active').checked = Number(p.active) === 1;
+            document.getElementById('promo-notes').value = p.notes || '';
+            document.getElementById('promo-form-title').textContent = `Editing: ${p.promo_code}`;
+            promoCancel.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          },
+          async () => {
+            if (!confirm(`Delete promo "${p.promo_code}"?`)) return;
+            await mktFetch(`/api/marketing?kind=promo&id=${p.id}`, { method: 'DELETE' });
+            showToast('Promotion deleted.');
+            refreshData();
+          }
+        ));
         box.appendChild(card);
       });
+    }
+
+    // Install PWA
+    let mktPrompt = null;
+    const mktInstallBtn = document.getElementById('mkt-install-btn');
+    const mktFooterInstallBtn = document.getElementById('mkt-footer-install-btn');
+    const mktInstallBanner = document.getElementById('mkt-install-banner');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) {
+      mktInstallBtn?.classList.remove('visible');
+      mktInstallBanner?.classList.add('hidden');
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      mktPrompt = e;
+    });
+    async function triggerMktInstall() {
+      if (mktPrompt) {
+        mktPrompt.prompt();
+        await mktPrompt.userChoice.catch(() => null);
+        mktPrompt = null;
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      showToast(isIos ? 'On iPhone/iPad: tap Share (↑) → "Add to Home Screen".' : 'Tap browser menu (⋮) → "Install app".');
+    }
+    mktInstallBtn?.addEventListener('click', triggerMktInstall);
+    mktFooterInstallBtn?.addEventListener('click', triggerMktInstall);
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     if (marketingKey) {
