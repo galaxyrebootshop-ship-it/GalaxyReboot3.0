@@ -31,7 +31,7 @@ const STARTER_PRODUCTS = [
   },
   {
     name: '65W USB-C / Pin Laptop Fast Adapter',
-    category: 'Chargers & Batteries',
+    category: 'Chargers, Batteries & Power Banks',
     price: 1199,
     mrp: 1699,
     stock: 5,
@@ -44,7 +44,7 @@ const STARTER_PRODUCTS = [
   },
   {
     name: 'Dell Latitude / ThinkPad Business Laptop (i5 8th Gen, 16GB/512GB)',
-    category: 'Laptops',
+    category: 'Laptops & Notebooks',
     price: 21499,
     mrp: 29999,
     stock: 2,
@@ -70,7 +70,7 @@ const STARTER_PRODUCTS = [
   },
   {
     name: 'Arctic-Grade Thermal Paste + Anti-Static Brush Kit',
-    category: 'Accessories',
+    category: 'Cables, Adapters & Accessories',
     price: 499,
     mrp: 799,
     stock: 10,

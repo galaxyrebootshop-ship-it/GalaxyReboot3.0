@@ -155,13 +155,30 @@
               <input id="sp-name" type="text" placeholder="e.g. 512GB WD Blue NVMe SSD" required />
             </div>
             <div class="field">
-              <label for="sp-category">Category</label>
+              <label for="sp-category">Category (All Indian Electronics)</label>
               <select id="sp-category">
-                <option value="SSDs & Storage">SSDs &amp; Storage</option>
-                <option value="RAM & Memory">RAM &amp; Memory</option>
-                <option value="Chargers & Batteries">Chargers &amp; Batteries</option>
-                <option value="Laptops">Laptops</option>
-                <option value="Accessories">Accessories</option>
+                <option value="Mobiles &amp; Smartphones">Mobiles &amp; Smartphones</option>
+                <option value="Tablets &amp; iPads">Tablets &amp; iPads</option>
+                <option value="Laptops &amp; Notebooks">Laptops &amp; Notebooks</option>
+                <option value="Desktop PCs &amp; Monitors">Desktop PCs &amp; Monitors</option>
+                <option value="SSDs &amp; Storage">SSDs &amp; Storage</option>
+                <option value="RAM &amp; Memory">RAM &amp; Memory</option>
+                <option value="Processors, Motherboards &amp; GPUs">Processors, Motherboards &amp; GPUs</option>
+                <option value="Chargers, Batteries &amp; Power Banks">Chargers, Batteries &amp; Power Banks</option>
+                <option value="Televisions (Smart &amp; LED TVs)">Televisions (Smart &amp; LED TVs)</option>
+                <option value="Audio, Headphones &amp; Speakers">Audio, Headphones &amp; Speakers</option>
+                <option value="Smartwatches &amp; Wearables">Smartwatches &amp; Wearables</option>
+                <option value="Cameras, CCTV &amp; Security">Cameras, CCTV &amp; Security</option>
+                <option value="Printers, Scanners &amp; Ink">Printers, Scanners &amp; Ink</option>
+                <option value="Routers, Wi-Fi &amp; Networking">Routers, Wi-Fi &amp; Networking</option>
+                <option value="Gaming Consoles &amp; Accessories">Gaming Consoles &amp; Accessories</option>
+                <option value="Refrigerators &amp; Freezers">Refrigerators &amp; Freezers</option>
+                <option value="Washing Machines &amp; Dryers">Washing Machines &amp; Dryers</option>
+                <option value="Air Conditioners &amp; Coolers">Air Conditioners &amp; Coolers</option>
+                <option value="Kitchen &amp; Home Appliances">Kitchen &amp; Home Appliances</option>
+                <option value="Inverters, UPS &amp; Stabilizers">Inverters, UPS &amp; Stabilizers</option>
+                <option value="Keyboards, Mice &amp; Webcams">Keyboards, Mice &amp; Webcams</option>
+                <option value="Cables, Adapters &amp; Accessories">Cables, Adapters &amp; Accessories</option>
               </select>
             </div>
           </div>
@@ -198,8 +215,8 @@
           </div>
 
           <div class="field" style="margin-top:12px;">
-            <label for="sp-image-file">Upload Product Photo</label>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <label for="sp-image-file">Upload Product Photo (Direct from Phone Camera / Gallery / PC — No URL needed)</label>
+            <div id="sp-upload-zone" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border:1.5px dashed rgba(96,165,250,0.4);border-radius:12px;background:rgba(15,23,42,0.45);">
               <input type="file" id="sp-image-file" accept="image/*" style="flex:1;min-width:220px;" />
               <button type="button" id="sp-image-clear" class="btn btn-ghost btn-sm hidden">Remove Photo</button>
             </div>
@@ -208,7 +225,6 @@
               <span id="sp-preview-info" style="font-size:0.8rem;color:var(--text-muted);"></span>
             </div>
             <input type="hidden" id="sp-image" />
-            <input type="url" id="sp-image-url" placeholder="Or paste image link (https://...)" style="margin-top:8px;" />
           </div>
 
           <div class="field" style="margin-top:12px;">
@@ -442,14 +458,21 @@
       resetOtp();
     });
 
-    // Image compression
+    // Image compression (direct file / camera upload only)
     const spImage = document.getElementById('sp-image');
     const spImageFile = document.getElementById('sp-image-file');
-    const spImageUrl = document.getElementById('sp-image-url');
+    const spUploadZone = document.getElementById('sp-upload-zone');
     const spPrevWrap = document.getElementById('sp-preview-wrap');
     const spPrev = document.getElementById('sp-preview');
     const spPrevInfo = document.getElementById('sp-preview-info');
     const spImageClear = document.getElementById('sp-image-clear');
+
+    function normalizeSpCategory(cat) {
+      if (cat === 'Laptops') return 'Laptops & Notebooks';
+      if (cat === 'Accessories') return 'Cables, Adapters & Accessories';
+      if (cat === 'Chargers & Batteries') return 'Chargers, Batteries & Power Banks';
+      return cat || 'Cables, Adapters & Accessories';
+    }
 
     function setPreview(src, label) {
       spImage.value = src || '';
@@ -465,12 +488,13 @@
       }
     }
 
-    spImageFile.addEventListener('change', () => {
-      const file = spImageFile.files && spImageFile.files[0];
+    function handleSellerPhotoFile(file) {
       if (!file) return;
       const reader = new FileReader();
+      reader.onerror = () => showToast('Could not read image file.');
       reader.onload = () => {
         const img = new Image();
+        img.onerror = () => showToast('Unsupported image format.');
         img.onload = () => {
           const maxSide = 720;
           let w = img.width, h = img.height;
@@ -482,22 +506,37 @@
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-          spImageUrl.value = '';
-          setPreview(dataUrl, 'Compressed photo ready');
+          const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+          setPreview(dataUrl, `Compressed photo ready (${kb} KB)`);
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    spImageFile.addEventListener('change', () => {
+      const file = spImageFile.files && spImageFile.files[0];
+      handleSellerPhotoFile(file);
     });
 
-    spImageUrl.addEventListener('input', () => {
-      const u = spImageUrl.value.trim();
-      if (u) { spImageFile.value = ''; setPreview(u, 'External link'); }
-      else if (!spImageFile.files.length) setPreview('');
-    });
+    if (spUploadZone) {
+      spUploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        spUploadZone.style.borderColor = '#60a5fa';
+      });
+      spUploadZone.addEventListener('dragleave', () => {
+        spUploadZone.style.borderColor = 'rgba(96,165,250,0.4)';
+      });
+      spUploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        spUploadZone.style.borderColor = 'rgba(96,165,250,0.4)';
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleSellerPhotoFile(file);
+      });
+    }
 
     spImageClear.addEventListener('click', () => {
-      spImageFile.value = ''; spImageUrl.value = ''; setPreview('');
+      spImageFile.value = ''; setPreview('');
     });
 
     // Product CRUD
@@ -587,7 +626,7 @@
         editBtn.addEventListener('click', () => {
           document.getElementById('sp-id').value = p.id;
           document.getElementById('sp-name').value = p.name;
-          document.getElementById('sp-category').value = p.category;
+          document.getElementById('sp-category').value = normalizeSpCategory(p.category);
           document.getElementById('sp-price').value = p.price;
           document.getElementById('sp-mrp').value = p.mrp || '';
           document.getElementById('sp-stock').value = p.stock;
@@ -596,7 +635,6 @@
           document.getElementById('sp-desc').value = p.description;
           document.getElementById('sp-cod').checked = Number(p.cod_available ?? 1) === 1;
           spImageFile.value = '';
-          spImageUrl.value = (p.image_url && !p.image_url.startsWith('data:')) ? p.image_url : '';
           setPreview(p.image_url || '', p.image_url ? 'Existing photo' : '');
           document.getElementById('sp-form-title').textContent = `Editing: ${p.name}`;
           spCancel.classList.remove('hidden');

@@ -95,13 +95,30 @@
               <input type="text" id="prod-name" placeholder="e.g. 1TB Crucial NVMe SSD" required />
             </div>
             <div class="field">
-              <label for="prod-category">Category</label>
+              <label for="prod-category">Category (All Indian Electronics)</label>
               <select id="prod-category">
-                <option value="SSDs & Storage">SSDs &amp; Storage</option>
-                <option value="RAM & Memory">RAM &amp; Memory</option>
-                <option value="Chargers & Batteries">Chargers &amp; Batteries</option>
-                <option value="Laptops">Laptops</option>
-                <option value="Accessories">Accessories</option>
+                <option value="Mobiles &amp; Smartphones">Mobiles &amp; Smartphones</option>
+                <option value="Tablets &amp; iPads">Tablets &amp; iPads</option>
+                <option value="Laptops &amp; Notebooks">Laptops &amp; Notebooks</option>
+                <option value="Desktop PCs &amp; Monitors">Desktop PCs &amp; Monitors</option>
+                <option value="SSDs &amp; Storage">SSDs &amp; Storage</option>
+                <option value="RAM &amp; Memory">RAM &amp; Memory</option>
+                <option value="Processors, Motherboards &amp; GPUs">Processors, Motherboards &amp; GPUs</option>
+                <option value="Chargers, Batteries &amp; Power Banks">Chargers, Batteries &amp; Power Banks</option>
+                <option value="Televisions (Smart &amp; LED TVs)">Televisions (Smart &amp; LED TVs)</option>
+                <option value="Audio, Headphones &amp; Speakers">Audio, Headphones &amp; Speakers</option>
+                <option value="Smartwatches &amp; Wearables">Smartwatches &amp; Wearables</option>
+                <option value="Cameras, CCTV &amp; Security">Cameras, CCTV &amp; Security</option>
+                <option value="Printers, Scanners &amp; Ink">Printers, Scanners &amp; Ink</option>
+                <option value="Routers, Wi-Fi &amp; Networking">Routers, Wi-Fi &amp; Networking</option>
+                <option value="Gaming Consoles &amp; Accessories">Gaming Consoles &amp; Accessories</option>
+                <option value="Refrigerators &amp; Freezers">Refrigerators &amp; Freezers</option>
+                <option value="Washing Machines &amp; Dryers">Washing Machines &amp; Dryers</option>
+                <option value="Air Conditioners &amp; Coolers">Air Conditioners &amp; Coolers</option>
+                <option value="Kitchen &amp; Home Appliances">Kitchen &amp; Home Appliances</option>
+                <option value="Inverters, UPS &amp; Stabilizers">Inverters, UPS &amp; Stabilizers</option>
+                <option value="Keyboards, Mice &amp; Webcams">Keyboards, Mice &amp; Webcams</option>
+                <option value="Cables, Adapters &amp; Accessories">Cables, Adapters &amp; Accessories</option>
               </select>
             </div>
           </div>
@@ -138,8 +155,8 @@
           </div>
 
           <div class="field" style="margin-top:12px;">
-            <label for="prod-image-file">Upload Product Photo (Direct from PC / Phone)</label>
-            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <label for="prod-image-file">Upload Product Photo (Direct from Phone Camera / Gallery / PC — No URL needed)</label>
+            <div id="prod-upload-zone" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 14px; border:1.5px dashed rgba(96,165,250,0.4); border-radius:12px; background:rgba(15,23,42,0.45);">
               <input type="file" id="prod-image-file" accept="image/*" style="flex:1; min-width:220px;" />
               <button type="button" id="prod-image-clear" class="btn btn-ghost btn-sm hidden">Remove Photo</button>
             </div>
@@ -148,7 +165,6 @@
               <span id="prod-image-info" style="font-size:0.8rem; color:var(--text-muted);">Photo ready</span>
             </div>
             <input type="hidden" id="prod-image" />
-            <input type="url" id="prod-image-url-opt" placeholder="Or optionally paste an external image link (https://...)" style="margin-top:8px;" />
           </div>
 
           <div class="field" style="margin-top:12px;">
@@ -329,11 +345,18 @@
     const prodCancelBtn = document.getElementById('product-cancel-edit');
     const prodImageInput = document.getElementById('prod-image');
     const prodImageFile = document.getElementById('prod-image-file');
-    const prodImageUrlOpt = document.getElementById('prod-image-url-opt');
+    const prodUploadZone = document.getElementById('prod-upload-zone');
     const prodImagePreviewWrap = document.getElementById('prod-image-preview-wrap');
     const prodImagePreview = document.getElementById('prod-image-preview');
     const prodImageInfo = document.getElementById('prod-image-info');
     const prodImageClear = document.getElementById('prod-image-clear');
+
+    function normalizeProductCategory(cat) {
+      if (cat === 'Laptops') return 'Laptops & Notebooks';
+      if (cat === 'Accessories') return 'Cables, Adapters & Accessories';
+      if (cat === 'Chargers & Batteries') return 'Chargers, Batteries & Power Banks';
+      return cat || 'Cables, Adapters & Accessories';
+    }
 
     function setProductPreview(src, labelText) {
       prodImageInput.value = src || '';
@@ -383,32 +406,40 @@
       });
     }
 
-    prodImageFile.addEventListener('change', async () => {
-      const file = prodImageFile.files && prodImageFile.files[0];
+    async function handleAdminPhotoFile(file) {
       if (!file) return;
       try {
         const dataUrl = await compressImageToDataUrl(file);
         const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
-        prodImageUrlOpt.value = '';
         setProductPreview(dataUrl, `Compressed photo ready (${kb} KB)`);
       } catch (err) {
         showToast(err.message);
       }
+    }
+
+    prodImageFile.addEventListener('change', () => {
+      const file = prodImageFile.files && prodImageFile.files[0];
+      handleAdminPhotoFile(file);
     });
 
-    prodImageUrlOpt.addEventListener('input', () => {
-      const url = prodImageUrlOpt.value.trim();
-      if (url) {
-        prodImageFile.value = '';
-        setProductPreview(url, 'External image link');
-      } else if (!prodImageFile.files.length) {
-        setProductPreview('');
-      }
-    });
+    if (prodUploadZone) {
+      prodUploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        prodUploadZone.style.borderColor = '#60a5fa';
+      });
+      prodUploadZone.addEventListener('dragleave', () => {
+        prodUploadZone.style.borderColor = 'rgba(96,165,250,0.4)';
+      });
+      prodUploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        prodUploadZone.style.borderColor = 'rgba(96,165,250,0.4)';
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleAdminPhotoFile(file);
+      });
+    }
 
     prodImageClear.addEventListener('click', () => {
       prodImageFile.value = '';
-      prodImageUrlOpt.value = '';
       setProductPreview('');
     });
 
@@ -528,7 +559,7 @@
         editBtn.addEventListener('click', () => {
           document.getElementById('prod-id').value = p.id;
           document.getElementById('prod-name').value = p.name;
-          document.getElementById('prod-category').value = p.category;
+          document.getElementById('prod-category').value = normalizeProductCategory(p.category);
           document.getElementById('prod-price').value = p.price;
           document.getElementById('prod-mrp').value = p.mrp || '';
           document.getElementById('prod-stock').value = p.stock;
@@ -538,7 +569,6 @@
           document.getElementById('prod-featured').checked = Boolean(p.featured);
           document.getElementById('prod-cod').checked = Number(p.cod_available ?? 1) === 1;
           prodImageFile.value = '';
-          prodImageUrlOpt.value = (p.image_url && !p.image_url.startsWith('data:')) ? p.image_url : '';
           setProductPreview(p.image_url || '', p.image_url ? 'Existing product photo' : '');
           document.getElementById('product-form-title').textContent = `Editing: ${p.name}`;
           prodCancelBtn.classList.remove('hidden');
