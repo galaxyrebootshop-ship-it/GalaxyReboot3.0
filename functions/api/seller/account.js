@@ -13,7 +13,7 @@ export async function onRequestGet({ request, env }) {
 
     const [{ results: products }, { results: payouts }] = await Promise.all([
       env.DB.prepare(
-        'SELECT id, name, category, price, mrp, stock, condition, warranty, image_url, description, cod_available, approved, created_at FROM products WHERE seller_id = ? ORDER BY id DESC'
+        'SELECT id, name, category, brand, price, mrp, stock, condition, warranty, image_url, description, highlights_json, cod_available, approved, media_count, has_video, created_at FROM products WHERE seller_id = ? ORDER BY id DESC'
       )
         .bind(seller.id)
         .all(),

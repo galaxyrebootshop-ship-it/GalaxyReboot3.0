@@ -149,27 +149,43 @@
             </div>
           </div>
 
-          <div class="field" style="margin-top:12px;">
-            <label for="prod-warranty">Warranty Label</label>
-            <input type="text" id="prod-warranty" placeholder="e.g. 3 Years Brand Warranty" value="1 Year Warranty" />
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="prod-brand">Brand Name (Optional)</label>
+              <input type="text" id="prod-brand" placeholder="e.g. Samsung, Dell, Crucial, boAt, LG" />
+            </div>
+            <div class="field">
+              <label for="prod-warranty">Warranty Label</label>
+              <input type="text" id="prod-warranty" placeholder="e.g. 3 Years Brand Warranty" value="1 Year Warranty" />
+            </div>
           </div>
 
           <div class="field" style="margin-top:12px;">
-            <label for="prod-image-file">Upload Product Photo (Direct from Phone Camera / Gallery / PC — No URL needed)</label>
+            <label for="prod-image-file">Upload Product Photos (Select up to 8 Photos directly from Phone / PC)</label>
             <div id="prod-upload-zone" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 14px; border:1.5px dashed rgba(96,165,250,0.4); border-radius:12px; background:rgba(15,23,42,0.45);">
-              <input type="file" id="prod-image-file" accept="image/*" style="flex:1; min-width:220px;" />
-              <button type="button" id="prod-image-clear" class="btn btn-ghost btn-sm hidden">Remove Photo</button>
+              <input type="file" id="prod-image-file" accept="image/*" multiple style="flex:1; min-width:220px;" />
+              <span style="font-size:0.78rem; color:var(--text-muted);">Drag &amp; drop or choose multiple photos</span>
             </div>
-            <div id="prod-image-preview-wrap" class="hidden" style="margin-top:10px; display:flex; align-items:center; gap:12px;">
-              <img id="prod-image-preview" alt="Product preview" style="width:78px; height:78px; object-fit:cover; border-radius:10px; border:1px solid var(--border-subtle);" />
-              <span id="prod-image-info" style="font-size:0.8rem; color:var(--text-muted);">Photo ready</span>
-            </div>
-            <input type="hidden" id="prod-image" />
+            <div id="prod-gallery-grid" class="hidden" style="margin-top:10px; display:grid; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); gap:8px;"></div>
           </div>
 
           <div class="field" style="margin-top:12px;">
-            <label for="prod-desc">Short Description</label>
-            <textarea id="prod-desc" rows="2" placeholder="Key specs, compatibility, or installation details..." required></textarea>
+            <label for="prod-video-file">Upload Product Demo Video (Optional — Direct MP4 / WebM / MOV, up to 12 MB)</label>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 14px; border:1px dashed rgba(56,189,248,0.3); border-radius:12px; background:rgba(15,23,42,0.35);">
+              <input type="file" id="prod-video-file" accept="video/mp4,video/webm,video/quicktime" style="flex:1; min-width:220px;" />
+            </div>
+            <div id="prod-video-preview-wrap" class="hidden" style="margin-top:10px;"></div>
+            <div id="prod-media-progress" class="hidden" style="margin-top:8px; font-size:0.84rem; font-weight:700; color:#7dd3fc;"></div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="prod-highlights">Key Highlights / Specs (One bullet per line — shown like Amazon / Flipkart)</label>
+            <textarea id="prod-highlights" rows="3" placeholder="e.g.&#10;8GB RAM / 512GB NVMe SSD&#10;1 Year Brand Warranty + GST Bill&#10;Includes Box & Original Adapter"></textarea>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="prod-desc">Full Product Description</label>
+            <textarea id="prod-desc" rows="3" placeholder="Full compatibility details, box contents, and doorstep installation notes..." required></textarea>
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:12px;">
@@ -267,6 +283,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="../media-uploader.js"></script>
   <script>
     let adminKey = sessionStorage.getItem('gr_admin_key') || '';
     const loginGate = document.getElementById('login-gate');
@@ -340,16 +357,15 @@
       });
     });
 
-    // Products CRUD & Direct Image Upload
+    // Products CRUD & Multi-Image + Video Direct Upload
     const prodForm = document.getElementById('product-form');
     const prodCancelBtn = document.getElementById('product-cancel-edit');
-    const prodImageInput = document.getElementById('prod-image');
     const prodImageFile = document.getElementById('prod-image-file');
+    const prodVideoFile = document.getElementById('prod-video-file');
     const prodUploadZone = document.getElementById('prod-upload-zone');
-    const prodImagePreviewWrap = document.getElementById('prod-image-preview-wrap');
-    const prodImagePreview = document.getElementById('prod-image-preview');
-    const prodImageInfo = document.getElementById('prod-image-info');
-    const prodImageClear = document.getElementById('prod-image-clear');
+    const prodGalleryGrid = document.getElementById('prod-gallery-grid');
+    const prodVideoPreviewWrap = document.getElementById('prod-video-preview-wrap');
+    const prodMediaProgress = document.getElementById('prod-media-progress');
 
     function normalizeProductCategory(cat) {
       if (cat === 'Laptops') return 'Laptops & Notebooks';
@@ -358,89 +374,23 @@
       return cat || 'Cables, Adapters & Accessories';
     }
 
-    function setProductPreview(src, labelText) {
-      prodImageInput.value = src || '';
-      if (src) {
-        prodImagePreview.src = src;
-        prodImageInfo.textContent = labelText || 'Photo ready';
-        prodImagePreviewWrap.classList.remove('hidden');
-        prodImageClear.classList.remove('hidden');
-      } else {
-        prodImagePreview.removeAttribute('src');
-        prodImagePreviewWrap.classList.add('hidden');
-        prodImageClear.classList.add('hidden');
-      }
-    }
-
-    function compressImageToDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Could not read image file.'));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error('Unsupported image format.'));
-          img.onload = () => {
-            const maxSide = 720;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxSide || h > maxSide) {
-              if (w >= h) {
-                h = Math.round((h * maxSide) / w);
-                w = maxSide;
-              } else {
-                w = Math.round((w * maxSide) / h);
-                h = maxSide;
-              }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-            resolve(dataUrl);
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function handleAdminPhotoFile(file) {
-      if (!file) return;
+    function parseHighlightsLines(raw) {
       try {
-        const dataUrl = await compressImageToDataUrl(file);
-        const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
-        setProductPreview(dataUrl, `Compressed photo ready (${kb} KB)`);
-      } catch (err) {
-        showToast(err.message);
+        const arr = JSON.parse(raw || '[]');
+        return Array.isArray(arr) ? arr.join('\n') : '';
+      } catch {
+        return '';
       }
     }
 
-    prodImageFile.addEventListener('change', () => {
-      const file = prodImageFile.files && prodImageFile.files[0];
-      handleAdminPhotoFile(file);
-    });
-
-    if (prodUploadZone) {
-      prodUploadZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        prodUploadZone.style.borderColor = '#60a5fa';
-      });
-      prodUploadZone.addEventListener('dragleave', () => {
-        prodUploadZone.style.borderColor = 'rgba(96,165,250,0.4)';
-      });
-      prodUploadZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        prodUploadZone.style.borderColor = 'rgba(96,165,250,0.4)';
-        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file) handleAdminPhotoFile(file);
-      });
-    }
-
-    prodImageClear.addEventListener('click', () => {
-      prodImageFile.value = '';
-      setProductPreview('');
+    const adminMediaUploader = window.GalaxyMediaUploader.create({
+      imageInputEl: prodImageFile,
+      videoInputEl: prodVideoFile,
+      imageZoneEl: prodUploadZone,
+      galleryGridEl: prodGalleryGrid,
+      videoPreviewWrapEl: prodVideoPreviewWrap,
+      progressEl: prodMediaProgress,
+      onToast: showToast
     });
 
     function resetProductForm() {
@@ -449,37 +399,48 @@
       document.getElementById('prod-cod').checked = true;
       document.getElementById('product-form-title').textContent = 'Add New Product';
       prodCancelBtn.classList.add('hidden');
-      setProductPreview('');
+      adminMediaUploader.reset();
     }
     prodCancelBtn.addEventListener('click', resetProductForm);
 
     prodForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('prod-id').value;
+      const submitBtn = prodForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       const payload = {
         id: id ? Number(id) : undefined,
         name: document.getElementById('prod-name').value.trim(),
         category: document.getElementById('prod-category').value,
+        brand: document.getElementById('prod-brand').value.trim(),
         price: Number(document.getElementById('prod-price').value),
         mrp: Number(document.getElementById('prod-mrp').value) || 0,
         stock: Number(document.getElementById('prod-stock').value) || 0,
         condition: document.getElementById('prod-condition').value,
         warranty: document.getElementById('prod-warranty').value.trim(),
-        image_url: prodImageInput.value.trim(),
+        image_url: adminMediaUploader.getCoverImageUrl(),
+        highlights: document.getElementById('prod-highlights').value.trim(),
         description: document.getElementById('prod-desc').value.trim(),
         featured: document.getElementById('prod-featured').checked,
         cod_available: document.getElementById('prod-cod').checked ? 1 : 0
       };
       try {
-        await apiFetch('/api/products', {
+        const saveRes = await apiFetch('/api/products', {
           method: id ? 'PUT' : 'POST',
           body: JSON.stringify(payload)
         });
-        showToast(id ? 'Product updated!' : 'Product added to store!');
+        const savedId = Number(id || saveRes.id);
+        if (savedId) {
+          const authHdrs = adminKey ? { 'x-admin-key': adminKey } : {};
+          await adminMediaUploader.syncToServer(savedId, authHdrs);
+        }
+        showToast(id ? 'Product & media updated!' : 'Product & media published!');
         resetProductForm();
         loadProductsAdmin();
       } catch (err) {
         showToast(err.message);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -556,23 +517,25 @@
         editBtn.type = 'button';
         editBtn.className = 'btn btn-ghost btn-sm';
         editBtn.textContent = 'Edit';
-        editBtn.addEventListener('click', () => {
+        editBtn.addEventListener('click', async () => {
           document.getElementById('prod-id').value = p.id;
           document.getElementById('prod-name').value = p.name;
           document.getElementById('prod-category').value = normalizeProductCategory(p.category);
+          document.getElementById('prod-brand').value = p.brand || '';
           document.getElementById('prod-price').value = p.price;
           document.getElementById('prod-mrp').value = p.mrp || '';
           document.getElementById('prod-stock').value = p.stock;
           document.getElementById('prod-condition').value = p.condition;
           document.getElementById('prod-warranty').value = p.warranty;
+          document.getElementById('prod-highlights').value = parseHighlightsLines(p.highlights_json);
           document.getElementById('prod-desc').value = p.description;
           document.getElementById('prod-featured').checked = Boolean(p.featured);
           document.getElementById('prod-cod').checked = Number(p.cod_available ?? 1) === 1;
-          prodImageFile.value = '';
-          setProductPreview(p.image_url || '', p.image_url ? 'Existing product photo' : '');
           document.getElementById('product-form-title').textContent = `Editing: ${p.name}`;
           prodCancelBtn.classList.remove('hidden');
           window.scrollTo({ top: 0, behavior: 'smooth' });
+          const authHdrs = adminKey ? { 'x-admin-key': adminKey } : {};
+          await adminMediaUploader.loadExisting(p.id, p.image_url || '', authHdrs);
         });
 
         const toggleCodBtn = document.createElement('button');
