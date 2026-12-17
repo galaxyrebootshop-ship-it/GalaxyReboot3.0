@@ -7,6 +7,7 @@ import {
   hashPassword,
   issueOtpChallenge,
   normalizePhone,
+  recordCustomerLoginEvent,
   verifyOtpChallenge
 } from '../_lib/auth.js';
 
@@ -71,6 +72,13 @@ export async function onRequestPost({ request, env }) {
 
     const userId = insertRes.meta?.last_row_id;
     const { token } = await createSession(env.DB, userId);
+    await recordCustomerLoginEvent(env.DB, request, {
+      userId,
+      name,
+      phone,
+      eventType: 'register',
+      otpUsed: otpStatus.configured
+    });
 
     return Response.json(
       {

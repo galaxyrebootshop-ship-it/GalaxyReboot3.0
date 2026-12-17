@@ -1,7 +1,9 @@
 // functions/api/orders.js
 import { getSessionUser } from '../_lib/auth.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
+import { ensureProductsTableAndColumns } from '../_lib/product-schema.js';
 import { lookupAndCalculatePromo } from '../_lib/promo.js';
+import { ensureSellerTables } from '../_lib/seller-auth.js';
 
 async function ensureOrdersTable(db) {
   await db.prepare(`
@@ -200,6 +202,7 @@ async function resolveVerifiedCart(db, rawItems) {
     throw new Error('Your cart is empty.');
   }
 
+  await ensureProductsTableAndColumns(db);
   const verifiedItems = [];
   let subtotal = 0;
   let codAllowed = true;
@@ -208,12 +211,12 @@ async function resolveVerifiedCart(db, rawItems) {
     const productId = Number(item.id);
     const qty = Math.min(20, Math.max(1, Math.round(Number(item.qty) || 1)));
     const product = await db.prepare(
-      'SELECT id, name, price, stock, cod_available FROM products WHERE id = ?'
+      'SELECT id, name, price, stock, cod_available, seller_id, seller_name, approved FROM products WHERE id = ?'
     )
       .bind(productId)
       .first();
 
-    if (!product) {
+    if (!product || Number(product.approved ?? 1) === 0) {
       throw new Error(`Product #${productId} is no longer available.`);
     }
     if (Number(product.stock) < qty) {
@@ -230,7 +233,9 @@ async function resolveVerifiedCart(db, rawItems) {
       name: product.name,
       price: Number(product.price),
       qty,
-      lineTotal
+      lineTotal,
+      seller_id: product.seller_id || null,
+      seller_name: product.seller_name || ''
     });
   }
 
@@ -444,7 +449,7 @@ export async function onRequestPost({ request, env }) {
       } catch {}
     }
 
-    await env.DB.prepare(
+    const orderInsertRes = await env.DB.prepare(
       `INSERT INTO orders (
         order_code, user_id, customer_name, phone, address, pincode, delivery_mode,
         payment_method, payment_status, razorpay_order_id, razorpay_payment_id,
@@ -475,6 +480,43 @@ export async function onRequestPost({ request, env }) {
         createdAt
       )
       .run();
+
+    const orderId = Number(orderInsertRes.meta?.last_row_id || 0);
+    const sellerItems = verifiedItems.filter((i) => i.seller_id);
+    if (sellerItems.length > 0) {
+      try {
+        await ensureSellerTables(env.DB);
+        for (const item of sellerItems) {
+          const sellerRow = await env.DB.prepare('SELECT id, shop_name, commission_pct FROM sellers WHERE id = ?')
+            .bind(item.seller_id)
+            .first();
+          const commPct = sellerRow ? Number(sellerRow.commission_pct ?? 8) : 8;
+          const commAmt = Math.round((item.lineTotal * commPct) / 100);
+          const netPayout = Math.max(0, item.lineTotal - commAmt);
+          await env.DB.prepare(
+            `INSERT INTO seller_payouts (
+              order_id, order_code, seller_id, seller_name, item_name, qty,
+              gross_amount, commission_pct, commission_amount, net_payout,
+              fulfillment_status, payout_status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', 'Pending', ?)`
+          )
+            .bind(
+              orderId,
+              orderCode,
+              item.seller_id,
+              sellerRow?.shop_name || item.seller_name || 'Partner Shop',
+              item.name,
+              item.qty,
+              item.lineTotal,
+              commPct,
+              commAmt,
+              netPayout,
+              createdAt
+            )
+            .run();
+        }
+      } catch {}
+    }
 
     if (sessionUser) {
       try {
@@ -557,6 +599,19 @@ export async function onRequestPut({ request, env }) {
 
   if (existing.status !== 'Cancelled' && status === 'Cancelled') {
     await restoreOrderStock(env.DB, existing.items_json);
+    try {
+      await ensureSellerTables(env.DB);
+      await env.DB.prepare(
+        "UPDATE seller_payouts SET payout_status = 'Cancelled' WHERE order_id = ? AND payout_status != 'Paid'"
+      ).bind(id).run();
+    } catch {}
+  } else if (status === 'Delivered') {
+    try {
+      await ensureSellerTables(env.DB);
+      await env.DB.prepare(
+        "UPDATE seller_payouts SET fulfillment_status = 'Delivered', payout_status = CASE WHEN payout_status = 'Pending' THEN 'Ready' ELSE payout_status END WHERE order_id = ?"
+      ).bind(id).run();
+    } catch {}
   }
 
   await env.DB.prepare(
@@ -584,6 +639,12 @@ export async function onRequestDelete({ request, env }) {
   if (existing && existing.status !== 'Cancelled') {
     await restoreOrderStock(env.DB, existing.items_json);
   }
+  try {
+    await ensureSellerTables(env.DB);
+    await env.DB.prepare(
+      "UPDATE seller_payouts SET payout_status = 'Cancelled' WHERE order_id = ? AND payout_status != 'Paid'"
+    ).bind(id).run();
+  } catch {}
 
   await env.DB.prepare('DELETE FROM orders WHERE id = ?').bind(id).run();
   return Response.json({ ok: true });

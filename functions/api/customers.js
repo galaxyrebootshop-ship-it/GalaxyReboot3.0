@@ -53,10 +53,22 @@ export async function onRequestGet({ request, env }) {
       };
     });
 
+    let loginLogs = [];
+    try {
+      const logRes = await env.DB.prepare(
+        `SELECT id, user_id, name, phone, event_type, otp_used, ip_address, user_agent, created_at
+         FROM customer_login_logs
+         ORDER BY id DESC
+         LIMIT 100`
+      ).all();
+      loginLogs = logRes.results || [];
+    } catch {}
+
     return Response.json({
       ok: true,
       otpStatus: getOtpProviderStatus(env),
-      customers
+      customers,
+      loginLogs
     });
   } catch (err) {
     return Response.json({ ok: false, error: err.message || 'Could not load customers.' }, { status: 500 });

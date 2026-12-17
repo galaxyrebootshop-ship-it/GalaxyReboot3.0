@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1324" />
+  <title>Galaxy Reboot — Shopkeeper Seller Studio</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .seller-shell { max-width: 1120px; margin: 0 auto; padding: 24px 18px 72px; }
+    .seller-topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 22px;
+    }
+    .seller-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .seller-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .seller-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .seller-auth-box { max-width: 500px; margin: 40px auto; }
+    .badge-soft {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      background: rgba(56, 189, 248, 0.14); color: var(--brand-cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+  <div class="seller-shell">
+    <header class="seller-topbar">
+      <div class="brand-link">
+        <span class="logo-badge"><img src="../assets/logo.png" alt="Galaxy Reboot" /></span>
+        <span class="brand-text">
+          <span class="brand-name">Galaxy Reboot — Seller Studio</span>
+          <span class="brand-tag">PARTNER SHOPS • UPLOAD &amp; EARN</span>
+        </span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="install-btn" id="seller-install-btn">Install Seller App</button>
+        <a href="../#shop" class="btn btn-ghost btn-sm">Storefront ↗</a>
+        <button type="button" id="seller-logout-btn" class="btn btn-ghost btn-sm hidden">Log Out</button>
+      </div>
+    </header>
+
+    <!-- Seller Login & Registration -->
+    <section id="seller-auth-gate" class="booking-card seller-auth-box" style="padding:26px;">
+      <div class="auth-modal-tabs" role="tablist">
+        <button type="button" class="auth-modal-tab active" id="stab-login">Shop Login</button>
+        <button type="button" class="auth-modal-tab" id="stab-register">Register Shop</button>
+      </div>
+
+      <form id="seller-auth-form" class="auth-modal-form">
+        <div id="seller-reg-fields" hidden style="display:flex;flex-direction:column;gap:12px;">
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="s-shop-name">Shop / Store Name</label>
+              <input id="s-shop-name" type="text" placeholder="e.g. TechPoint Kalyani" />
+            </div>
+            <div class="field">
+              <label for="s-owner-name">Owner Full Name</label>
+              <input id="s-owner-name" type="text" placeholder="Your name" />
+            </div>
+          </div>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="s-area">Area / Town</label>
+              <input id="s-area" type="text" placeholder="e.g. Kalyani / Haringhata" />
+            </div>
+            <div class="field">
+              <label for="s-pincode">Shop PIN Code</label>
+              <input id="s-pincode" type="text" maxlength="6" inputmode="numeric" placeholder="e.g. 741235" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="s-address">Full Shop Pickup Address</label>
+            <textarea id="s-address" rows="2" placeholder="Shop no., market/road, landmark..."></textarea>
+          </div>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="s-upi">UPI ID (For Payouts)</label>
+              <input id="s-upi" type="text" placeholder="e.g. shop@okaxis" />
+            </div>
+            <div class="field">
+              <label for="s-gst">GST Number (Optional)</label>
+              <input id="s-gst" type="text" placeholder="Optional" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="s-email">Email (Optional — for OTP &amp; alerts)</label>
+            <input id="s-email" type="email" placeholder="shop@example.com" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="s-phone">10-Digit Mobile Number</label>
+          <input id="s-phone" type="tel" required placeholder="e.g. 9876543210" />
+        </div>
+        <div class="field">
+          <label for="s-password">Password</label>
+          <input id="s-password" type="password" required minlength="6" placeholder="At least 6 characters" />
+        </div>
+
+        <div class="field" id="s-otp-wrap" hidden>
+          <label for="s-otp">6-Digit 2FA OTP Code</label>
+          <input id="s-otp" type="text" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" />
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" id="s-resend-otp" class="btn btn-ghost btn-sm" style="flex:1;">Resend OTP</button>
+            <button type="button" id="s-cancel-otp" class="btn btn-ghost btn-sm">Change Number</button>
+          </div>
+        </div>
+
+        <button type="submit" id="s-auth-submit" class="btn btn-primary" style="width:100%;margin-top:4px;">Log In to Shop →</button>
+      </form>
+      <div id="s-auth-status" style="margin-top:12px;font-size:0.88rem;color:#fca5a5;"></div>
+    </section>
+
+    <!-- Main Seller Dashboard -->
+    <main id="seller-dashboard" class="hidden">
+      <div id="seller-status-banner" class="courier-rule-banner" style="margin-bottom:18px;"></div>
+
+      <div class="seller-tabs">
+        <button type="button" class="tab-btn active" data-pane="products">My Products</button>
+        <button type="button" class="tab-btn" data-pane="orders">Orders &amp; Packing</button>
+        <button type="button" class="tab-btn" data-pane="payouts">Commission &amp; Payouts</button>
+        <button type="button" class="tab-btn" data-pane="profile">Shop Profile</button>
+      </div>
+
+      <!-- Pane 1: Products -->
+      <section id="pane-products">
+        <form id="sp-form" class="booking-card" style="margin-bottom:24px;" novalidate>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 id="sp-form-title" style="font-family:var(--font-display);">Upload Shop Product</h3>
+            <button type="button" id="sp-cancel-edit" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="sp-id" />
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="sp-name">Product Name</label>
+              <input id="sp-name" type="text" placeholder="e.g. 512GB WD Blue NVMe SSD" required />
+            </div>
+            <div class="field">
+              <label for="sp-category">Category</label>
+              <select id="sp-category">
+                <option value="SSDs & Storage">SSDs &amp; Storage</option>
+                <option value="RAM & Memory">RAM &amp; Memory</option>
+                <option value="Chargers & Batteries">Chargers &amp; Batteries</option>
+                <option value="Laptops">Laptops</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="sp-price">Your Selling Rate (₹)</label>
+              <input id="sp-price" type="number" min="1" placeholder="e.g. 3199" required />
+            </div>
+            <div class="field">
+              <label for="sp-mrp">MRP (₹, optional)</label>
+              <input id="sp-mrp" type="number" min="0" placeholder="e.g. 4299" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="sp-stock">Stock Quantity</label>
+              <input id="sp-stock" type="number" min="0" value="5" required />
+            </div>
+            <div class="field">
+              <label for="sp-condition">Condition</label>
+              <select id="sp-condition">
+                <option value="Brand New">Brand New</option>
+                <option value="Tested Refurbished">Tested Refurbished</option>
+                <option value="Open Box">Open Box</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="sp-warranty">Warranty Details</label>
+            <input id="sp-warranty" type="text" value="1 Year Warranty" />
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="sp-image-file">Upload Product Photo</label>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <input type="file" id="sp-image-file" accept="image/*" style="flex:1;min-width:220px;" />
+              <button type="button" id="sp-image-clear" class="btn btn-ghost btn-sm hidden">Remove Photo</button>
+            </div>
+            <div id="sp-preview-wrap" class="hidden" style="margin-top:10px;display:flex;align-items:center;gap:12px;">
+              <img id="sp-preview" alt="Preview" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);" />
+              <span id="sp-preview-info" style="font-size:0.8rem;color:var(--text-muted);"></span>
+            </div>
+            <input type="hidden" id="sp-image" />
+            <input type="url" id="sp-image-url" placeholder="Or paste image link (https://...)" style="margin-top:8px;" />
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="sp-desc">Product Description &amp; Specs</label>
+            <textarea id="sp-desc" rows="2" placeholder="Model compatibility, specs, included box items..." required></textarea>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:0.9rem;color:var(--text-secondary);cursor:pointer;">
+            <input type="checkbox" id="sp-cod" checked />
+            <span>Allow Cash on Delivery (COD)</span>
+          </label>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:16px;">Submit Product →</button>
+        </form>
+        <div id="seller-products-list" class="seller-grid"></div>
+      </section>
+
+      <!-- Pane 2: Orders & Packing -->
+      <section id="pane-orders" class="hidden">
+        <div id="seller-orders-list" class="seller-grid"></div>
+      </section>
+
+      <!-- Pane 3: Commission & Payouts -->
+      <section id="pane-payouts" class="hidden">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:20px;">
+          <div class="trust-mini-card"><strong id="ep-gross">₹0</strong><span>Total Gross Sales</span></div>
+          <div class="trust-mini-card"><strong id="ep-comm">₹0</strong><span>Platform Commission</span></div>
+          <div class="trust-mini-card"><strong id="ep-net">₹0</strong><span>Your Net Earnings</span></div>
+          <div class="trust-mini-card"><strong id="ep-pending">₹0</strong><span>Pending / Ready Payout</span></div>
+          <div class="trust-mini-card"><strong id="ep-paid">₹0</strong><span>Total Paid Out</span></div>
+        </div>
+        <div id="seller-payouts-list" class="seller-grid"></div>
+      </section>
+
+      <!-- Pane 4: Shop Profile -->
+      <section id="pane-profile" class="hidden">
+        <form id="seller-profile-form" class="booking-card" style="max-width:640px;">
+          <h3 style="font-family:var(--font-display);margin-bottom:14px;">Shop Details &amp; Payout UPI</h3>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="prof-area">Area / Town</label>
+              <input id="prof-area" type="text" required />
+            </div>
+            <div class="field">
+              <label for="prof-pincode">Shop PIN Code</label>
+              <input id="prof-pincode" type="text" maxlength="6" required />
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="prof-address">Full Pickup Address</label>
+            <textarea id="prof-address" rows="2" required></textarea>
+          </div>
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="prof-upi">UPI ID (For Payouts)</label>
+              <input id="prof-upi" type="text" placeholder="e.g. yourshop@okicici" />
+            </div>
+            <div class="field">
+              <label for="prof-gst">GST Number (Optional)</label>
+              <input id="prof-gst" type="text" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="prof-email">Contact Email</label>
+            <input id="prof-email" type="email" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:14px;">Save Shop Profile →</button>
+        </form>
+      </section>
+
+      <!-- Seller Footer -->
+      <footer class="booking-card" style="margin-top:34px;padding:18px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:0.84rem;color:var(--text-muted);">
+          <span id="seller-footer-summary">Galaxy Reboot Partner Marketplace</span>
+          <span>Need seller help? Call/WhatsApp +91 89185 52814</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const authGate = document.getElementById('seller-auth-gate');
+    const dashboard = document.getElementById('seller-dashboard');
+    const logoutBtn = document.getElementById('seller-logout-btn');
+    const toastEl = document.getElementById('toast');
+    let sellerProfile = null;
+    let sellerProducts = [];
+    let sellerPayouts = [];
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    function formatINR(val) {
+      return `₹${Number(val || 0).toLocaleString('en-IN')}`;
+    }
+
+    // Tabs
+    document.querySelectorAll('.seller-tabs .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seller-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['products', 'orders', 'payouts', 'profile'].forEach((pane) => {
+          document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
+        });
+      });
+    });
+
+    // Auth logic
+    let authMode = 'login';
+    let awaitingOtp = false;
+    const stabLogin = document.getElementById('stab-login');
+    const stabReg = document.getElementById('stab-register');
+    const regFields = document.getElementById('seller-reg-fields');
+    const sPhone = document.getElementById('s-phone');
+    const sPass = document.getElementById('s-password');
+    const sOtpWrap = document.getElementById('s-otp-wrap');
+    const sOtp = document.getElementById('s-otp');
+    const sSubmit = document.getElementById('s-auth-submit');
+    const sStatus = document.getElementById('s-auth-status');
+
+    function resetOtp() {
+      awaitingOtp = false;
+      sOtpWrap.hidden = true;
+      sOtp.required = false;
+      sOtp.value = '';
+      sPhone.readOnly = false;
+      sPass.readOnly = false;
+      sSubmit.textContent = authMode === 'register' ? 'Register Partner Shop →' : 'Log In to Shop →';
+    }
+
+    function setAuthMode(next) {
+      authMode = next;
+      const isReg = authMode === 'register';
+      stabLogin.classList.toggle('active', !isReg);
+      stabReg.classList.toggle('active', isReg);
+      regFields.hidden = !isReg;
+      document.getElementById('s-shop-name').required = isReg;
+      document.getElementById('s-owner-name').required = isReg;
+      document.getElementById('s-area').required = isReg;
+      document.getElementById('s-pincode').required = isReg;
+      document.getElementById('s-address').required = isReg;
+      resetOtp();
+      sStatus.textContent = '';
+    }
+
+    stabLogin.addEventListener('click', () => setAuthMode('login'));
+    stabReg.addEventListener('click', () => setAuthMode('register'));
+    document.getElementById('s-cancel-otp').addEventListener('click', () => { resetOtp(); sStatus.textContent = ''; });
+
+    document.getElementById('s-resend-otp').addEventListener('click', async () => {
+      sStatus.style.color = '#7dd3fc';
+      sStatus.textContent = 'Sending new OTP...';
+      const res = await fetch('/api/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: sPhone.value.trim(),
+          email: document.getElementById('s-email').value.trim(),
+          purpose: authMode === 'register' ? 'seller_register' : 'seller_login'
+        })
+      });
+      const data = await res.json();
+      sStatus.style.color = res.ok && data.ok ? '#6ee7b7' : '#fca5a5';
+      sStatus.textContent = res.ok && data.ok ? data.message : (data.error || 'Could not resend OTP.');
+    });
+
+    document.getElementById('seller-auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      sSubmit.disabled = true;
+      sStatus.style.color = '#7dd3fc';
+      sStatus.textContent = awaitingOtp ? 'Verifying OTP...' : (authMode === 'register' ? 'Registering shop...' : 'Signing in...');
+      try {
+        const payload = {
+          shop_name: document.getElementById('s-shop-name').value.trim(),
+          owner_name: document.getElementById('s-owner-name').value.trim(),
+          area: document.getElementById('s-area').value.trim(),
+          pincode: document.getElementById('s-pincode').value.trim(),
+          address: document.getElementById('s-address').value.trim(),
+          upi_id: document.getElementById('s-upi').value.trim(),
+          gst_number: document.getElementById('s-gst').value.trim(),
+          email: document.getElementById('s-email').value.trim(),
+          phone: sPhone.value.trim(),
+          password: sPass.value
+        };
+        if (awaitingOtp) payload.otp = sOtp.value.trim();
+
+        const res = await fetch(authMode === 'register' ? '/api/seller/register' : '/api/seller/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.requiresOtp) {
+          awaitingOtp = true;
+          sOtpWrap.hidden = false;
+          sOtp.required = true;
+          sOtp.focus();
+          sPhone.readOnly = true;
+          sPass.readOnly = true;
+          sSubmit.textContent = 'Verify OTP & Continue →';
+          sStatus.style.color = '#6ee7b7';
+          sStatus.textContent = data.message;
+          return;
+        }
+        if (!res.ok || !data.ok) {
+          sStatus.style.color = '#fca5a5';
+          sStatus.textContent = data.error || 'Could not sign in.';
+          return;
+        }
+        await loadSellerAccount();
+      } catch {
+        sStatus.style.color = '#fca5a5';
+        sStatus.textContent = 'Network error. Please try again.';
+      } finally {
+        sSubmit.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await fetch('/api/seller/logout', { method: 'POST', credentials: 'same-origin' });
+      sellerProfile = null;
+      dashboard.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+      authGate.classList.remove('hidden');
+      resetOtp();
+    });
+
+    // Image compression
+    const spImage = document.getElementById('sp-image');
+    const spImageFile = document.getElementById('sp-image-file');
+    const spImageUrl = document.getElementById('sp-image-url');
+    const spPrevWrap = document.getElementById('sp-preview-wrap');
+    const spPrev = document.getElementById('sp-preview');
+    const spPrevInfo = document.getElementById('sp-preview-info');
+    const spImageClear = document.getElementById('sp-image-clear');
+
+    function setPreview(src, label) {
+      spImage.value = src || '';
+      if (src) {
+        spPrev.src = src;
+        spPrevInfo.textContent = label || 'Photo ready';
+        spPrevWrap.classList.remove('hidden');
+        spImageClear.classList.remove('hidden');
+      } else {
+        spPrev.removeAttribute('src');
+        spPrevWrap.classList.add('hidden');
+        spImageClear.classList.add('hidden');
+      }
+    }
+
+    spImageFile.addEventListener('change', () => {
+      const file = spImageFile.files && spImageFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 720;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+            else { w = Math.round((w * maxSide) / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          spImageUrl.value = '';
+          setPreview(dataUrl, 'Compressed photo ready');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    spImageUrl.addEventListener('input', () => {
+      const u = spImageUrl.value.trim();
+      if (u) { spImageFile.value = ''; setPreview(u, 'External link'); }
+      else if (!spImageFile.files.length) setPreview('');
+    });
+
+    spImageClear.addEventListener('click', () => {
+      spImageFile.value = ''; spImageUrl.value = ''; setPreview('');
+    });
+
+    // Product CRUD
+    const spForm = document.getElementById('sp-form');
+    const spCancel = document.getElementById('sp-cancel-edit');
+    function resetSpForm() {
+      spForm.reset();
+      document.getElementById('sp-id').value = '';
+      document.getElementById('sp-cod').checked = true;
+      document.getElementById('sp-form-title').textContent = 'Upload Shop Product';
+      spCancel.classList.add('hidden');
+      setPreview('');
+    }
+    spCancel.addEventListener('click', resetSpForm);
+
+    spForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('sp-id').value;
+      const res = await fetch('/api/seller/products', {
+        method: id ? 'PUT' : 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: id ? Number(id) : undefined,
+          name: document.getElementById('sp-name').value.trim(),
+          category: document.getElementById('sp-category').value,
+          price: Number(document.getElementById('sp-price').value),
+          mrp: Number(document.getElementById('sp-mrp').value) || 0,
+          stock: Number(document.getElementById('sp-stock').value) || 0,
+          condition: document.getElementById('sp-condition').value,
+          warranty: document.getElementById('sp-warranty').value.trim(),
+          image_url: spImage.value.trim(),
+          description: document.getElementById('sp-desc').value.trim(),
+          cod_available: document.getElementById('sp-cod').checked ? 1 : 0
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Could not save product.');
+      showToast(data.approved ? 'Product updated & live!' : 'Submitted! Waiting for Galaxy Reboot Owner approval.');
+      resetSpForm();
+      loadSellerAccount();
+    });
+
+    function renderSellerProducts() {
+      const box = document.getElementById('seller-products-list');
+      box.innerHTML = '';
+      if (!sellerProducts.length) {
+        box.textContent = 'No products uploaded yet. Add your first item above!';
+        return;
+      }
+      sellerProducts.forEach((p) => {
+        const card = document.createElement('article');
+        card.className = 'seller-card';
+        const top = document.createElement('div');
+        top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+        const b1 = document.createElement('span');
+        b1.className = 'badge-soft';
+        b1.textContent = `${p.category} • Stock: ${p.stock}`;
+        const b2 = document.createElement('span');
+        b2.className = 'badge-soft';
+        b2.style.color = Number(p.approved) === 1 ? '#6ee7b7' : '#fcd34d';
+        b2.textContent = Number(p.approved) === 1 ? 'Live on Store' : 'Pending Approval';
+        top.append(b1, b2);
+        card.appendChild(top);
+
+        if (p.image_url) {
+          const img = document.createElement('img');
+          img.src = p.image_url; img.alt = p.name;
+          img.style.width = '100%'; img.style.height = '130px'; img.style.objectFit = 'cover'; img.style.borderRadius = '10px';
+          card.appendChild(img);
+        }
+
+        const title = document.createElement('h4');
+        title.textContent = p.name;
+        const price = document.createElement('div');
+        price.style.fontWeight = '700';
+        const comm = Math.round((Number(p.price) * (sellerProfile?.commission_pct ?? 8)) / 100);
+        price.textContent = `${formatINR(p.price)} • Your Net: ${formatINR(Number(p.price) - comm)} (after ${sellerProfile?.commission_pct ?? 8}% fee)`;
+        const desc = document.createElement('p');
+        desc.style.fontSize = '0.84rem'; desc.style.color = 'var(--text-secondary)';
+        desc.textContent = p.description;
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex'; actions.style.gap = '8px';
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button'; editBtn.className = 'btn btn-ghost btn-sm'; editBtn.textContent = 'Edit';
+        editBtn.addEventListener('click', () => {
+          document.getElementById('sp-id').value = p.id;
+          document.getElementById('sp-name').value = p.name;
+          document.getElementById('sp-category').value = p.category;
+          document.getElementById('sp-price').value = p.price;
+          document.getElementById('sp-mrp').value = p.mrp || '';
+          document.getElementById('sp-stock').value = p.stock;
+          document.getElementById('sp-condition').value = p.condition;
+          document.getElementById('sp-warranty').value = p.warranty;
+          document.getElementById('sp-desc').value = p.description;
+          document.getElementById('sp-cod').checked = Number(p.cod_available ?? 1) === 1;
+          spImageFile.value = '';
+          spImageUrl.value = (p.image_url && !p.image_url.startsWith('data:')) ? p.image_url : '';
+          setPreview(p.image_url || '', p.image_url ? 'Existing photo' : '');
+          document.getElementById('sp-form-title').textContent = `Editing: ${p.name}`;
+          spCancel.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'review-delete-btn'; delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete "${p.name}"?`)) return;
+          await fetch(`/api/seller/products?id=${p.id}`, { method: 'DELETE', credentials: 'same-origin' });
+          showToast('Product removed.');
+          loadSellerAccount();
+        });
+        actions.append(editBtn, delBtn);
+        card.append(title, price, desc, actions);
+        box.appendChild(card);
+      });
+    }
+
+    function renderSellerOrdersAndPayouts() {
+      const ordersBox = document.getElementById('seller-orders-list');
+      const payoutsBox = document.getElementById('seller-payouts-list');
+      ordersBox.innerHTML = '';
+      payoutsBox.innerHTML = '';
+
+      let gross = 0, comm = 0, net = 0, pending = 0, paid = 0;
+      const activePayouts = sellerPayouts.filter((x) => x.payout_status !== 'Cancelled');
+      activePayouts.forEach((x) => {
+        gross += Number(x.gross_amount) || 0;
+        comm += Number(x.commission_amount) || 0;
+        net += Number(x.net_payout) || 0;
+        if (x.payout_status === 'Paid') paid += Number(x.net_payout) || 0;
+        else pending += Number(x.net_payout) || 0;
+      });
+
+      document.getElementById('ep-gross').textContent = formatINR(gross);
+      document.getElementById('ep-comm').textContent = formatINR(comm);
+      document.getElementById('ep-net').textContent = formatINR(net);
+      document.getElementById('ep-pending').textContent = formatINR(pending);
+      document.getElementById('ep-paid').textContent = formatINR(paid);
+
+      if (!sellerPayouts.length) {
+        ordersBox.textContent = 'No customer orders for your products yet.';
+        payoutsBox.textContent = 'No payout records yet.';
+        return;
+      }
+
+      sellerPayouts.forEach((o) => {
+        // Order packing card
+        const oCard = document.createElement('article');
+        oCard.className = 'seller-card';
+        const oHead = document.createElement('div');
+        oHead.style.display = 'flex'; oHead.style.justifyContent = 'space-between';
+        const oCode = document.createElement('strong');
+        oCode.textContent = `${o.order_code} • ${o.fulfillment_status}`;
+        const oDate = document.createElement('span');
+        oDate.style.fontSize = '0.78rem'; oDate.style.color = 'var(--text-muted)';
+        oDate.textContent = o.created_at;
+        oHead.append(oCode, oDate);
+
+        const oItem = document.createElement('div');
+        oItem.textContent = `${o.item_name} × ${o.qty}`;
+        const oPay = document.createElement('div');
+        oPay.style.fontSize = '0.84rem'; oPay.style.color = 'var(--brand-cyan)';
+        oPay.textContent = `Sale: ${formatINR(o.gross_amount)} • Comm (${o.commission_pct}%): −${formatINR(o.commission_amount)} • Net: ${formatINR(o.net_payout)}`;
+
+        const actRow = document.createElement('div');
+        actRow.style.display = 'flex'; actRow.style.gap = '8px'; actRow.style.flexWrap = 'wrap';
+        if (o.payout_status !== 'Cancelled' && o.fulfillment_status !== 'Delivered') {
+          const packBtn = document.createElement('button');
+          packBtn.type = 'button'; packBtn.className = 'btn btn-ghost btn-sm';
+          packBtn.textContent = 'Mark Packed';
+          packBtn.addEventListener('click', async () => {
+            await fetch('/api/seller/orders', {
+              method: 'PUT', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: o.id, fulfillment_status: 'Packed' })
+            });
+            showToast('Marked as Packed!');
+            loadSellerAccount();
+          });
+          const readyBtn = document.createElement('button');
+          readyBtn.type = 'button'; readyBtn.className = 'btn btn-primary btn-sm';
+          readyBtn.textContent = 'Ready for Pickup';
+          readyBtn.addEventListener('click', async () => {
+            await fetch('/api/seller/orders', {
+              method: 'PUT', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: o.id, fulfillment_status: 'Ready for Pickup' })
+            });
+            showToast('Marked Ready for Pickup!');
+            loadSellerAccount();
+          });
+          actRow.append(packBtn, readyBtn);
+        }
+        oCard.append(oHead, oItem, oPay, actRow);
+        ordersBox.appendChild(oCard);
+
+        // Payout ledger card
+        const pCard = document.createElement('article');
+        pCard.className = 'seller-card';
+        const pTop = document.createElement('div');
+        pTop.style.display = 'flex'; pTop.style.justifyContent = 'space-between';
+        const pTitle = document.createElement('strong');
+        pTitle.textContent = `${o.order_code} • Net ${formatINR(o.net_payout)}`;
+        const pBadge = document.createElement('span');
+        pBadge.className = 'badge-soft';
+        pBadge.style.color = o.payout_status === 'Paid' ? '#6ee7b7' : (o.payout_status === 'Ready' ? '#7dd3fc' : '#fcd34d');
+        pBadge.textContent = o.payout_status;
+        pTop.append(pTitle, pBadge);
+
+        const pDesc = document.createElement('div');
+        pDesc.style.fontSize = '0.84rem'; pDesc.style.color = 'var(--text-secondary)';
+        pDesc.textContent = `${o.item_name} × ${o.qty} • Gross ${formatINR(o.gross_amount)} − ${o.commission_pct}% (${formatINR(o.commission_amount)})`;
+        const pRef = document.createElement('div');
+        pRef.style.fontSize = '0.8rem'; pRef.style.color = 'var(--text-muted)';
+        pRef.textContent = o.payout_ref ? `Payout Ref: ${o.payout_ref}${o.paid_at ? ` • ${o.paid_at.slice(0, 10)}` : ''}` : `Status: ${o.payout_status} (${o.created_at})`;
+        pCard.append(pTop, pDesc, pRef);
+        payoutsBox.appendChild(pCard);
+      });
+    }
+
+    document.getElementById('seller-profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/seller/account', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          area: document.getElementById('prof-area').value.trim(),
+          pincode: document.getElementById('prof-pincode').value.trim(),
+          address: document.getElementById('prof-address').value.trim(),
+          upi_id: document.getElementById('prof-upi').value.trim(),
+          gst_number: document.getElementById('prof-gst').value.trim(),
+          email: document.getElementById('prof-email').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return showToast(data.error || 'Could not save shop profile.');
+      showToast('Shop profile updated!');
+      loadSellerAccount();
+    });
+
+    async function loadSellerAccount() {
+      const res = await fetch('/api/seller/account', { credentials: 'same-origin' });
+      const data = await res.json();
+      if (!data.ok || !data.authenticated || !data.seller) {
+        authGate.classList.remove('hidden');
+        dashboard.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        return;
+      }
+
+      sellerProfile = data.seller;
+      sellerProducts = data.products || [];
+      sellerPayouts = data.payouts || [];
+
+      authGate.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+
+      const banner = document.getElementById('seller-status-banner');
+      if (sellerProfile.status === 'Approved') {
+        banner.textContent = `✓ Approved Partner Shop: ${sellerProfile.shop_name} (${sellerProfile.area}) • Galaxy Reboot Commission: ${sellerProfile.commission_pct}% • Payout UPI: ${sellerProfile.upi_id || 'Add UPI in Shop Profile'}`;
+      } else {
+        banner.textContent = `⏳ Account Pending Owner Approval (${sellerProfile.shop_name}) — You can upload products now; they will go live once Galaxy Reboot approves your shop & products.`;
+      }
+
+      document.getElementById('prof-area').value = sellerProfile.area || '';
+      document.getElementById('prof-pincode').value = sellerProfile.pincode || '';
+      document.getElementById('prof-address').value = sellerProfile.address || '';
+      document.getElementById('prof-upi').value = sellerProfile.upi_id || '';
+      document.getElementById('prof-gst').value = sellerProfile.gst_number || '';
+      document.getElementById('prof-email').value = sellerProfile.email || '';
+      document.getElementById('seller-footer-summary').textContent =
+        `${sellerProfile.shop_name} • ${sellerProducts.length} product(s) uploaded • Commission ${sellerProfile.commission_pct}%`;
+
+      renderSellerProducts();
+      renderSellerOrdersAndPayouts();
+    }
+
+    // Install PWA prompt
+    let sellerPrompt = null;
+    const installBtn = document.getElementById('seller-install-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      sellerPrompt = e;
+      installBtn.classList.add('visible');
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!sellerPrompt) return showToast('Use browser menu → "Add to Home screen" to install!');
+      sellerPrompt.prompt();
+      await sellerPrompt.userChoice;
+      sellerPrompt = null;
+      installBtn.classList.remove('visible');
+    });
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    loadSellerAccount();
+  </script>
+</body>
+</html>

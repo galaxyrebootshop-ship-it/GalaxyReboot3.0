@@ -1,5 +1,6 @@
 // functions/api/products.js
 import { getVerifiedOwnerEmail, isOwnerApiAuthorized } from '../_lib/owner-auth.js';
+import { ensureProductsTableAndColumns, parseProductPayload } from '../_lib/product-schema.js';
 
 const STARTER_PRODUCTS = [
   {
@@ -90,30 +91,7 @@ async function ensureProductsReady(db) {
     )
   `).run();
 
-  await db.prepare(`
-    CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      category TEXT NOT NULL,
-      price INTEGER NOT NULL,
-      mrp INTEGER NOT NULL DEFAULT 0,
-      stock INTEGER NOT NULL DEFAULT 1,
-      condition TEXT NOT NULL DEFAULT 'Brand New',
-      warranty TEXT NOT NULL DEFAULT '6 Months Warranty',
-      image_url TEXT DEFAULT '',
-      description TEXT NOT NULL,
-      featured INTEGER NOT NULL DEFAULT 0,
-      cod_available INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
-    )
-  `).run();
-
-  // Auto-migrate existing D1 tables created before cod_available was added
-  const cols = await db.prepare('PRAGMA table_info(products)').all();
-  const hasCod = (cols.results || []).some((c) => c.name === 'cod_available');
-  if (!hasCod) {
-    await db.prepare('ALTER TABLE products ADD COLUMN cod_available INTEGER NOT NULL DEFAULT 1').run();
-  }
+  await ensureProductsTableAndColumns(db);
 
   const seededRow = await db.prepare("SELECT value FROM settings WHERE key = 'products_seeded'").first();
   if (!seededRow) {
@@ -146,58 +124,15 @@ async function ensureProductsReady(db) {
   }
 }
 
-function sanitizeImageUrl(raw) {
-  const val = String(raw || '').trim().slice(0, 450000);
-  if (!val) return '';
-  if (
-    val.startsWith('data:image/') ||
-    val.startsWith('https://') ||
-    val.startsWith('http://') ||
-    val.startsWith('./') ||
-    val.startsWith('/')
-  ) {
-    return val;
-  }
-  return '';
-}
-
-function parseProductPayload(data) {
-  const name = String(data.name || '').trim().slice(0, 120);
-  const category = String(data.category || 'Accessories').trim().slice(0, 60);
-  const price = Math.max(1, Math.round(Number(data.price) || 0));
-  const mrp = Math.max(0, Math.round(Number(data.mrp) || 0));
-  const stock = Math.max(0, Math.round(Number(data.stock) ?? 1));
-  const condition = String(data.condition || 'Brand New').trim().slice(0, 40);
-  const warranty = String(data.warranty || '6 Months Warranty').trim().slice(0, 80);
-  const imageUrl = sanitizeImageUrl(data.image_url);
-  const description = String(data.description || '').trim().slice(0, 400);
-  const featured = data.featured ? 1 : 0;
-  const codAvailable =
-    data.cod_available === false || data.cod_available === 0 || data.cod_available === '0' ? 0 : 1;
-
-  return {
-    name,
-    category,
-    price,
-    mrp,
-    stock,
-    condition,
-    warranty,
-    imageUrl,
-    description,
-    featured,
-    codAvailable
-  };
-}
-
 export async function onRequestGet({ request, env }) {
   try {
     await ensureProductsReady(env.DB);
     const isAdmin = await isOwnerApiAuthorized(request, env);
     const ownerEmail = isAdmin ? await getVerifiedOwnerEmail(request, env) : null;
-    const { results } = await env.DB.prepare(
-      'SELECT id, name, category, price, mrp, stock, condition, warranty, image_url, description, featured, cod_available, created_at FROM products ORDER BY featured DESC, id DESC'
-    ).all();
+    const query = isAdmin
+      ? 'SELECT id, name, category, price, mrp, stock, condition, warranty, image_url, description, featured, cod_available, seller_id, seller_name, approved, created_at FROM products ORDER BY approved ASC, featured DESC, id DESC'
+      : 'SELECT id, name, category, price, mrp, stock, condition, warranty, image_url, description, featured, cod_available, seller_id, seller_name, approved, created_at FROM products WHERE approved = 1 ORDER BY featured DESC, id DESC';
+    const { results } = await env.DB.prepare(query).all();
 
     return Response.json({
       ok: true,
@@ -264,6 +199,15 @@ export async function onRequestPut({ request, env }) {
       .bind(codVal, id)
       .run();
     return Response.json({ ok: true, cod_available: codVal });
+  }
+
+  // Approve or hide seller-uploaded product
+  if (id && data.action === 'toggle_approve') {
+    const approvedVal = data.approved ? 1 : 0;
+    await env.DB.prepare('UPDATE products SET approved = ? WHERE id = ?')
+      .bind(approvedVal, id)
+      .run();
+    return Response.json({ ok: true, approved: approvedVal });
   }
 
   const p = parseProductPayload(data);

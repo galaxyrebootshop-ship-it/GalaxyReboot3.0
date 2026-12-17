@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS products (
   description TEXT NOT NULL,
   featured INTEGER NOT NULL DEFAULT 0,
   cod_available INTEGER NOT NULL DEFAULT 1,
+  seller_id INTEGER DEFAULT NULL,
+  seller_name TEXT DEFAULT '',
+  approved INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );
 
@@ -94,6 +97,64 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS customer_login_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  otp_used INTEGER NOT NULL DEFAULT 0,
+  ip_address TEXT DEFAULT '',
+  user_agent TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sellers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  shop_name TEXT NOT NULL,
+  owner_name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  email TEXT DEFAULT '',
+  area TEXT DEFAULT '',
+  address TEXT DEFAULT '',
+  pincode TEXT DEFAULT '',
+  upi_id TEXT DEFAULT '',
+  gst_number TEXT DEFAULT '',
+  password_hash TEXT NOT NULL,
+  commission_pct INTEGER NOT NULL DEFAULT 8,
+  status TEXT NOT NULL DEFAULT 'Pending',
+  phone_verified INTEGER NOT NULL DEFAULT 0,
+  last_login_at TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS seller_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT NOT NULL UNIQUE,
+  seller_id INTEGER NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS seller_payouts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL,
+  order_code TEXT NOT NULL,
+  seller_id INTEGER NOT NULL,
+  seller_name TEXT NOT NULL,
+  item_name TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 1,
+  gross_amount INTEGER NOT NULL,
+  commission_pct INTEGER NOT NULL DEFAULT 8,
+  commission_amount INTEGER NOT NULL DEFAULT 0,
+  net_payout INTEGER NOT NULL,
+  fulfillment_status TEXT NOT NULL DEFAULT 'New',
+  payout_status TEXT NOT NULL DEFAULT 'Pending',
+  payout_ref TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  paid_at TEXT DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS bookings (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   booking_code TEXT NOT NULL UNIQUE,
@@ -150,4 +211,62 @@ CREATE TABLE IF NOT EXISTS promotions (
   active INTEGER NOT NULL DEFAULT 1,
   notes TEXT DEFAULT '',
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customer_login_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  otp_used INTEGER NOT NULL DEFAULT 0,
+  ip_address TEXT DEFAULT '',
+  user_agent TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sellers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  shop_name TEXT NOT NULL,
+  owner_name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  email TEXT DEFAULT '',
+  area TEXT DEFAULT '',
+  address TEXT DEFAULT '',
+  pincode TEXT DEFAULT '',
+  upi_id TEXT DEFAULT '',
+  gst_number TEXT DEFAULT '',
+  password_hash TEXT NOT NULL,
+  commission_pct INTEGER NOT NULL DEFAULT 8,
+  status TEXT NOT NULL DEFAULT 'Pending',
+  phone_verified INTEGER NOT NULL DEFAULT 0,
+  last_login_at TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS seller_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT NOT NULL UNIQUE,
+  seller_id INTEGER NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS seller_payouts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL,
+  order_code TEXT NOT NULL,
+  seller_id INTEGER NOT NULL,
+  seller_name TEXT NOT NULL,
+  item_name TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 1,
+  gross_amount INTEGER NOT NULL,
+  commission_pct INTEGER NOT NULL DEFAULT 8,
+  commission_amount INTEGER NOT NULL DEFAULT 0,
+  net_payout INTEGER NOT NULL,
+  fulfillment_status TEXT NOT NULL DEFAULT 'New',
+  payout_status TEXT NOT NULL DEFAULT 'Pending',
+  payout_ref TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  paid_at TEXT DEFAULT ''
 );

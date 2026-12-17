@@ -1226,6 +1226,7 @@ document.addEventListener('DOMContentLoaded', () => {
          <span class="prod-pill ${((p.condition || '').toLowerCase().includes('new')) ? 'new' : 'refurb'}">${escapeHtml(p.condition || 'Brand New')}</span>
          <span class="prod-pill ${isCod ? 'new' : 'prepaid'}">${isCod ? 'COD Available' : 'Prepaid Only'}</span>
          <span class="prod-pill discount">${escapeHtml(p.category)}</span>
+         ${p.seller_id && p.seller_name ? `<span class="prod-pill discount">Sold by: ${escapeHtml(p.seller_name)}</span>` : ''}
        </div>
        <p style="color:var(--text-secondary);font-size:0.94rem;line-height:1.55;margin-bottom:12px;">${escapeHtml(p.description)}</p>
        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;">
@@ -1324,7 +1325,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const catEl = document.createElement('div');
       catEl.className = 'product-cat';
-      catEl.textContent = p.category;
+      catEl.textContent = p.seller_id && p.seller_name ? `${p.category} • Sold by ${p.seller_name}` : p.category;
 
       const titleEl = document.createElement('h3');
       titleEl.className = 'product-title clickable';

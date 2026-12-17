@@ -123,6 +123,50 @@ export async function ensureAuthTables(db) {
       updated_at TEXT NOT NULL
     )
   `).run();
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS customer_login_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      otp_used INTEGER NOT NULL DEFAULT 0,
+      ip_address TEXT DEFAULT '',
+      user_agent TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  `).run();
+}
+
+export async function recordCustomerLoginEvent(db, request, { userId, name, phone, eventType = 'login', otpUsed = false }) {
+  try {
+    const ip = String(request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '')
+      .split(',')[0]
+      .trim()
+      .slice(0, 60);
+    const ua = String(request.headers.get('User-Agent') || '').slice(0, 180);
+    await db
+      .prepare(
+        `INSERT INTO customer_login_logs (user_id, name, phone, event_type, otp_used, ip_address, user_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(userId, String(name || ''), String(phone || ''), eventType, otpUsed ? 1 : 0, ip, ua, new Date().toISOString())
+      .run();
+  } catch {}
+}
+
+export function buildCookieHeader(request, cookieName, token, maxAge = SESSION_TTL_SECONDS) {
+  const isHttps = String(request.url || '').startsWith('https://');
+  const parts = [
+    `${cookieName}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAge}`
+  ];
+  if (isHttps) parts.push('Secure');
+  return parts.join('; ');
 }
 
 export function getOtpProviderStatus(env) {

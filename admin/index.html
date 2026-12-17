@@ -76,6 +76,7 @@
         <button type="button" class="tab-btn" data-pane="orders">Customer Orders</button>
         <button type="button" class="tab-btn" data-pane="bookings">Service Bookings</button>
         <button type="button" class="tab-btn" data-pane="customers">Customers &amp; Logins</button>
+        <button type="button" class="tab-btn" data-pane="sellers">Shop Owners &amp; Payouts</button>
         <button type="button" class="tab-btn" data-pane="reviews">Customer Reviews</button>
       </div>
 
@@ -203,9 +204,19 @@
           <button type="button" id="export-customers-csv" class="btn btn-ghost btn-sm">Download CSV ↓</button>
         </div>
         <div id="admin-customers-list" class="admin-grid"></div>
+        <h3 style="font-family:var(--font-display);margin:28px 0 12px;">Recent Customer Login Activity</h3>
+        <div id="admin-login-logs-list" class="admin-grid"></div>
       </section>
 
-      <!-- Pane 5: Reviews -->
+      <!-- Pane 5: Shop Owners & Commission Payouts -->
+      <section id="pane-sellers" class="hidden">
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">Registered Local Shop Owners</h3>
+        <div id="admin-sellers-list" class="admin-grid" style="margin-bottom:28px;"></div>
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">Partner Commission &amp; Payout Ledger</h3>
+        <div id="admin-payouts-list" class="admin-grid"></div>
+      </section>
+
+      <!-- Pane 6: Reviews -->
       <section id="pane-reviews" class="hidden">
         <div id="admin-reviews-list" class="admin-grid"></div>
       </section>
@@ -219,6 +230,7 @@
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <a href="../#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Storefront ↗</a>
+            <a href="../seller/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Seller App ↗</a>
             <a href="../marketing/" class="btn btn-ghost btn-sm">Social Media Studio →</a>
           </div>
         </div>
@@ -306,7 +318,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.admin-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        ['products', 'orders', 'bookings', 'customers', 'reviews'].forEach((pane) => {
+        ['products', 'orders', 'bookings', 'customers', 'sellers', 'reviews'].forEach((pane) => {
           document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
         });
       });
@@ -474,6 +486,14 @@
         codBadge.style.color = isCod ? '#6ee7b7' : '#fcd34d';
         codBadge.textContent = isCod ? 'COD Enabled' : 'Prepaid Only';
         top.append(badge, codBadge);
+        if (p.seller_id) {
+          const sellerBadge = document.createElement('span');
+          const isApproved = Number(p.approved ?? 1) === 1;
+          sellerBadge.className = 'badge-soft';
+          sellerBadge.style.color = isApproved ? '#7dd3fc' : '#fda4af';
+          sellerBadge.textContent = `${p.seller_name || 'Partner'} • ${isApproved ? 'Live' : 'Pending Review'}`;
+          top.appendChild(sellerBadge);
+        }
 
         if (p.image_url) {
           const thumb = document.createElement('img');
@@ -549,7 +569,24 @@
           loadProductsAdmin();
         });
 
-        actions.append(editBtn, toggleCodBtn, delBtn);
+        if (p.seller_id) {
+          const isApproved = Number(p.approved ?? 1) === 1;
+          const approveBtn = document.createElement('button');
+          approveBtn.type = 'button';
+          approveBtn.className = isApproved ? 'btn btn-ghost btn-sm' : 'btn btn-primary btn-sm';
+          approveBtn.textContent = isApproved ? 'Hide Listing' : 'Approve Live';
+          approveBtn.addEventListener('click', async () => {
+            await apiFetch('/api/products', {
+              method: 'PUT',
+              body: JSON.stringify({ id: p.id, action: 'toggle_approve', approved: isApproved ? 0 : 1 })
+            });
+            showToast(isApproved ? `Hidden "${p.name}"` : `Approved "${p.name}" live!`);
+            loadProductsAdmin();
+          });
+          actions.append(editBtn, toggleCodBtn, approveBtn, delBtn);
+        } else {
+          actions.append(editBtn, toggleCodBtn, delBtn);
+        }
         card.append(title, price, desc, actions);
         container.appendChild(card);
       });
@@ -985,6 +1022,173 @@
           : `2FA OTP Ready (waiting for SMS/Email key) • Add FAST2SMS_API_KEY, TWILIO_*, or RESEND_API_KEY in Cloudflare Secrets to turn on automatic 6-digit OTP verification. Registered customers: ${cachedCustomers.length}.`;
       }
       renderCustomersAdmin();
+
+      const logsBox = document.getElementById('admin-login-logs-list');
+      if (logsBox) {
+        const logs = data.loginLogs || [];
+        logsBox.innerHTML = '';
+        if (!logs.length) {
+          logsBox.textContent = 'No login activity recorded yet.';
+        } else {
+          logs.slice(0, 30).forEach((l) => {
+            const card = document.createElement('article');
+            card.className = 'admin-card';
+            const top = document.createElement('div');
+            top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+            const who = document.createElement('strong');
+            who.textContent = `${l.name || 'Customer'} (${l.phone})`;
+            const ev = document.createElement('span');
+            ev.className = 'badge-soft';
+            ev.textContent = `${l.event_type}${Number(l.otp_used) === 1 ? ' + OTP' : ''}`;
+            top.append(who, ev);
+            const meta = document.createElement('div');
+            meta.style.fontSize = '0.8rem'; meta.style.color = 'var(--text-muted)';
+            meta.textContent = `${formatShortTime(l.created_at)}${l.ip_address ? ` • IP: ${l.ip_address}` : ''}`;
+            card.append(top, meta);
+            logsBox.appendChild(card);
+          });
+        }
+      }
+    }
+
+    // Shop Owners & Commission Payouts Admin
+    async function loadSellersAdmin() {
+      const sellersBox = document.getElementById('admin-sellers-list');
+      const payoutsBox = document.getElementById('admin-payouts-list');
+      const data = await apiFetch('/api/sellers');
+      const sellers = data.sellers || [];
+      const payouts = data.payouts || [];
+
+      sellersBox.innerHTML = '';
+      if (!sellers.length) {
+        sellersBox.textContent = 'No local shop owners registered yet. Share your /seller/ app URL to onboard partner shops.';
+      } else {
+        sellers.forEach((s) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+
+          const top = document.createElement('div');
+          top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+          const statusBadge = document.createElement('span');
+          statusBadge.className = 'badge-soft';
+          statusBadge.style.color = s.status === 'Approved' ? '#6ee7b7' : (s.status === 'Suspended' ? '#fca5a5' : '#fcd34d');
+          statusBadge.textContent = s.status;
+          const prodBadge = document.createElement('span');
+          prodBadge.className = 'badge-soft';
+          prodBadge.textContent = `Items: ${s.products?.approved || 0} live / ${s.products?.pending || 0} pending`;
+          top.append(statusBadge, prodBadge);
+
+          const title = document.createElement('h4');
+          title.textContent = `${s.shop_name} — ${s.owner_name}`;
+
+          const info = document.createElement('div');
+          info.style.fontSize = '0.84rem'; info.style.color = 'var(--text-secondary)';
+          info.textContent = `${s.phone} • ${s.area} (${s.pincode}) • ${s.address}`;
+
+          const fin = document.createElement('div');
+          fin.style.fontSize = '0.8rem'; fin.style.color = 'var(--brand-cyan)';
+          fin.textContent = `UPI: ${s.upi_id || 'Not set'}${s.gst_number ? ` • GST: ${s.gst_number}` : ''} • Gross: ₹${Number(s.earnings?.gross || 0).toLocaleString('en-IN')} • Unpaid Net: ₹${Number(s.earnings?.unpaid || 0).toLocaleString('en-IN')}`;
+
+          const statusSel = document.createElement('select');
+          ['Pending', 'Approved', 'Suspended'].forEach((st) => {
+            const opt = document.createElement('option');
+            opt.value = st; opt.textContent = `Shop: ${st}`;
+            if (s.status === st) opt.selected = true;
+            statusSel.appendChild(opt);
+          });
+
+          const commIn = document.createElement('input');
+          commIn.type = 'number'; commIn.min = '0'; commIn.max = '50';
+          commIn.value = s.commission_pct ?? 8;
+          commIn.placeholder = 'Commission %';
+
+          [statusSel, commIn].forEach((el) => {
+            el.style.padding = '8px 10px'; el.style.borderRadius = '8px';
+            el.style.background = 'var(--bg-surface)'; el.style.color = 'var(--text-primary)';
+            el.style.border = '1px solid var(--border-subtle)';
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'admin-card-actions';
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button'; saveBtn.className = 'btn btn-primary btn-sm'; saveBtn.textContent = 'Save Shop';
+          saveBtn.addEventListener('click', async () => {
+            await apiFetch('/api/sellers', {
+              method: 'PUT',
+              body: JSON.stringify({ id: s.id, status: statusSel.value, commission_pct: Number(commIn.value) })
+            });
+            showToast(`Updated ${s.shop_name}`);
+            loadSellersAdmin();
+          });
+
+          const waBtn = document.createElement('a');
+          waBtn.href = `https://wa.me/91${s.phone}`;
+          waBtn.target = '_blank'; waBtn.rel = 'noopener';
+          waBtn.className = 'btn btn-whatsapp btn-sm'; waBtn.textContent = 'WhatsApp';
+
+          actions.append(saveBtn, waBtn);
+          card.append(top, title, info, fin, statusSel, commIn, actions);
+          sellersBox.appendChild(card);
+        });
+      }
+
+      payoutsBox.innerHTML = '';
+      if (!payouts.length) {
+        payoutsBox.textContent = 'No partner shop orders/payouts yet.';
+      } else {
+        payouts.forEach((p) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+          const head = document.createElement('div');
+          head.style.display = 'flex'; head.style.justifyContent = 'space-between';
+          const code = document.createElement('strong');
+          code.textContent = `${p.order_code} • ${p.seller_name}`;
+          const st = document.createElement('span');
+          st.className = 'badge-soft';
+          st.textContent = `${p.fulfillment_status} • Pay: ${p.payout_status}`;
+          head.append(code, st);
+
+          const desc = document.createElement('div');
+          desc.style.fontSize = '0.85rem';
+          desc.textContent = `${p.item_name} × ${p.qty} • Gross ₹${p.gross_amount} − ${p.commission_pct}% (₹${p.commission_amount}) = Net ₹${p.net_payout}`;
+
+          const pSel = document.createElement('select');
+          ['Pending', 'Ready', 'Paid', 'Cancelled'].forEach((ps) => {
+            const opt = document.createElement('option');
+            opt.value = ps; opt.textContent = `Payout: ${ps}`;
+            if (p.payout_status === ps) opt.selected = true;
+            pSel.appendChild(opt);
+          });
+          const refIn = document.createElement('input');
+          refIn.type = 'text'; refIn.placeholder = 'UPI / UTR Payout Reference';
+          refIn.value = p.payout_ref || '';
+
+          [pSel, refIn].forEach((el) => {
+            el.style.padding = '8px 10px'; el.style.borderRadius = '8px';
+            el.style.background = 'var(--bg-surface)'; el.style.color = 'var(--text-primary)';
+            el.style.border = '1px solid var(--border-subtle)';
+          });
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button'; saveBtn.className = 'btn btn-primary btn-sm'; saveBtn.textContent = 'Save Payout';
+          saveBtn.addEventListener('click', async () => {
+            await apiFetch('/api/sellers', {
+              method: 'PUT',
+              body: JSON.stringify({
+                action: 'update_payout',
+                id: p.id,
+                payout_status: pSel.value,
+                payout_ref: refIn.value.trim()
+              })
+            });
+            showToast(`Updated payout for ${p.order_code}`);
+            loadSellersAdmin();
+          });
+
+          card.append(head, desc, pSel, refIn, saveBtn);
+          payoutsBox.appendChild(card);
+        });
+      }
     }
 
     function loadAll() {
@@ -992,6 +1196,7 @@
       loadOrdersAdmin().catch(() => {});
       loadBookingsAdmin().catch(() => {});
       loadCustomersAdmin().catch(() => {});
+      loadSellersAdmin().catch(() => {});
       loadReviewsAdmin().catch(() => {});
     }
 
