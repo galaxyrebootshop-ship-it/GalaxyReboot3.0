@@ -267,14 +267,16 @@ section {
 .nav-links {
   display: none;
   align-items: center;
-  gap: 26px;
+  gap: 16px;
 }
 
 .nav-links a {
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.2s ease;
 }
 
@@ -285,7 +287,8 @@ section {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .install-btn {
@@ -300,6 +303,8 @@ section {
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all 0.25s ease;
 }
@@ -1643,12 +1648,6 @@ footer {
 }
 
 @media (min-width: 960px) {
-  .nav-links {
-    display: flex;
-  }
-  .menu-toggle {
-    display: none;
-  }
   .hero {
     padding: 68px 0 88px;
   }
@@ -1660,6 +1659,27 @@ footer {
   }
   .booking-grid {
     grid-template-columns: 1.25fr 0.75fr;
+  }
+}
+
+@media (min-width: 1040px) {
+  .brand-link {
+    flex-shrink: 0;
+  }
+  .nav-links {
+    display: flex;
+  }
+  .menu-toggle {
+    display: none;
+  }
+}
+
+@media (min-width: 1180px) {
+  .nav-links {
+    gap: 22px;
+  }
+  .nav-links a {
+    font-size: 0.92rem;
   }
 }
 
@@ -1843,6 +1863,8 @@ footer {
   font-family: inherit;
   font-size: 0.88rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
@@ -2537,9 +2559,12 @@ footer {
   object-fit: contain;
 }
 
-@media (max-width: 959px) {
-  .nav-call-btn {
-    display: none;
+@media (min-width: 601px) {
+  .brand-link {
+    flex-shrink: 0;
+  }
+  .mobile-drawer .btn {
+    align-self: flex-start;
   }
 }
 
