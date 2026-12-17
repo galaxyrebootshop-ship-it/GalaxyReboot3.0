@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS orders (
   payment_status TEXT NOT NULL DEFAULT 'Pending',
   razorpay_order_id TEXT DEFAULT '',
   razorpay_payment_id TEXT DEFAULT '',
+  razorpay_signature TEXT DEFAULT '',
   items_json TEXT NOT NULL,
   subtotal INTEGER NOT NULL,
   shipping_fee INTEGER NOT NULL DEFAULT 0,
@@ -222,6 +223,29 @@ CREATE TABLE IF NOT EXISTS creator_sessions (
   creator_deal_id INTEGER NOT NULL,
   expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS creator_videos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  creator_deal_id INTEGER NOT NULL,
+  creator_name TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  title TEXT NOT NULL,
+  video_url TEXT DEFAULT '',
+  has_uploaded_file INTEGER NOT NULL DEFAULT 0,
+  mime_type TEXT DEFAULT '',
+  total_size INTEGER NOT NULL DEFAULT 0,
+  chunk_count INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'Submitted',
+  manager_note TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS creator_video_chunks (
+  video_id INTEGER NOT NULL,
+  chunk_index INTEGER NOT NULL,
+  data_base64 TEXT NOT NULL,
+  PRIMARY KEY (video_id, chunk_index)
 );
 
 CREATE TABLE IF NOT EXISTS promotions (

@@ -1540,6 +1540,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updatePaymentAvailability() {
     const upiRadio = document.querySelector('input[name="checkout-payment"][value="UPI / Instant QR"]');
+    const upiNote = document.getElementById('payment-upi-note');
     const cardPill = document.getElementById('payment-card-pill');
     const cardRadio = document.getElementById('payment-card-radio');
     const cardNote = document.getElementById('payment-card-note');
@@ -1547,12 +1548,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const codRadio = document.getElementById('payment-cod-radio');
     const codNote = document.getElementById('payment-cod-note');
 
+    if (upiNote) {
+      upiNote.textContent = razorpayEnabled
+        ? 'Instant UPI via Razorpay • Lowest shipping fee'
+        : 'Lowest shipping fee • Instant confirmation / WhatsApp QR';
+    }
+
     if (cardPill && cardRadio && cardNote) {
       cardRadio.disabled = !razorpayEnabled;
       cardPill.classList.toggle('disabled', !razorpayEnabled);
       cardNote.textContent = razorpayEnabled
-        ? 'All major banks & cards supported'
-        : 'Online card gateway coming soon — please use UPI or COD';
+        ? 'Powered by Razorpay • Visa, Mastercard, RuPay, NetBanking, Wallets'
+        : 'Enable Razorpay keys in Cloudflare to unlock Cards & NetBanking';
       if (!razorpayEnabled && cardRadio.checked && upiRadio) {
         upiRadio.checked = true;
       }
@@ -1865,6 +1872,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureRazorpayLoaded() {
     return new Promise((resolve, reject) => {
       if (window.Razorpay) return resolve();
+      const existing = document.querySelector('script[src*="checkout.razorpay.com/v1/checkout.js"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error('Could not load Razorpay')), { once: true });
+        return;
+      }
       const s = document.createElement('script');
       s.src = 'https://checkout.razorpay.com/v1/checkout.js';
       s.onload = resolve;
@@ -2022,14 +2035,24 @@ document.addEventListener('DOMContentLoaded', () => {
           amount: initData.amount,
           currency: initData.currency,
           name: 'Galaxy Reboot Store',
-          description: 'PC Parts & Electronics Order',
+          description: initData.orderCode
+            ? `Order ${initData.orderCode} • PC Parts & Electronics`
+            : 'PC Parts & Electronics Order',
           order_id: initData.razorpayOrderId,
-          prefill: { name: customerName, contact: phone },
+          prefill: {
+            name: customerName,
+            contact: phone.replace(/\D/g, '').slice(-10),
+            email: currentUser?.email || ''
+          },
+          notes: {
+            order_code: initData.orderCode || '',
+            delivery_mode: deliveryMode
+          },
           theme: { color: '#4385c6' },
           modal: {
             ondismiss: () => {
               resetPlaceOrderBtn();
-              showToast('Payment window closed.');
+              showToast('Payment window closed. Your cart is still saved.');
             }
           },
           handler: async (response) => {
@@ -2046,6 +2069,11 @@ document.addEventListener('DOMContentLoaded', () => {
               resetPlaceOrderBtn();
             }
           }
+        });
+        rzp.on('payment.failed', (resp) => {
+          resetPlaceOrderBtn();
+          const reason = resp?.error?.description || resp?.error?.reason || 'Payment was declined.';
+          showToast(`Payment failed: ${reason}`);
         });
         rzp.open();
       } else {
@@ -2599,6 +2627,7 @@ document.addEventListener('DOMContentLoaded', () => {
     openInfoModal,
     setRazorpayEnabled(val) {
       razorpayEnabled = Boolean(val);
+      updatePaymentAvailability();
     },
     fallbackProducts: FALLBACK_PRODUCTS
   };

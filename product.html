@@ -289,7 +289,7 @@
           <div class="payment-options">
             <label class="payment-pill">
               <input type="radio" name="checkout-payment" value="UPI / Instant QR" checked />
-              <span><strong>UPI (GPay / PhonePe / Paytm)</strong><small>Lowest shipping fee</small></span>
+              <span><strong>UPI (GPay / PhonePe / Paytm)</strong><small id="payment-upi-note">Lowest shipping fee</small></span>
             </label>
             <label class="payment-pill" id="payment-card-pill">
               <input type="radio" name="checkout-payment" id="payment-card-radio" value="Card / NetBanking / Wallets" />
@@ -349,6 +349,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <script src="./app.js"></script>
   <script src="./product-page.js"></script>
 </body>

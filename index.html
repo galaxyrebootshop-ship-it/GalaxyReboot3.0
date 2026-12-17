@@ -1292,7 +1292,7 @@
               <input type="radio" name="checkout-payment" value="UPI / Instant QR" checked />
               <span>
                 <strong>UPI (GPay / PhonePe / Paytm)</strong>
-                <small>Lowest shipping fee • Instant confirmation</small>
+                <small id="payment-upi-note">Lowest shipping fee • Instant confirmation</small>
               </span>
             </label>
             <label class="payment-pill" id="payment-card-pill">
@@ -1376,6 +1376,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <script src="./app.js"></script>
 </body>
 </html>
