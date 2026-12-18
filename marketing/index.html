@@ -442,7 +442,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    let marketingKey = sessionStorage.getItem('gr_marketing_key') || '';
+    let marketingKey = '';
+    sessionStorage.removeItem('gr_marketing_key');
     const loginGate = document.getElementById('mkt-login-gate');
     const dashboard = document.getElementById('mkt-dashboard');
     const logoutBtn = document.getElementById('mkt-logout-btn');
@@ -456,7 +457,8 @@
     }
 
     async function mktFetch(url, options = {}) {
-      const headers = { ...(options.headers || {}), 'x-marketing-key': marketingKey };
+      const headers = { ...(options.headers || {}) };
+      if (marketingKey) headers['x-marketing-key'] = marketingKey;
       if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
       const res = await fetch(url, { ...options, credentials: 'same-origin', headers });
       const data = await res.json();
@@ -475,9 +477,10 @@
     });
 
     async function unlockMarketing(secret) {
-      marketingKey = secret;
+      marketingKey = secret || '';
       const data = await mktFetch('/api/marketing');
-      sessionStorage.setItem('gr_marketing_key', marketingKey);
+      // Cookie session is now set HttpOnly; clear raw secret from JS memory
+      marketingKey = '';
       loginGate.classList.add('hidden');
       dashboard.classList.remove('hidden');
       logoutBtn.classList.remove('hidden');
@@ -488,17 +491,19 @@
       e.preventDefault();
       try {
         await unlockMarketing(document.getElementById('mkt-secret-input').value.trim());
+        document.getElementById('mkt-secret-input').value = '';
         showToast('Marketing App unlocked!');
       } catch (err) {
         marketingKey = '';
-        sessionStorage.removeItem('gr_marketing_key');
         showToast(err.message);
       }
     });
 
-    logoutBtn.addEventListener('click', () => {
+    logoutBtn.addEventListener('click', async () => {
       marketingKey = '';
-      sessionStorage.removeItem('gr_marketing_key');
+      try {
+        await fetch('/api/marketing?kind=logout', { method: 'DELETE', credentials: 'same-origin' });
+      } catch {}
       dashboard.classList.add('hidden');
       logoutBtn.classList.add('hidden');
       loginGate.classList.remove('hidden');
@@ -1126,9 +1131,7 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    if (marketingKey) {
-      unlockMarketing(marketingKey).catch(() => {});
-    }
+    unlockMarketing('').catch(() => {});
   </script>
 </body>
 </html>

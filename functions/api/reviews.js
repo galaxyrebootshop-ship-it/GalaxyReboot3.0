@@ -1,5 +1,6 @@
 // functions/api/reviews.js
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
+import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 
 export async function onRequestGet({ request, env }) {
   const isAdmin = await isOwnerApiAuthorized(request, env);
@@ -12,6 +13,15 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  const rl = await checkRateLimit(env.DB, {
+    scope: 'service_review',
+    key: getClientIp(request),
+    windowSeconds: 3600,
+    maxAttempts: 5
+  });
+  if (!rl.allowed) {
+    return Response.json({ ok: false, error: 'Too many reviews submitted. Please try again later.' }, { status: 429 });
+  }
   const data = await request.json().catch(() => ({}));
   const name = String(data.name || '').trim().slice(0, 60);
   const area = String(data.area || 'Kalyani').trim().slice(0, 50);

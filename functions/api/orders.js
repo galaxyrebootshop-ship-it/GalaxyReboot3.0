@@ -1,12 +1,14 @@
 // functions/api/orders.js
-import { getSessionUser } from '../_lib/auth.js';
+import { getSessionUser, normalizePhone } from '../_lib/auth.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 import { ensureProductsTableAndColumns } from '../_lib/product-schema.js';
 import { cancelReferralEvent, lookupAndCalculatePromo, recordReferralEvent } from '../_lib/promo.js';
+import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 import {
   captureAuthorizedRazorpayPayment,
   createRazorpayRemoteOrder,
   fetchRazorpayOrderPayments,
+  verifyCapturedRazorpayPayment,
   verifyRazorpaySignature
 } from '../_lib/razorpay.js';
 import { ensureSellerTables } from '../_lib/seller-auth.js';
@@ -69,6 +71,13 @@ export async function ensureOrdersTable(db) {
   } catch {}
   try {
     await db.prepare("ALTER TABLE orders ADD COLUMN spec_notes TEXT DEFAULT ''").run();
+  } catch {}
+  try {
+    await db
+      .prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_rzp_order_id ON orders(razorpay_order_id) WHERE razorpay_order_id != ''"
+      )
+      .run();
   } catch {}
 }
 
@@ -428,11 +437,31 @@ async function applyConfirmedOrderSideEffects(env, orderRow, options = {}) {
   return orderRow;
 }
 
-export async function finalizePaidOrderByRzpOrderId(env, rzpOrderId, rzpPaymentId = '', rzpSignature = '') {
+export async function finalizePaidOrderByRzpOrderId(
+  env,
+  rzpOrderId,
+  rzpPaymentId = '',
+  rzpSignature = '',
+  preverifiedPayment = null
+) {
   const existing = await env.DB.prepare('SELECT * FROM orders WHERE razorpay_order_id = ?')
     .bind(rzpOrderId)
     .first();
   if (!existing) return null;
+
+  if (existing.payment_status === 'Paid (Online)') {
+    return existing;
+  }
+
+  // Authoritatively verify payment amount, currency, and captured status before marking Paid
+  const verifiedPay = await verifyCapturedRazorpayPayment(
+    env,
+    rzpOrderId,
+    existing.total,
+    rzpPaymentId,
+    preverifiedPayment
+  );
+  const confirmedPaymentId = String(rzpPaymentId || verifiedPay?.id || '').trim();
 
   // Atomic claim so simultaneous client callback & webhook only trigger side effects once
   const claim = await env.DB.prepare(
@@ -443,7 +472,7 @@ export async function finalizePaidOrderByRzpOrderId(env, rzpOrderId, rzpPaymentI
          status = CASE WHEN status = 'Awaiting Payment' THEN (CASE WHEN COALESCE(spec_notes, '') != '' THEN 'Pending Spec Confirmation' ELSE 'New' END) ELSE status END
      WHERE id = ? AND payment_status != 'Paid (Online)'`
   )
-    .bind(rzpPaymentId, rzpPaymentId, rzpSignature, rzpSignature, existing.id)
+    .bind(confirmedPaymentId, confirmedPaymentId, rzpSignature, rzpSignature, existing.id)
     .run();
 
   const updated = await env.DB.prepare('SELECT * FROM orders WHERE id = ?')
@@ -524,22 +553,36 @@ export async function onRequestGet({ request, env }) {
       });
     }
 
+    const rl = await checkRateLimit(env.DB, {
+      scope: 'order_track',
+      key: getClientIp(request),
+      windowSeconds: 600,
+      maxAttempts: 20
+    });
+    if (!rl.allowed) {
+      return Response.json(
+        { ok: false, error: 'Too many tracking requests. Please wait a few minutes.' },
+        { status: 429 }
+      );
+    }
+
     const orderCode = (url.searchParams.get('order_code') || '').trim().toUpperCase();
-    const phone = (url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10);
+    const phone = normalizePhone(url.searchParams.get('phone') || '');
     if (!orderCode || phone.length < 10) {
       return Response.json({ ok: false, error: 'Unauthorized or missing tracking details.' }, { status: 401 });
     }
 
     const order = await env.DB.prepare(
-      'SELECT order_code, customer_name, delivery_mode, payment_method, payment_status, total, status, tracking_id, spec_notes, created_at FROM orders WHERE order_code = ? AND phone LIKE ?'
+      'SELECT order_code, customer_name, phone, delivery_mode, payment_method, payment_status, total, status, tracking_id, spec_notes, created_at FROM orders WHERE order_code = ?'
     )
-      .bind(orderCode, `%${phone}`)
+      .bind(orderCode)
       .first();
 
-    if (!order) {
+    if (!order || normalizePhone(order.phone) !== phone) {
       return Response.json({ ok: false, error: 'Order not found. Check Order ID and phone number.' }, { status: 404 });
     }
-    return Response.json({ ok: true, order });
+    const { phone: _hiddenPhone, ...safeOrder } = order;
+    return Response.json({ ok: true, order: safeOrder });
   } catch (err) {
     return Response.json({ ok: false, error: err.message || 'Database error' }, { status: 500 });
   }
@@ -580,7 +623,13 @@ export async function onRequestPost({ request, env }) {
       const payments = await fetchRazorpayOrderPayments(env, orderRow.razorpay_order_id);
       const captured = payments.find((p) => p.status === 'captured');
       if (captured) {
-        const finalized = await finalizePaidOrderByRzpOrderId(env, orderRow.razorpay_order_id, captured.id);
+        const finalized = await finalizePaidOrderByRzpOrderId(
+          env,
+          orderRow.razorpay_order_id,
+          captured.id,
+          '',
+          captured
+        );
         return Response.json({
           ok: true,
           status: 'captured',
@@ -590,8 +639,15 @@ export async function onRequestPost({ request, env }) {
       }
       const authorized = payments.find((p) => p.status === 'authorized');
       if (authorized) {
-        await captureAuthorizedRazorpayPayment(env, authorized.id, Number(orderRow.total) * 100);
-        const finalized = await finalizePaidOrderByRzpOrderId(env, orderRow.razorpay_order_id, authorized.id);
+        const expectedPaise = Math.round(Number(orderRow.total) * 100);
+        const capturedPay = await captureAuthorizedRazorpayPayment(env, authorized.id, expectedPaise);
+        const finalized = await finalizePaidOrderByRzpOrderId(
+          env,
+          orderRow.razorpay_order_id,
+          authorized.id,
+          '',
+          { ...authorized, ...capturedPay, status: 'captured', amount: expectedPaise, currency: 'INR' }
+        );
         return Response.json({
           ok: true,
           status: 'captured',
@@ -628,9 +684,13 @@ export async function onRequestPost({ request, env }) {
     const rzpOrderId = String(data.razorpay_order_id || '').trim();
     const rzpPaymentId = String(data.razorpay_payment_id || '').trim();
     const rzpSignature = String(data.razorpay_signature || '').trim();
+    const hasAnyRzpProof = Boolean(rzpPaymentId || rzpOrderId || rzpSignature);
 
     // Fast path: finalize an already-drafted Razorpay order after client checkout handler succeeds
-    if (data.action !== 'create_razorpay_order' && rzpPaymentId && rzpOrderId && rzpSignature) {
+    if (data.action !== 'create_razorpay_order' && hasAnyRzpProof) {
+      if (!rzpPaymentId || !rzpOrderId || !rzpSignature) {
+        return Response.json({ ok: false, error: 'Incomplete Razorpay payment details.' }, { status: 400 });
+      }
       if (!env.RAZORPAY_KEY_SECRET) {
         return Response.json({ ok: false, error: 'Razorpay verification secret missing.' }, { status: 500 });
       }
@@ -652,6 +712,19 @@ export async function onRequestPost({ request, env }) {
       );
       if (finalizedExisting) {
         return Response.json({ ok: true, order: formatOrderResponse(finalizedExisting) }, { status: 201 });
+      }
+
+      // Prevent replaying a Razorpay order/payment ID across orders
+      const reused = await env.DB.prepare(
+        'SELECT id FROM orders WHERE razorpay_order_id = ? OR (razorpay_payment_id != "" AND razorpay_payment_id = ?) LIMIT 1'
+      )
+        .bind(rzpOrderId, rzpPaymentId)
+        .first();
+      if (reused) {
+        return Response.json(
+          { ok: false, error: 'This Razorpay payment has already been used for another order.' },
+          { status: 409 }
+        );
       }
     }
 
@@ -805,8 +878,11 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // Step B: Place Final Order (COD / Offline UPI / Fallback Paid Order)
+    // Step B: Place Final Order (COD / Offline UPI / Strictly Verified Fallback Paid Order)
     const isPaidOnline = Boolean(rzpPaymentId && rzpOrderId && rzpSignature);
+    if (isPaidOnline) {
+      await verifyCapturedRazorpayPayment(env, rzpOrderId, total, rzpPaymentId);
+    }
     const paymentStatus = isPaidOnline
       ? 'Paid (Online)'
       : paymentMethod === 'Cash on Delivery (COD)'

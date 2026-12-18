@@ -291,12 +291,42 @@
       </div>
     </section>
 
+    <!-- Quick Intent Switcher (Shop vs. Service) -->
+    <section class="intent-switcher-wrap" aria-label="Choose Shop or Doorstep Service">
+      <div class="container">
+        <div class="intent-switcher">
+          <div class="intent-card intent-service">
+            <div>
+              <span class="intent-badge">Doorstep Repair &amp; OS</span>
+              <h3>Need Laptop or Desktop PC Service?</h3>
+              <p>Skip the 150+ item store and jump straight to doorstep cleaning, upgrades, or booking.</p>
+            </div>
+            <div class="intent-actions">
+              <a href="#book" class="btn btn-primary btn-sm">Book Doorstep Visit ↓</a>
+              <a href="#services" class="btn btn-ghost btn-sm">Services &amp; Rates ↓</a>
+            </div>
+          </div>
+          <div class="intent-card intent-shop">
+            <div>
+              <span class="intent-badge">Electronics Marketplace</span>
+              <h3>Looking to Buy Parts or Electronics?</h3>
+              <p>Browse verified SSDs, RAM, laptops, TVs, appliances &amp; genuine spares right below.</p>
+            </div>
+            <div class="intent-actions">
+              <a href="#shop" class="btn btn-ghost btn-sm">Browse Store ↓</a>
+              <a href="#simulator" class="btn btn-ghost btn-sm">Service Estimator ↓</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Online Electronics & Parts Store (Featured Top Section) -->
     <section id="shop" style="padding-top: 28px;">
       <div class="container">
         <div class="section-header reveal">
           <span class="section-kicker">Galaxy Reboot Electronics Marketplace</span>
-          <h2 class="section-title">All Indian Electronics, Parts &amp; Appliances</h2>
+          <h2 class="section-title">Parts &amp; Electronics</h2>
           <p class="section-subtitle">
             Shop smartphones, laptops, TVs, home appliances, SSDs, RAM, audio, CCTV, and genuine parts from verified local &amp; outstation electronics stores. Pay via UPI, Cards, NetBanking, Wallets, or COD.
           </p>
@@ -365,6 +395,9 @@
             <button type="button" class="btn btn-ghost btn-sm" id="open-track-btn">
               Track Order
             </button>
+            <a href="#book" class="btn btn-primary btn-sm">
+              Book Service ↓
+            </a>
           </div>
         </div>
 
@@ -373,6 +406,7 @@
         </p>
 
         <div class="products-grid reveal" id="products-grid"></div>
+        <div class="shop-pagination-bar" id="shop-pagination" hidden></div>
       </div>
     </section>
 
@@ -1375,14 +1409,15 @@
 
   <!-- Mobile Bottom Sticky CTA -->
   <div class="mobile-sticky-bar">
-    <a href="#shop" class="btn btn-primary btn-sm">Shop Electronics</a>
+    <a href="#shop" class="btn btn-ghost btn-sm">Shop</a>
+    <a href="#book" class="btn btn-primary btn-sm">Book Service</a>
     <a
       href="https://wa.me/918918552814?text=Hello%20Galaxy%20Reboot%2C%20I%20would%20like%20to%20book%20a%20doorstep%20PC%20service."
       target="_blank"
       rel="noopener"
       class="btn btn-whatsapp btn-sm"
     >
-      WhatsApp Book
+      WhatsApp
     </a>
   </div>
 

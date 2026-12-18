@@ -78,7 +78,7 @@ function renderLockedHtml() {
     <section class="booking-card" style="max-width:420px;width:100%;padding:28px;text-align:center;">
       <h2 style="font-family:var(--font-display);margin-bottom:8px;">403 • Access Restricted</h2>
       <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:18px;">
-        Owner Studio is locked to the registered Owner Gmail account via Cloudflare Access.
+        Owner Studio is locked. Configure <code>OWNER_EMAIL</code> (and Google Sign-In or Cloudflare Access) in Cloudflare Pages environment variables to unlock.
       </p>
       <a href="../" class="btn btn-ghost btn-sm">← Back to Galaxy Reboot</a>
     </section>
@@ -91,7 +91,13 @@ export async function onRequest(context) {
   const { request, env, next } = context;
   const allowed = getAllowedOwnerEmails(env);
   if (allowed.length === 0) {
-    return next();
+    return new Response(renderLockedHtml(), {
+      status: 403,
+      headers: {
+        'Content-Type': 'text/html; charset=UTF-8',
+        'Cache-Control': 'no-store'
+      }
+    });
   }
 
   const verifiedEmail = await getVerifiedOwnerEmail(request, env);

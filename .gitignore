@@ -1,0 +1,23 @@
+# Secrets & local environment files
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+
+# Dependencies & build/dev caches
+node_modules/
+.wrangler/
+.cache/
+dist/
+
+# Logs, temp files, archives & local shortcuts
+*.log
+*.tmp
+*.bak
+*.zip
+*.7z
+*.url
+*.metadata.json
+browser_evidence/

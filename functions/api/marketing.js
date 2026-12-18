@@ -1,32 +1,48 @@
 // functions/api/marketing.js
 // Social Media Manager App API: Facebook/Instagram/YouTube accounts, campaigns, creator deals, referral ledger & payouts.
 
+import { parseCookies } from '../_lib/auth.js';
 import { ensureMarketingAndReferralTables } from '../_lib/promo.js';
+import { checkRateLimit, constantTimeEqual, getClientIp } from '../_lib/rate-limit.js';
 
 const MKT_COOKIE = 'gr_marketing_session';
 
 async function signMarketingToken(secret) {
-  const data = new TextEncoder().encode(`mkt:${secret}`);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(String(secret || '')),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode('gr-marketing-session-v1'));
+  return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export async function isMarketingCookieAuthorized(request, env) {
-  const cookieHeader = request.headers.get('Cookie') || '';
-  const match = cookieHeader.match(/(?:^|;\s*)gr_marketing_session=([^;]+)/);
-  if (!match) return false;
-  const val = decodeURIComponent(match[1]);
-  if (env.MARKETING_SECRET && val === (await signMarketingToken(env.MARKETING_SECRET))) return true;
-  if (env.ADMIN_SECRET && val === (await signMarketingToken(env.ADMIN_SECRET))) return true;
+  const cookies = parseCookies(request);
+  const val = cookies[MKT_COOKIE] || '';
+  if (!val) return false;
+  if (env.MARKETING_SECRET && constantTimeEqual(val, await signMarketingToken(env.MARKETING_SECRET))) return true;
+  if (env.ADMIN_SECRET && constantTimeEqual(val, await signMarketingToken(env.ADMIN_SECRET))) return true;
   return false;
 }
 
-function isMarketingAuthorized(request, env) {
+async function isMarketingAuthorized(request, env) {
+  if (await isMarketingCookieAuthorized(request, env)) return true;
   const key = request.headers.get('x-marketing-key') || '';
   if (!key) return false;
-  if (env.MARKETING_SECRET && key === env.MARKETING_SECRET) return true;
-  if (env.ADMIN_SECRET && key === env.ADMIN_SECRET) return true;
+  if (env.MARKETING_SECRET && constantTimeEqual(key, env.MARKETING_SECRET)) return true;
+  if (env.ADMIN_SECRET && constantTimeEqual(key, env.ADMIN_SECRET)) return true;
   return false;
+}
+
+function buildMarketingCookieHeader(request, value, maxAge) {
+  const isHttps = new URL(request.url).protocol === 'https:';
+  return `${MKT_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${
+    isHttps ? '; Secure' : ''
+  }`;
 }
 
 function randomCreatorPin() {
@@ -39,7 +55,16 @@ function randomCreatorPin() {
 }
 
 export async function onRequestGet({ request, env }) {
-  if (!isMarketingAuthorized(request, env)) {
+  const rl = await checkRateLimit(env.DB, {
+    scope: 'marketing_auth',
+    key: getClientIp(request),
+    windowSeconds: 600,
+    maxAttempts: 60
+  });
+  if (!rl.allowed) {
+    return Response.json({ ok: false, error: 'Too many requests. Please wait a few minutes.' }, { status: 429 });
+  }
+  if (!(await isMarketingAuthorized(request, env))) {
     return Response.json({ ok: false, error: 'Wrong marketing manager password.' }, { status: 401 });
   }
   await ensureMarketingAndReferralTables(env.DB);
@@ -98,11 +123,11 @@ export async function onRequestGet({ request, env }) {
   }));
 
   const keyUsed = request.headers.get('x-marketing-key') || '';
-  const sessionVal = await signMarketingToken(keyUsed);
-  const isHttps = new URL(request.url).protocol === 'https:';
-  const cookie = `${MKT_COOKIE}=${encodeURIComponent(sessionVal)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${
-    30 * 24 * 60 * 60
-  }${isHttps ? '; Secure' : ''}`;
+  const headers = {};
+  if (keyUsed) {
+    const sessionVal = await signMarketingToken(keyUsed);
+    headers['Set-Cookie'] = buildMarketingCookieHeader(request, sessionVal, 30 * 24 * 60 * 60);
+  }
 
   return Response.json(
     {
@@ -114,12 +139,12 @@ export async function onRequestGet({ request, env }) {
       referrals,
       creatorVideos: videosRes.results || []
     },
-    { headers: { 'Set-Cookie': cookie } }
+    { headers }
   );
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!isMarketingAuthorized(request, env)) {
+  if (!(await isMarketingAuthorized(request, env))) {
     return Response.json({ ok: false, error: 'Wrong marketing manager password.' }, { status: 401 });
   }
   await ensureMarketingAndReferralTables(env.DB);
@@ -271,7 +296,7 @@ export async function onRequestPost({ request, env }) {
 }
 
 export async function onRequestPut({ request, env }) {
-  if (!isMarketingAuthorized(request, env)) {
+  if (!(await isMarketingAuthorized(request, env))) {
     return Response.json({ ok: false, error: 'Wrong marketing manager password.' }, { status: 401 });
   }
   await ensureMarketingAndReferralTables(env.DB);
@@ -399,12 +424,18 @@ export async function onRequestPut({ request, env }) {
 }
 
 export async function onRequestDelete({ request, env }) {
-  if (!isMarketingAuthorized(request, env)) {
+  const url = new URL(request.url);
+  const kind = String(url.searchParams.get('kind') || '').trim();
+  if (kind === 'logout') {
+    return Response.json(
+      { ok: true },
+      { headers: { 'Set-Cookie': buildMarketingCookieHeader(request, '', 0) } }
+    );
+  }
+  if (!(await isMarketingAuthorized(request, env))) {
     return Response.json({ ok: false, error: 'Wrong marketing manager password.' }, { status: 401 });
   }
   await ensureMarketingAndReferralTables(env.DB);
-  const url = new URL(request.url);
-  const kind = String(url.searchParams.get('kind') || '').trim();
   const id = Number(url.searchParams.get('id'));
   if (!id) return Response.json({ ok: false, error: 'Missing id.' }, { status: 400 });
 

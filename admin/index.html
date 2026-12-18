@@ -311,7 +311,8 @@
 
   <script src="../media-uploader.js"></script>
   <script>
-    let adminKey = sessionStorage.getItem('gr_admin_key') || '';
+    let adminKey = '';
+    sessionStorage.removeItem('gr_admin_key');
     const loginGate = document.getElementById('login-gate');
     const dashboard = document.getElementById('admin-dashboard');
     const logoutBtn = document.getElementById('logout-btn');
@@ -346,10 +347,8 @@
       const check = await apiFetch('/api/products');
       if (!check.isAdmin) {
         adminKey = '';
-        sessionStorage.removeItem('gr_admin_key');
         throw new Error('Wrong ADMIN_SECRET password.');
       }
-      if (adminKey) sessionStorage.setItem('gr_admin_key', adminKey);
       if (check.ownerEmail) {
         const badge = document.getElementById('owner-email-badge');
         if (badge) badge.textContent = `Signed in as: ${check.ownerEmail}`;
@@ -372,7 +371,6 @@
 
     logoutBtn.addEventListener('click', async () => {
       adminKey = '';
-      sessionStorage.removeItem('gr_admin_key');
       try {
         await fetch('/api/owner-auth', { method: 'DELETE', credentials: 'same-origin' });
       } catch {}

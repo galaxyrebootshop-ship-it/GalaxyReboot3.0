@@ -1104,10 +1104,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
+  const SHOP_INITIAL_LIMIT = 12;
+  const SHOP_PAGE_STEP = 24;
   let storeProducts = [];
   let razorpayEnabled = false;
   let activeCategory = 'All';
   let searchQuery = '';
+  let visibleProductLimit = SHOP_INITIAL_LIMIT;
   let cart = [];
   try {
     cart = JSON.parse(localStorage.getItem('gr_cart_v1') || '[]');
@@ -1117,6 +1120,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const productsGrid = document.getElementById('products-grid');
+  const shopPaginationEl = document.getElementById('shop-pagination');
   const shopSearchInput = document.getElementById('shop-search');
   const cartCountEl = document.getElementById('cart-count');
   const cartSubtitleEl = document.getElementById('cart-subtitle');
@@ -1316,6 +1320,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     productsGrid.innerHTML = '';
     if (!filtered.length) {
+      if (shopPaginationEl) {
+        shopPaginationEl.hidden = true;
+        shopPaginationEl.innerHTML = '';
+      }
       const empty = document.createElement('div');
       empty.className = 'cart-empty-state';
       empty.style.gridColumn = '1 / -1';
@@ -1324,7 +1332,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    filtered.forEach((p) => {
+    const visibleItems = filtered.slice(0, visibleProductLimit);
+
+    visibleItems.forEach((p) => {
       const card = document.createElement('article');
       card.className = 'product-card';
 
@@ -1464,6 +1474,65 @@ document.addEventListener('DOMContentLoaded', () => {
       card.append(media, body);
       productsGrid.appendChild(card);
     });
+
+    if (shopPaginationEl) {
+      const totalMatching = filtered.length;
+      const shownCount = visibleItems.length;
+      const remaining = Math.max(0, totalMatching - shownCount);
+      shopPaginationEl.hidden = false;
+      shopPaginationEl.innerHTML = '';
+
+      const countSpan = document.createElement('span');
+      countSpan.className = 'shop-pagination-count';
+      countSpan.textContent = `Showing ${shownCount} of ${totalMatching} product${totalMatching === 1 ? '' : 's'}`;
+
+      const btnWrap = document.createElement('div');
+      btnWrap.className = 'shop-pagination-actions';
+
+      if (remaining > 0) {
+        const nextBatch = Math.min(SHOP_PAGE_STEP, remaining);
+        const loadMoreBtn = document.createElement('button');
+        loadMoreBtn.type = 'button';
+        loadMoreBtn.className = 'btn btn-primary btn-sm';
+        loadMoreBtn.textContent = `Show ${nextBatch} More (${remaining} left)`;
+        loadMoreBtn.addEventListener('click', () => {
+          visibleProductLimit += SHOP_PAGE_STEP;
+          renderProducts();
+        });
+        btnWrap.appendChild(loadMoreBtn);
+
+        if (remaining > SHOP_PAGE_STEP) {
+          const showAllBtn = document.createElement('button');
+          showAllBtn.type = 'button';
+          showAllBtn.className = 'btn btn-ghost btn-sm';
+          showAllBtn.textContent = `Show All (${totalMatching})`;
+          showAllBtn.addEventListener('click', () => {
+            visibleProductLimit = totalMatching;
+            renderProducts();
+          });
+          btnWrap.appendChild(showAllBtn);
+        }
+      } else if (totalMatching > SHOP_INITIAL_LIMIT) {
+        const collapseBtn = document.createElement('button');
+        collapseBtn.type = 'button';
+        collapseBtn.className = 'btn btn-ghost btn-sm';
+        collapseBtn.textContent = `Show Fewer (${SHOP_INITIAL_LIMIT})`;
+        collapseBtn.addEventListener('click', () => {
+          visibleProductLimit = SHOP_INITIAL_LIMIT;
+          renderProducts();
+          document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
+        });
+        btnWrap.appendChild(collapseBtn);
+      }
+
+      const skipServiceLink = document.createElement('a');
+      skipServiceLink.href = '#book';
+      skipServiceLink.className = 'btn btn-ghost btn-sm';
+      skipServiceLink.textContent = 'Skip to Service Booking ↓';
+      btnWrap.appendChild(skipServiceLink);
+
+      shopPaginationEl.append(countSpan, btnWrap);
+    }
   }
 
   function syncCartWithProducts() {
@@ -2047,6 +2116,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const shopCategorySelect = document.getElementById('shop-category-select');
   function applyCategoryFilter(cat, scrollTabIntoView) {
     activeCategory = cat || 'All';
+    visibleProductLimit = SHOP_INITIAL_LIMIT;
     document.querySelectorAll('#shop-filters .tab-btn').forEach((b) => {
       const match = (b.dataset.category || 'All') === activeCategory;
       b.classList.toggle('active', match);
@@ -2073,6 +2143,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (shopSearchInput) {
     shopSearchInput.addEventListener('input', () => {
       searchQuery = shopSearchInput.value || '';
+      visibleProductLimit = SHOP_INITIAL_LIMIT;
       renderProducts();
     });
   }

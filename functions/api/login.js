@@ -10,10 +10,20 @@ import {
   verifyOtpChallenge,
   verifyPassword
 } from '../_lib/auth.js';
+import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 
 export async function onRequestPost({ request, env }) {
   try {
     await ensureAuthTables(env.DB);
+    const rl = await checkRateLimit(env.DB, {
+      scope: 'user_login',
+      key: getClientIp(request),
+      windowSeconds: 600,
+      maxAttempts: 20
+    });
+    if (!rl.allowed) {
+      return Response.json({ ok: false, error: 'Too many login attempts. Please wait a few minutes.' }, { status: 429 });
+    }
     const body = await request.json().catch(() => ({}));
     const phone = normalizePhone(body.phone);
     const password = String(body.password || '');

@@ -1,5 +1,5 @@
 // functions/api/account.js
-import { ensureAuthTables, getSessionUser } from '../_lib/auth.js';
+import { ensureAuthTables, getSessionUser, normalizePhone } from '../_lib/auth.js';
 
 export async function onRequestGet({ request, env }) {
   try {
@@ -19,6 +19,8 @@ export async function onRequestGet({ request, env }) {
       if (Array.isArray(parsed)) cart = parsed;
     } catch {}
 
+    const normPhone = normalizePhone(user.phone);
+
     let orders = [];
     try {
       const { results } = await env.DB.prepare(
@@ -26,11 +28,12 @@ export async function onRequestGet({ request, env }) {
                 payment_method, payment_status, razorpay_payment_id, items_json, subtotal, shipping_fee,
                 installation_fee, total, status, tracking_id, notes, created_at
          FROM orders
-         WHERE (user_id = ? OR phone LIKE ?) AND status != 'Awaiting Payment'
+         WHERE (user_id = ? OR (? != '' AND (phone = ? OR substr(replace(replace(replace(phone, '+', ''), '-', ''), ' ', ''), -10) = ?)))
+           AND status != 'Awaiting Payment'
          ORDER BY id DESC
          LIMIT 50`
       )
-        .bind(user.id, `%${user.phone}`)
+        .bind(user.id, normPhone, normPhone, normPhone)
         .all();
       orders = (results || []).map((o) => {
         let items = [];
@@ -48,11 +51,11 @@ export async function onRequestGet({ request, env }) {
       const { results: bkRows } = await env.DB.prepare(
         `SELECT booking_code, area, device_type, service_needed, visit_mode, preferred_date, preferred_slot, promo_code, status, created_at
          FROM bookings
-         WHERE user_id = ? OR phone LIKE ?
+         WHERE user_id = ? OR (? != '' AND (phone = ? OR substr(replace(replace(replace(phone, '+', ''), '-', ''), ' ', ''), -10) = ?))
          ORDER BY id DESC
          LIMIT 50`
       )
-        .bind(user.id, `%${user.phone}`)
+        .bind(user.id, normPhone, normPhone, normPhone)
         .all();
       bookings = bkRows || [];
     } catch {}

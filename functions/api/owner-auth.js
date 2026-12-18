@@ -5,6 +5,7 @@ import {
   getAllowedOwnerEmails,
   getVerifiedOwnerEmail
 } from '../_lib/owner-auth.js';
+import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 
 export async function onRequestGet({ request, env }) {
   const allowed = getAllowedOwnerEmails(env);
@@ -19,6 +20,16 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   try {
+    const rl = await checkRateLimit(env.DB, {
+      scope: 'owner_auth',
+      key: getClientIp(request),
+      windowSeconds: 600,
+      maxAttempts: 15
+    });
+    if (!rl.allowed) {
+      return Response.json({ ok: false, error: 'Too many authentication attempts. Try again later.' }, { status: 429 });
+    }
+
     const allowed = getAllowedOwnerEmails(env);
     if (allowed.length === 0) {
       return Response.json({ ok: false, error: 'OWNER_EMAIL is not configured.' }, { status: 400 });
