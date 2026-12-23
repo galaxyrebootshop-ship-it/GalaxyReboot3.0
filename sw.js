@@ -1,12 +1,12 @@
-const CACHE_NAME = 'galaxy-reboot-v28';
+const CACHE_NAME = 'galaxy-reboot-v29';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './product.html',
   './login.html',
-  './styles.css',
-  './app.js',
-  './product-page.js',
+  './styles.css?v=29',
+  './app.js?v=29',
+  './product-page.js?v=29',
   './media-uploader.js',
   './auth.js',
   './manifest.json',
