@@ -93,6 +93,12 @@ export async function onRequest(context) {
   if (pathname === '/admin/manifest.json' || pathname === '/admin/sw.js') {
     return next();
   }
+
+  // Always allow the Owner Studio shell to load when ADMIN_SECRET password login is enabled.
+  if (env?.ADMIN_SECRET) {
+    return next();
+  }
+
   const allowed = getAllowedOwnerEmails(env);
   if (allowed.length === 0) {
     return next();

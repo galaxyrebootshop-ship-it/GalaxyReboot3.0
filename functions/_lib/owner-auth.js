@@ -119,9 +119,7 @@ export async function isOwnerApiAuthorized(request, env) {
   const verifiedEmail = await getVerifiedOwnerEmail(request, env);
   if (verifiedEmail) return true;
 
-  // Once OWNER_EMAIL is configured, block raw ADMIN_SECRET-only access unless verified via Gmail.
-  if (getAllowedOwnerEmails(env).length > 0) return false;
-
-  const adminKey = request.headers.get('x-admin-key') || '';
-  return Boolean(env?.ADMIN_SECRET && adminKey === env.ADMIN_SECRET);
+  const adminKey = String(request.headers.get('x-admin-key') || '');
+  const expectedSecret = String(env?.ADMIN_SECRET || '');
+  return Boolean(expectedSecret && adminKey && timingSafeEqual(adminKey, expectedSecret));
 }
