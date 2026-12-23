@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1324" />
+  <title>Galaxy Reboot — Certified Technician Partner Studio</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../styles.css?v=31" />
+  <style>
+    .tech-shell { max-width: 1160px; margin: 0 auto; padding: 24px 18px 80px; }
+    .tech-topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 22px;
+    }
+    .tech-auth-box { max-width: 620px; margin: 28px auto; }
+    .tech-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(10, 18, 34, 0.92));
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi-card small { font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-card strong { font-family: var(--font-display); font-size: 1.35rem; color: #ffffff; }
+    .tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+    .tech-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .badge-soft {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 700;
+      background: rgba(56, 189, 248, 0.14); color: var(--brand-cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge-green { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .badge-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .badge-red { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .tool-choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .tool-choice-card {
+      padding: 13px 14px; border-radius: 12px; border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.55); cursor: pointer; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .tool-choice-card:has(input:checked) {
+      border-color: var(--brand-cyan); background: rgba(56, 189, 248, 0.12);
+    }
+    .doc-upload-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
+    }
+    .doc-box {
+      padding: 11px; border-radius: 12px; border: 1px dashed rgba(96, 165, 250, 0.4);
+      background: rgba(15, 23, 42, 0.45); display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem;
+    }
+    .doc-preview-thumb { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-subtle); }
+    .otp-action-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .otp-action-row input, .inline-input {
+      padding: 8px 10px; border-radius: 8px; background: var(--bg-surface);
+      color: var(--text-primary); border: 1px solid var(--border-subtle); font-family: inherit;
+    }
+    .skills-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .skill-check {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.5); font-size: 0.8rem; cursor: pointer;
+    }
+    .profile-hero {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px;
+      border-radius: 14px; border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.65); margin-bottom: 18px;
+    }
+    .profile-hero img {
+      width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 2px solid var(--brand-cyan);
+    }
+    .supply-qty-row { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+  <div class="tech-shell">
+    <header class="tech-topbar">
+      <div class="brand-link">
+        <span class="logo-badge"><img src="../assets/logo.png" alt="Galaxy Reboot" /></span>
+        <span class="brand-text">
+          <span class="brand-name">Galaxy Reboot — Technician Studio</span>
+          <span class="brand-tag">CERTIFIED REPAIR PARTNERS • WEST BENGAL &amp; INDIA</span>
+        </span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="tech-push-btn">Enable Job Alerts 🔔</button>
+        <button type="button" class="install-btn visible" id="tech-install-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install Tech App
+        </button>
+        <a href="../" class="btn btn-ghost btn-sm">Website ↗</a>
+        <button type="button" id="tech-logout-btn" class="btn btn-ghost btn-sm hidden">Log Out</button>
+      </div>
+    </header>
+
+    <!-- Auth Gate: Technician Login / Join as Certified Partner -->
+    <section id="tech-auth-gate" class="booking-card tech-auth-box" style="padding:26px;">
+      <div class="auth-modal-tabs" role="tablist">
+        <button type="button" class="auth-modal-tab active" id="ttab-login">Technician Login</button>
+        <button type="button" class="auth-modal-tab" id="ttab-register">Join as Certified Technician</button>
+      </div>
+
+      <form id="tech-auth-form" class="auth-modal-form">
+        <div id="tech-reg-fields" style="display:flex;flex-direction:column;gap:14px;" hidden>
+          <div class="courier-rule-banner" style="font-size:0.84rem;">
+            <strong>Earn Across West Bengal (Expanding All-India):</strong> Certified laptop &amp; desktop technicians earn <strong>75% of service labor</strong> (weekly or monthly UPI payouts), keep personal numbers strictly hidden from customers, and can either bring their own tools or opt for the <strong>75% Prepaid / 25% After Start</strong> starter toolkit.
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="t-name">Full Name</label>
+              <input id="t-name" type="text" placeholder="e.g. Arindam Roy" />
+            </div>
+            <div class="field">
+              <label for="t-email">Email (Optional — for OTP &amp; alerts)</label>
+              <input id="t-email" type="email" placeholder="tech@example.com" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="t-qual">Certificate / Degree / Qualification</label>
+              <input id="t-qual" type="text" placeholder="e.g. Diploma in Hardware &amp; Chip-Level, ITI, B.Tech" />
+            </div>
+            <div class="field">
+              <label for="t-exp">Repair Experience (Years)</label>
+              <input id="t-exp" type="number" min="0" max="50" value="1" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Repair Skills</label>
+            <div class="skills-wrap" id="t-skills-wrap">
+              <label class="skill-check"><input type="checkbox" value="Laptop Servicing & Thermal Paste" checked /> Laptop Servicing &amp; Thermal Paste</label>
+              <label class="skill-check"><input type="checkbox" value="Desktop PC Repair & Assembly" checked /> Desktop PC Repair &amp; Assembly</label>
+              <label class="skill-check"><input type="checkbox" value="SSD/RAM Upgrade & Windows OS" checked /> SSD/RAM Upgrade &amp; Windows OS</label>
+              <label class="skill-check"><input type="checkbox" value="Chip-Level & Motherboard Diagnosis" /> Chip-Level &amp; Motherboard</label>
+              <label class="skill-check"><input type="checkbox" value="Printers & Networking" /> Printers &amp; Networking</label>
+            </div>
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="t-district">West Bengal District / Region</label>
+              <select id="t-district">
+                <option value="Nadia">Nadia</option>
+                <option value="North 24 Parganas">North 24 Parganas</option>
+                <option value="Kolkata">Kolkata</option>
+                <option value="South 24 Parganas">South 24 Parganas</option>
+                <option value="Howrah">Howrah</option>
+                <option value="Hooghly">Hooghly</option>
+                <option value="Purba Bardhaman">Purba Bardhaman</option>
+                <option value="Paschim Bardhaman">Paschim Bardhaman</option>
+                <option value="Murshidabad">Murshidabad</option>
+                <option value="Birbhum">Birbhum</option>
+                <option value="Bankura">Bankura</option>
+                <option value="Purulia">Purulia</option>
+                <option value="Paschim Medinipur">Paschim Medinipur</option>
+                <option value="Purba Medinipur">Purba Medinipur</option>
+                <option value="Jhargram">Jhargram</option>
+                <option value="Malda">Malda</option>
+                <option value="Uttar Dinajpur">Uttar Dinajpur</option>
+                <option value="Dakshin Dinajpur">Dakshin Dinajpur</option>
+                <option value="Darjeeling">Darjeeling</option>
+                <option value="Kalimpong">Kalimpong</option>
+                <option value="Jalpaiguri">Jalpaiguri</option>
+                <option value="Alipurduar">Alipurduar</option>
+                <option value="Cooch Behar">Cooch Behar</option>
+                <option value="Other India State">Other India State</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t-area">Base Town / Area</label>
+              <input id="t-area" type="text" placeholder="e.g. Siliguri, Durgapur, Kalyani, Howrah" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="t-pin">Primary 6-Digit PIN Code</label>
+              <input id="t-pin" type="text" maxlength="6" inputmode="numeric" placeholder="e.g. 741235" />
+            </div>
+            <div class="field">
+              <label for="t-extra-pins">Extra Covered PINs (Comma-separated)</label>
+              <input id="t-extra-pins" type="text" placeholder="e.g. 741249, 741251, 741222" />
+            </div>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;color:var(--text-secondary);cursor:pointer;">
+            <input type="checkbox" id="t-district-wide" />
+            <span>I can travel across nearby areas in my entire selected district</span>
+          </label>
+
+          <div class="field">
+            <label for="t-address">Full Residential / Base Address (For Toolkit &amp; Supply Delivery)</label>
+            <textarea id="t-address" rows="2" placeholder="House/flat no., road, landmark, town..."></textarea>
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="t-upi">UPI ID (For Payouts)</label>
+              <input id="t-upi" type="text" placeholder="e.g. arindam@okaxis" />
+            </div>
+            <div class="field">
+              <label for="t-cycle">Preferred Payout Cycle</label>
+              <select id="t-cycle">
+                <option value="Weekly">Weekly Settlement</option>
+                <option value="Monthly">Monthly Settlement</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Verification Uploads (Required — Only Profile Photo is Shown to Customers)</label>
+            <div class="doc-upload-row">
+              <div class="doc-box">
+                <strong>1. Profile Photo *</strong>
+                <span style="color:var(--text-muted);font-size:0.74rem;">Visible on customer tracker (number stays hidden)</span>
+                <input type="file" id="t-file-photo" accept="image/*" />
+                <img id="t-prev-photo" class="doc-preview-thumb hidden" alt="Profile Preview" />
+                <span id="t-status-photo" style="color:var(--brand-cyan);font-size:0.75rem;"></span>
+              </div>
+              <div class="doc-box">
+                <strong>2. Certificate / Degree *</strong>
+                <span style="color:var(--text-muted);font-size:0.74rem;">Private — Owner review only</span>
+                <input type="file" id="t-file-cert" accept="image/*" />
+                <img id="t-prev-cert" class="doc-preview-thumb hidden" alt="Certificate Preview" />
+                <span id="t-status-cert" style="color:var(--brand-cyan);font-size:0.75rem;"></span>
+              </div>
+              <div class="doc-box">
+                <strong>3. Photo ID Proof *</strong>
+                <span style="color:var(--text-muted);font-size:0.74rem;">Aadhaar / Voter / PAN (Owner only)</span>
+                <input type="file" id="t-file-id" accept="image/*" />
+                <img id="t-prev-id" class="doc-preview-thumb hidden" alt="ID Preview" />
+                <span id="t-status-id" style="color:var(--brand-cyan);font-size:0.75rem;"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Servicing Tools Option</label>
+            <div class="tool-choice-grid">
+              <label class="tool-choice-card">
+                <input type="radio" name="t-tool-mode" value="own_tools" checked />
+                <div>
+                  <strong>I Have My Own Tools (₹0)</strong>
+                  <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:3px;">Start taking doorstep jobs right after certificate verification.</div>
+                </div>
+              </label>
+              <label class="tool-choice-card">
+                <input type="radio" name="t-tool-mode" value="kit_hybrid" />
+                <div>
+                  <strong id="reg-kit-title">Order Galaxy Reboot Toolkit</strong>
+                  <div id="reg-kit-desc" style="font-size:0.78rem;color:var(--brand-cyan);margin-top:3px;">75% Prepaid Deposit + 25% After Start (deducted from payouts)</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="t-phone">10-Digit Mobile Number (Hidden from Customers)</label>
+          <input id="t-phone" type="tel" required placeholder="e.g. 9876543210" />
+        </div>
+        <div class="field">
+          <label for="t-password">Password</label>
+          <div class="password-field-wrap">
+            <input id="t-password" type="password" required minlength="6" placeholder="At least 6 characters" />
+            <button type="button" class="password-toggle-btn" id="t-toggle-pass" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field" id="t-otp-wrap" hidden>
+          <label for="t-otp">6-Digit 2FA OTP Code</label>
+          <input id="t-otp" type="text" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" />
+        </div>
+
+        <button type="submit" id="t-auth-submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Log In to Technician Studio →</button>
+      </form>
+      <div id="t-auth-status" style="margin-top:12px;font-size:0.88rem;color:#fca5a5;"></div>
+    </section>
+
+    <!-- Main Technician Dashboard -->
+    <main id="tech-dashboard" class="hidden">
+      <div class="profile-hero" id="tech-profile-hero"></div>
+      <div id="tech-status-banner" class="courier-rule-banner" style="margin-bottom:16px;"></div>
+
+      <div class="kpi-grid" id="tech-kpi-grid"></div>
+
+      <div class="tech-tabs">
+        <button type="button" class="tab-btn active" data-pane="jobs">Jobs &amp; Dual OTP</button>
+        <button type="button" class="tab-btn" data-pane="supply">Supply Shop (Tools &amp; Paste)</button>
+        <button type="button" class="tab-btn" data-pane="toolkit">Starter Toolkit (75% / 25%)</button>
+        <button type="button" class="tab-btn" data-pane="earnings">Earnings &amp; Remittance</button>
+        <button type="button" class="tab-btn" data-pane="profile">Profile &amp; PIN Zones</button>
+      </div>
+
+      <!-- Pane 1: Jobs & Dual OTP Dispatch -->
+      <section id="pane-jobs">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <h3 style="font-family:var(--font-display);">My Assigned Service Jobs</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="tech-refresh-btn">Refresh Live</button>
+        </div>
+        <div id="tech-assigned-jobs" class="tech-grid" style="margin-bottom:28px;"></div>
+
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">Nearby Open Bookings (In Your Covered PIN Codes)</h3>
+        <div id="tech-nearby-jobs" class="tech-grid"></div>
+      </section>
+
+      <!-- Pane 2: Internal Supply Shop -->
+      <section id="pane-supply" class="hidden">
+        <div class="courier-rule-banner" style="margin-bottom:16px;">
+          <strong>Zero-Downtime Supply Shop:</strong> Tool broken or thermal paste finished? Order genuine replacements straight from Galaxy Reboot—pay online via Razorpay or deduct cleanly from your upcoming payouts.
+        </div>
+        <div id="supply-catalog-grid" class="tech-grid" style="margin-bottom:22px;"></div>
+        <div class="booking-card" id="supply-cart-box" style="margin-bottom:24px;">
+          <h3 style="font-family:var(--font-display);margin-bottom:8px;">Restock Order Summary</h3>
+          <div id="supply-cart-summary" style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:12px;">Select quantities above to build a restock order.</div>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="sup-pay-mode">Payment Method</label>
+              <select id="sup-pay-mode">
+                <option value="Deduct from Payouts">Deduct from Weekly / Monthly Payouts</option>
+                <option value="Online via Razorpay">Pay Now Online (UPI / Card via Razorpay)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sup-ship-addr">Delivery Address</label>
+              <input id="sup-ship-addr" type="text" placeholder="Your delivery address" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="place-supply-order-btn" style="margin-top:12px;">Place Restock Order →</button>
+        </div>
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">My Past Supply Orders</h3>
+        <div id="supply-orders-list" class="tech-grid"></div>
+      </section>
+
+      <!-- Pane 3: Hybrid 75%/25% Toolkit -->
+      <section id="pane-toolkit" class="hidden">
+        <div id="tech-toolkit-card" class="booking-card"></div>
+      </section>
+
+      <!-- Pane 4: Earnings & Cash Remittance -->
+      <section id="pane-earnings" class="hidden">
+        <div class="courier-rule-banner" style="margin-bottom:16px;">
+          <strong>Cash Remittance &amp; Payout Rule:</strong> For any Cash at Doorstep job, submit the full customer payment to Galaxy Reboot via UPI/handover with reference. Your service labor share is paid out cleanly every <strong>Weekly / Monthly</strong> cycle.
+        </div>
+        <div id="tech-ledger-list" class="tech-grid"></div>
+      </section>
+
+      <!-- Pane 5: Profile & PIN Zones -->
+      <section id="pane-profile" class="hidden">
+        <form id="tech-profile-form" class="booking-card" style="max-width:680px;">
+          <h3 style="font-family:var(--font-display);margin-bottom:14px;">Partner Profile, Privacy &amp; PIN Coverage</h3>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="tp-district">District</label>
+              <input id="tp-district" type="text" />
+            </div>
+            <div class="field">
+              <label for="tp-area">Base Area / Town</label>
+              <input id="tp-area" type="text" />
+            </div>
+          </div>
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="tp-pin">Primary 6-Digit PIN</label>
+              <input id="tp-pin" type="text" maxlength="6" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="tp-extra-pins">All Covered PIN Codes</label>
+              <input id="tp-extra-pins" type="text" />
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:0.86rem;color:var(--text-secondary);">
+            <input type="checkbox" id="tp-district-wide" />
+            <span>Accept jobs across my entire district</span>
+          </label>
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="tp-upi">UPI ID (For Weekly/Monthly Payouts)</label>
+              <input id="tp-upi" type="text" />
+            </div>
+            <div class="field">
+              <label for="tp-cycle">Payout Cycle</label>
+              <select id="tp-cycle">
+                <option value="Weekly">Weekly</option>
+                <option value="Monthly">Monthly</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="tp-email">Email</label>
+            <input id="tp-email" type="email" />
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="tp-address">Full Address</label>
+            <textarea id="tp-address" rows="2"></textarea>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="tp-photo-upload">Update Profile Photo</label>
+            <input id="tp-photo-upload" type="file" accept="image/*" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:16px;">Save Profile Changes</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+  <script src="../media-uploader.js"></script>
+  <script>
+    const toastEl = document.getElementById('toast');
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { ...options, credentials: 'same-origin', headers });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    let authMode = 'login';
+    let currentTech = null;
+    let currentToolkit = null;
+    let currentStoreParts = [];
+    let supplyItems = [];
+    let supplyCart = {};
+    const uploadedDocIds = { profile_photo: null, certificate: null, id_proof: null };
+
+    // Password toggle
+    document.getElementById('t-toggle-pass')?.addEventListener('click', () => {
+      const inp = document.getElementById('t-password');
+      const btn = document.getElementById('t-toggle-pass');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.classList.toggle('visible', show);
+      btn.setAttribute('aria-pressed', String(show));
+    });
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('ttab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('ttab-register').classList.toggle('active', mode === 'register');
+      document.getElementById('tech-reg-fields').hidden = mode !== 'register';
+      document.getElementById('t-auth-submit').textContent =
+        mode === 'register' ? 'Create Certified Technician ID →' : 'Log In to Technician Studio →';
+      document.getElementById('t-auth-status').textContent = '';
+    }
+    document.getElementById('ttab-login').addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('ttab-register').addEventListener('click', () => setAuthMode('register'));
+
+    async function bindDocUpload(inputId, docType, previewId, statusId) {
+      document.getElementById(inputId)?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const stEl = document.getElementById(statusId);
+        const prevEl = document.getElementById(previewId);
+        stEl.textContent = 'Compressing & uploading...';
+        try {
+          const dataUrl = await window.GRMediaUploader.compressImageToDataUrl(file, 900, 0.78);
+          const up = await apiFetch('/api/technician/doc', {
+            method: 'POST',
+            body: JSON.stringify({ doc_type: docType, data_url: dataUrl })
+          });
+          uploadedDocIds[docType] = up.id;
+          if (prevEl) {
+            prevEl.src = dataUrl;
+            prevEl.classList.remove('hidden');
+          }
+          stEl.textContent = '✓ Uploaded';
+        } catch (err) {
+          stEl.textContent = err.message;
+        }
+      });
+    }
+    bindDocUpload('t-file-photo', 'profile_photo', 't-prev-photo', 't-status-photo');
+    bindDocUpload('t-file-cert', 'certificate', 't-prev-cert', 't-status-cert');
+    bindDocUpload('t-file-id', 'id_proof', 't-prev-id', 't-status-id');
+
+    document.getElementById('tech-auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('t-auth-status');
+      statusEl.textContent = '';
+      try {
+        const phone = document.getElementById('t-phone').value.trim();
+        const password = document.getElementById('t-password').value;
+        const otp = document.getElementById('t-otp').value.trim();
+
+        if (authMode === 'login') {
+          const res = await apiFetch('/api/technician/login', {
+            method: 'POST',
+            body: JSON.stringify({ phone, password, otp })
+          });
+          if (res.requiresOtp) {
+            document.getElementById('t-otp-wrap').hidden = false;
+            statusEl.style.color = '#7dd3fc';
+            statusEl.textContent = res.message;
+            return;
+          }
+          showToast('Welcome back to Technician Studio!');
+          await loadDashboard();
+        } else {
+          const skills = Array.from(document.querySelectorAll('#t-skills-wrap input:checked')).map((i) => i.value);
+          const toolMode = document.querySelector('input[name="t-tool-mode"]:checked')?.value || 'own_tools';
+          const res = await apiFetch('/api/technician/register', {
+            method: 'POST',
+            body: JSON.stringify({
+              full_name: document.getElementById('t-name').value.trim(),
+              phone,
+              email: document.getElementById('t-email').value.trim(),
+              qualification: document.getElementById('t-qual').value.trim(),
+              experience_years: Number(document.getElementById('t-exp').value || 0),
+              skills,
+              district: document.getElementById('t-district').value,
+              base_area: document.getElementById('t-area').value.trim(),
+              primary_pincode: document.getElementById('t-pin').value.trim(),
+              service_pincodes: document.getElementById('t-extra-pins').value.trim(),
+              district_wide: document.getElementById('t-district-wide').checked,
+              address: document.getElementById('t-address').value.trim(),
+              upi_id: document.getElementById('t-upi').value.trim(),
+              payout_cycle: document.getElementById('t-cycle').value,
+              tool_mode: toolMode,
+              profile_photo_doc_id: uploadedDocIds.profile_photo,
+              certificate_doc_id: uploadedDocIds.certificate,
+              id_proof_doc_id: uploadedDocIds.id_proof,
+              password,
+              otp
+            })
+          });
+          if (res.requiresOtp) {
+            document.getElementById('t-otp-wrap').hidden = false;
+            statusEl.style.color = '#7dd3fc';
+            statusEl.textContent = res.message;
+            return;
+          }
+          showToast('Technician partner account created! Waiting for Owner verification.');
+          await loadDashboard();
+        }
+      } catch (err) {
+        statusEl.style.color = '#fca5a5';
+        statusEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById('tech-logout-btn').addEventListener('click', async () => {
+      await fetch('/api/technician/logout', { method: 'POST', credentials: 'same-origin' });
+      currentTech = null;
+      document.getElementById('tech-dashboard').classList.add('hidden');
+      document.getElementById('tech-logout-btn').classList.add('hidden');
+      document.getElementById('tech-push-btn').classList.add('hidden');
+      document.getElementById('tech-auth-gate').classList.remove('hidden');
+    });
+
+    // Tab switcher
+    document.querySelectorAll('.tech-tabs .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.pane;
+        document.querySelectorAll('.tech-tabs .tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        ['jobs', 'supply', 'toolkit', 'earnings', 'profile'].forEach((p) => {
+          document.getElementById(`pane-${p}`)?.classList.toggle('hidden', p !== target);
+        });
+        if (target === 'supply') loadSupplyShop();
+      });
+    });
+
+    function openRazorpayModal(opts, onSuccess) {
+      if (typeof window.Razorpay === 'undefined') {
+        showToast('Razorpay is loading. Please try again in 2 seconds.');
+        return;
+      }
+      const rzp = new window.Razorpay({
+        key: opts.key_id,
+        amount: opts.amount,
+        currency: opts.currency || 'INR',
+        name: 'Galaxy Reboot',
+        description: opts.description,
+        order_id: opts.order_id,
+        prefill: { name: currentTech?.full_name || '', contact: currentTech?.phone || '' },
+        theme: { color: '#38bdf8' },
+        handler: onSuccess
+      });
+      rzp.open();
+    }
+
+    function renderToolkitPane() {
+      const box = document.getElementById('tech-toolkit-card');
+      const tk = currentToolkit || {};
+      const t = currentTech;
+      if (!box || !t) return;
+
+      const total = t.kit_total_amount > 0 ? t.kit_total_amount : Number(tk.price || 0);
+      const pct = t.kit_total_amount > 0 ? t.kit_upfront_pct : Number(tk.upfront_pct || 75);
+      const upfront = t.kit_upfront_amount > 0 ? t.kit_upfront_amount : Math.round((total * pct) / 100);
+      const post = Math.max(0, total - upfront);
+
+      box.innerHTML = `
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
+          <img src="${esc(tk.image_url || '../assets/logo.png')}" alt="Toolkit" style="width:140px;height:140px;object-fit:cover;border-radius:14px;border:1px solid var(--border-subtle);" />
+          <div style="flex:1;min-width:240px;">
+            <span class="badge-soft">${t.tool_mode === 'kit_hybrid' ? esc(t.kit_payment_status) : 'Own Tools Mode'}</span>
+            <h3 style="font-family:var(--font-display);margin:8px 0 4px;">${esc(tk.package_name || 'Galaxy Reboot Servicing Toolkit')}</h3>
+            <p style="font-size:0.86rem;color:var(--text-secondary);">
+              ${
+                total > 0
+                  ? `Total Kit Cost: <strong>₹${total.toLocaleString('en-IN')}</strong> • <strong>${pct}% Prepaid Now (₹${upfront.toLocaleString('en-IN')})</strong> + <strong>${100 - pct}% After Start (₹${post.toLocaleString('en-IN')})</strong> deducted from initial payouts.`
+                  : `${esc(tk.price_note || 'Toolkit price & photo will be published shortly by Owner Studio.')} (${pct}% Prepaid / ${100 - pct}% After Start)`
+              }
+            </p>
+            <ul style="margin:10px 0 12px 18px;font-size:0.83rem;color:var(--text-secondary);line-height:1.55;">
+              ${(tk.contents || []).map((c) => `<li>${esc(c)}</li>`).join('')}
+            </ul>
+            ${
+              t.tool_mode === 'kit_hybrid'
+                ? `<div style="font-size:0.84rem;color:#6ee7b7;margin-bottom:10px;">
+                    Upfront Paid: ₹${t.kit_upfront_paid} • Remaining Post-Start Balance: ₹${t.kit_balance_due}${t.kit_tracking_code ? ` • Tracking ID: ${esc(t.kit_tracking_code)}` : ''}
+                   </div>`
+                : ''
+            }
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${
+                t.tool_mode !== 'kit_hybrid'
+                  ? `<button type="button" class="btn btn-primary btn-sm" id="btn-switch-kit-mode">Request Starter Toolkit (75% / 25%)</button>`
+                  : total > 0 && t.kit_upfront_paid < upfront
+                    ? `<button type="button" class="btn btn-primary btn-sm" id="btn-pay-kit-upfront">Pay ${pct}% Prepaid Deposit (₹${upfront.toLocaleString('en-IN')}) via Razorpay →</button>`
+                    : ''
+              }
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-switch-kit-mode')?.addEventListener('click', async () => {
+        try {
+          await apiFetch('/api/technician/kit-order', { method: 'POST', body: JSON.stringify({ action: 'select_kit' }) });
+          showToast('Toolkit package selected!');
+          loadDashboard();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      document.getElementById('btn-pay-kit-upfront')?.addEventListener('click', async () => {
+        try {
+          const ord = await apiFetch('/api/technician/kit-order', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'create_razorpay_order' })
+          });
+          openRazorpayModal(
+            { ...ord, description: `Toolkit ${pct}% Deposit — Galaxy Reboot` },
+            async (resp) => {
+              await apiFetch('/api/technician/kit-order', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'verify_razorpay_payment', ...resp })
+              });
+              showToast('Toolkit deposit verified! Owner Studio notified to ship your kit.');
+              loadDashboard();
+            }
+          );
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
+
+    function renderJobCard(j, isOpenNearby = false) {
+      const card = document.createElement('article');
+      card.className = 'tech-card';
+
+      const statusClass =
+        j.dispatch_status === 'Completed'
+          ? 'badge-green'
+          : j.dispatch_status === 'In Progress'
+            ? 'badge-amber'
+            : '';
+
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+          <strong>${esc(j.booking_code)} • PIN ${esc(j.customer_pincode || j.area)}</strong>
+          <span class="badge-soft ${statusClass}">${esc(j.dispatch_status)}</span>
+        </div>
+        <div style="font-size:0.86rem;">
+          <strong>${esc(j.customer_name)}</strong> (${esc(j.customer_phone_masked)}) • ${esc(j.district || j.area)}
+        </div>
+        <div style="font-size:0.84rem;color:var(--brand-cyan);">${esc(j.device_type)} — ${esc(j.service_needed)}</div>
+        <div style="font-size:0.79rem;color:var(--text-secondary);">
+          Slot: ${esc(j.preferred_date || 'Earliest')} • ${esc(j.preferred_slot || 'Any')} • Payment: ${esc(j.payment_mode)} (${esc(j.payment_status)})
+        </div>
+        <div style="font-size:0.79rem;color:var(--text-muted);">${esc(j.notes || 'Address / details shared on confirmation')}</div>
+      `;
+
+      if (isOpenNearby) {
+        const claimBtn = document.createElement('button');
+        claimBtn.type = 'button';
+        claimBtn.className = 'btn btn-primary btn-sm';
+        claimBtn.textContent = 'Claim This Doorstep Job →';
+        claimBtn.addEventListener('click', async () => {
+          try {
+            await apiFetch('/api/technician/jobs', {
+              method: 'POST',
+              body: JSON.stringify({ action: 'claim', booking_id: j.id })
+            });
+            showToast(`Claimed ${j.booking_code}!`);
+            loadDashboard();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        card.appendChild(claimBtn);
+        return card;
+      }
+
+      // Masked Call / Direction Ping + Masked Chat
+      const commRow = document.createElement('div');
+      commRow.className = 'otp-action-row';
+      const callBtn = document.createElement('button');
+      callBtn.type = 'button';
+      callBtn.className = 'btn btn-ghost btn-sm';
+      callBtn.textContent = '📞 Masked Call / Ping Landmark';
+      callBtn.addEventListener('click', async () => {
+        try {
+          const res = await apiFetch('/api/booking-call', {
+            method: 'POST',
+            body: JSON.stringify({ booking_id: j.id })
+          });
+          showToast(res.message);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      const chatBtn = document.createElement('button');
+      chatBtn.type = 'button';
+      chatBtn.className = 'btn btn-ghost btn-sm';
+      chatBtn.textContent = '💬 Masked Chat';
+      const chatWrap = document.createElement('div');
+      chatWrap.className = 'masked-chat-box hidden';
+      chatWrap.innerHTML = `
+        <div class="masked-chat-list" data-chat-list></div>
+        <form data-chat-form style="display:flex;gap:6px;">
+          <input type="text" class="inline-input" style="flex:1;" placeholder="Ask for gate/landmark (number hidden)..." />
+          <button type="submit" class="btn btn-primary btn-sm">Send</button>
+        </form>
+      `;
+      async function refreshJobChat() {
+        const list = chatWrap.querySelector('[data-chat-list]');
+        const m = await apiFetch(`/api/booking-messages?booking_code=${encodeURIComponent(j.booking_code)}`);
+        list.innerHTML = (m.messages || []).length
+          ? m.messages
+              .map((x) => `<div class="masked-msg ${x.sender_role === 'technician' ? 'self' : ''}"><strong>${esc(x.sender_name)}:</strong> ${esc(x.message)}</div>`)
+              .join('')
+          : '<span style="color:var(--text-muted);">No messages yet.</span>';
+      }
+      chatBtn.addEventListener('click', () => {
+        chatWrap.classList.toggle('hidden');
+        if (!chatWrap.classList.contains('hidden')) refreshJobChat().catch(() => {});
+      });
+      chatWrap.querySelector('[data-chat-form]').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const inp = ev.target.querySelector('input');
+        const msg = inp.value.trim();
+        if (!msg) return;
+        inp.value = '';
+        await apiFetch('/api/booking-messages', {
+          method: 'POST',
+          body: JSON.stringify({ booking_code: j.booking_code, message: msg })
+        });
+        refreshJobChat();
+      });
+
+      commRow.append(callBtn, chatBtn);
+      card.append(commRow, chatWrap);
+
+      // Lifecycle Step Controls
+      if (j.dispatch_status === 'Assigned' || j.dispatch_status === 'Accepted' || j.dispatch_status === 'On the Way') {
+        const navRow = document.createElement('div');
+        navRow.className = 'otp-action-row';
+        if (j.dispatch_status === 'Assigned') {
+          const accBtn = document.createElement('button');
+          accBtn.type = 'button'; accBtn.className = 'btn btn-primary btn-sm'; accBtn.textContent = 'Accept Visit';
+          accBtn.addEventListener('click', async () => {
+            await apiFetch('/api/technician/jobs', { method: 'POST', body: JSON.stringify({ action: 'accept', booking_id: j.id }) });
+            showToast('Job accepted!');
+            loadDashboard();
+          });
+          navRow.appendChild(accBtn);
+        }
+        if (j.dispatch_status !== 'On the Way') {
+          const otwBtn = document.createElement('button');
+          otwBtn.type = 'button'; otwBtn.className = 'btn btn-ghost btn-sm'; otwBtn.textContent = 'Mark On the Way 🛵';
+          otwBtn.addEventListener('click', async () => {
+            await apiFetch('/api/technician/jobs', { method: 'POST', body: JSON.stringify({ action: 'on_the_way', booking_id: j.id }) });
+            showToast('Customer notified you are on the way!');
+            loadDashboard();
+          });
+          navRow.appendChild(otwBtn);
+        }
+        card.appendChild(navRow);
+
+        // Step 1: Enter Start Service OTP
+        const startRow = document.createElement('div');
+        startRow.className = 'otp-action-row';
+        const otpIn = document.createElement('input');
+        otpIn.type = 'text'; otpIn.maxLength = 4; otpIn.inputMode = 'numeric';
+        otpIn.placeholder = '4-digit Start OTP'; otpIn.style.width = '140px';
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button'; startBtn.className = 'btn btn-primary btn-sm'; startBtn.textContent = 'Verify Start OTP →';
+        startBtn.addEventListener('click', async () => {
+          try {
+            await apiFetch('/api/technician/jobs', {
+              method: 'POST',
+              body: JSON.stringify({ action: 'verify_start_otp', booking_id: j.id, otp: otpIn.value.trim() })
+            });
+            showToast('Start OTP verified! Service is now In Progress.');
+            loadDashboard();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        startRow.append(otpIn, startBtn);
+        card.appendChild(startRow);
+      }
+
+      // Step 2: In Progress -> Complete Service OTP + Extra Issue Part Quote
+      if (j.dispatch_status === 'In Progress') {
+        const compBox = document.createElement('div');
+        compBox.style.padding = '10px';
+        compBox.style.borderRadius = '10px';
+        compBox.style.border = '1px solid rgba(16,185,129,0.35)';
+        compBox.style.background = 'rgba(6,78,59,0.22)';
+        compBox.style.display = 'flex';
+        compBox.style.flexDirection = 'column';
+        compBox.style.gap = '8px';
+        compBox.innerHTML = `
+          <strong style="font-size:0.84rem;color:#6ee7b7;">Step 2: Verify Completion OTP &amp; Bill</strong>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <input type="number" min="100" class="inline-input" data-labor placeholder="Service Labor (₹)" value="599" />
+            <input type="number" min="0" class="inline-input" data-parts placeholder="On-Site Parts (₹)" value="0" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <input type="text" maxlength="4" inputmode="numeric" class="inline-input" data-done-otp placeholder="4-digit Complete OTP" />
+            <select class="inline-input" data-col-method>
+              <option value="Online via Website">Customer Pays Online</option>
+              <option value="Cash at Doorstep">Cash Collected (Remit to GR)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-finish-btn>Verify Complete OTP &amp; Close Visit</button>
+        `;
+        compBox.querySelector('[data-finish-btn]').addEventListener('click', async () => {
+          try {
+            await apiFetch('/api/technician/jobs', {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'verify_complete_otp',
+                booking_id: j.id,
+                otp: compBox.querySelector('[data-done-otp]').value.trim(),
+                labor_amount: Number(compBox.querySelector('[data-labor]').value || 0),
+                parts_amount: Number(compBox.querySelector('[data-parts]').value || 0),
+                collection_method: compBox.querySelector('[data-col-method]').value
+              })
+            });
+            showToast('Completion OTP verified! Earnings added to ledger.');
+            loadDashboard();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        card.appendChild(compBox);
+      }
+
+      // Log Extra Broken Part / Day-2 Follow-Up Quote (available once Start OTP verified or Completed)
+      if (j.start_verified || j.dispatch_status === 'Completed') {
+        const quoteDetails = document.createElement('details');
+        quoteDetails.style.marginTop = '4px';
+        quoteDetails.innerHTML = `
+          <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#fcd34d;">+ Found Extra Broken Part? Log Day-2 Replacement Quote</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <select class="inline-input" data-q-prod>
+              <option value="">Pick part from Galaxy Reboot Store (or enter custom below)</option>
+              ${currentStoreParts.map((p) => `<option value="${p.id}" data-price="${p.price}" data-name="${esc(p.name)}">${esc(p.name)} — ₹${p.price}</option>`).join('')}
+            </select>
+            <input type="text" class="inline-input" data-q-name placeholder="Part / Issue Name (e.g. HP Laptop Cooling Fan)" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <input type="number" min="0" class="inline-input" data-q-part-price placeholder="Part Price (₹)" />
+              <input type="number" min="0" class="inline-input" data-q-labor placeholder="Fitting Labor (₹)" value="300" />
+            </div>
+            <input type="date" class="inline-input" data-q-date />
+            <input type="text" class="inline-input" data-q-note placeholder="Diagnosis notes for customer..." />
+            <button type="button" class="btn btn-primary btn-sm" data-q-submit>Send Quote &amp; Day-2 OTPs to Customer</button>
+          </div>
+        `;
+        const prodSel = quoteDetails.querySelector('[data-q-prod]');
+        prodSel.addEventListener('change', () => {
+          const opt = prodSel.selectedOptions[0];
+          if (opt && opt.value) {
+            quoteDetails.querySelector('[data-q-name]').value = opt.dataset.name || '';
+            quoteDetails.querySelector('[data-q-part-price]').value = opt.dataset.price || 0;
+          }
+        });
+        quoteDetails.querySelector('[data-q-submit]').addEventListener('click', async () => {
+          try {
+            await apiFetch('/api/technician/jobs', {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'add_quote',
+                booking_id: j.id,
+                product_id: Number(prodSel.value || 0) || null,
+                part_name: quoteDetails.querySelector('[data-q-name]').value.trim(),
+                part_price: Number(quoteDetails.querySelector('[data-q-part-price]').value || 0),
+                labor_price: Number(quoteDetails.querySelector('[data-q-labor]').value || 0),
+                follow_up_date: quoteDetails.querySelector('[data-q-date]').value,
+                issue_note: quoteDetails.querySelector('[data-q-note]').value.trim()
+              })
+            });
+            showToast('Extra part quote sent to customer & Owner Studio!');
+            loadDashboard();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        card.appendChild(quoteDetails);
+      }
+
+      // Render Existing Day-2 Follow-Up Quotes
+      (j.quotes || []).forEach((q) => {
+        const qb = document.createElement('div');
+        qb.className = 'quote-box';
+        qb.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:6px;">
+            <strong style="font-size:0.83rem;">Day-2: ${esc(q.part_name)} (${esc(q.quote_code)})</strong>
+            <span class="badge-soft">${esc(q.status)}</span>
+          </div>
+          <div style="font-size:0.78rem;color:var(--text-secondary);">
+            Part ₹${q.part_price} + Fit ₹${q.labor_price} = ₹${q.total_amount} • Paid ₹${q.advance_paid} • Due ₹${q.remaining_due} • Your Net ₹${q.technician_net_payout}
+          </div>
+        `;
+        if (q.status !== 'Completed' && q.status !== 'Declined') {
+          if (!q.follow_up_started) {
+            const row = document.createElement('div');
+            row.className = 'otp-action-row';
+            const i = document.createElement('input');
+            i.type = 'text'; i.maxLength = 4; i.placeholder = 'Day-2 Start OTP'; i.style.width = '128px';
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn btn-primary btn-sm'; b.textContent = 'Start Day-2';
+            b.addEventListener('click', async () => {
+              try {
+                await apiFetch('/api/technician/jobs', {
+                  method: 'POST',
+                  body: JSON.stringify({ action: 'start_followup_otp', booking_id: j.id, quote_id: q.id, otp: i.value.trim() })
+                });
+                showToast('Day-2 replacement started!');
+                loadDashboard();
+              } catch (err) {
+                showToast(err.message);
+              }
+            });
+            row.append(i, b);
+            qb.appendChild(row);
+          } else {
+            const row = document.createElement('div');
+            row.className = 'otp-action-row';
+            const i = document.createElement('input');
+            i.type = 'text'; i.maxLength = 4; i.placeholder = 'Day-2 Done OTP'; i.style.width = '125px';
+            const sel = document.createElement('select');
+            sel.className = 'inline-input';
+            sel.innerHTML = '<option value="Online via Website">Online Balance</option><option value="Cash at Doorstep">Cash Balance</option>';
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn btn-primary btn-sm'; b.textContent = 'Complete Day-2';
+            b.addEventListener('click', async () => {
+              try {
+                await apiFetch('/api/technician/jobs', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    action: 'complete_followup_otp',
+                    booking_id: j.id,
+                    quote_id: q.id,
+                    otp: i.value.trim(),
+                    collection_method: sel.value
+                  })
+                });
+                showToast('Day-2 part replacement completed!');
+                loadDashboard();
+              } catch (err) {
+                showToast(err.message);
+              }
+            });
+            row.append(i, sel, b);
+            qb.appendChild(row);
+          }
+        }
+        card.appendChild(qb);
+      });
+
+      // Cash Remittance Submission Box (if Cash Collected)
+      if (j.cash_remit_status === 'Pending Remit') {
+        const remRow = document.createElement('div');
+        remRow.className = 'otp-action-row';
+        const refIn = document.createElement('input');
+        refIn.type = 'text'; refIn.placeholder = `Remit ₹${j.service_amount} UTR / Ref`; refIn.style.flex = '1';
+        const remBtn = document.createElement('button');
+        remBtn.type = 'button'; remBtn.className = 'btn btn-primary btn-sm'; remBtn.textContent = 'Submit Cash Remit';
+        remBtn.addEventListener('click', async () => {
+          try {
+            await apiFetch('/api/technician/jobs', {
+              method: 'POST',
+              body: JSON.stringify({ action: 'submit_remittance', booking_id: j.id, cash_remit_ref: refIn.value.trim() })
+            });
+            showToast('Cash remittance submitted to Owner Studio!');
+            loadDashboard();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        remRow.append(refIn, remBtn);
+        card.appendChild(remRow);
+      }
+
+      return card;
+    }
+
+    async function loadSupplyShop() {
+      try {
+        const data = await apiFetch('/api/technician/supply');
+        supplyItems = data.items || [];
+        const grid = document.getElementById('supply-catalog-grid');
+        grid.innerHTML = '';
+        supplyItems.forEach((item) => {
+          const card = document.createElement('article');
+          card.className = 'tech-card';
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;gap:6px;">
+              <span class="badge-soft">${esc(item.category)}</span>
+              <span style="font-size:0.78rem;color:var(--text-muted);">Stock: ${item.stock}</span>
+            </div>
+            <strong>${esc(item.name)}</strong>
+            <div style="font-size:1.1rem;font-family:var(--font-display);color:#6ee7b7;">₹${item.price} <small style="font-size:0.75rem;color:var(--text-muted);">${esc(item.unit_label || '')}</small></div>
+            <div style="font-size:0.8rem;color:var(--text-secondary);">${esc(item.description || '')}</div>
+            <div class="supply-qty-row">
+              <label style="font-size:0.78rem;color:var(--text-muted);">Qty:</label>
+              <input type="number" min="0" max="${item.stock}" value="${supplyCart[item.id] || 0}" class="inline-input" style="width:74px;" data-sup-qty="${item.id}" />
+            </div>
+          `;
+          card.querySelector('[data-sup-qty]').addEventListener('input', (e) => {
+            const q = Math.max(0, Math.min(item.stock, Math.round(Number(e.target.value || 0))));
+            if (q > 0) supplyCart[item.id] = q;
+            else delete supplyCart[item.id];
+            renderSupplyCartSummary();
+          });
+          grid.appendChild(card);
+        });
+        renderSupplyCartSummary();
+
+        const ordList = document.getElementById('supply-orders-list');
+        ordList.innerHTML = '';
+        const orders = data.orders || [];
+        if (!orders.length) {
+          ordList.textContent = 'No supply restock orders placed yet.';
+        } else {
+          orders.forEach((o) => {
+            const c = document.createElement('article');
+            c.className = 'tech-card';
+            c.innerHTML = `
+              <div style="display:flex;justify-content:space-between;gap:6px;">
+                <strong>${esc(o.order_code)} • ₹${o.total_amount}</strong>
+                <span class="badge-soft">${esc(o.fulfillment_status)}</span>
+              </div>
+              <div style="font-size:0.82rem;color:var(--text-secondary);">${(o.items || []).map((i) => `${esc(i.name)} × ${i.qty}`).join(', ')}</div>
+              <div style="font-size:0.78rem;color:var(--brand-cyan);">${esc(o.payment_mode)} (${esc(o.payment_status)})${o.tracking_code ? ` • Track: ${esc(o.tracking_code)}` : ''}</div>
+            `;
+            ordList.appendChild(c);
+          });
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function renderSupplyCartSummary() {
+      const box = document.getElementById('supply-cart-summary');
+      const entries = Object.entries(supplyCart)
+        .map(([id, qty]) => {
+          const it = supplyItems.find((x) => Number(x.id) === Number(id));
+          return it ? { ...it, qty } : null;
+        })
+        .filter(Boolean);
+      if (!entries.length) {
+        box.textContent = 'Select quantities above to build a restock order.';
+        return;
+      }
+      const total = entries.reduce((s, e) => s + e.price * e.qty, 0);
+      box.innerHTML = `${entries.map((e) => `${esc(e.name)} × ${e.qty} (₹${e.price * e.qty})`).join(' • ')}<br/><strong style="color:#6ee7b7;">Total Restock Bill: ₹${total.toLocaleString('en-IN')}</strong>`;
+    }
+
+    document.getElementById('place-supply-order-btn')?.addEventListener('click', async () => {
+      const items = Object.entries(supplyCart).map(([id, qty]) => ({ id: Number(id), qty }));
+      if (!items.length) return showToast('Pick at least one item quantity first.');
+      try {
+        const paymentMode = document.getElementById('sup-pay-mode').value;
+        const shippingAddress = document.getElementById('sup-ship-addr').value.trim();
+        const res = await apiFetch('/api/technician/supply', {
+          method: 'POST',
+          body: JSON.stringify({ items, payment_mode: paymentMode, shipping_address: shippingAddress })
+        });
+        supplyCart = {};
+        if (res.razorpay) {
+          openRazorpayModal(
+            { ...res.razorpay, description: `Technician Supply Order ${res.order_code}` },
+            async (resp) => {
+              await apiFetch('/api/technician/supply', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'verify_razorpay_payment', ...resp })
+              });
+              showToast(`Supply order ${res.order_code} paid & confirmed!`);
+              loadSupplyShop();
+            }
+          );
+        } else {
+          showToast(`Supply order ${res.order_code} placed (Deduct from Payouts)!`);
+          loadSupplyShop();
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('tech-profile-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch('/api/technician/account', {
+          method: 'PUT',
+          body: JSON.stringify({
+            district: document.getElementById('tp-district').value.trim(),
+            base_area: document.getElementById('tp-area').value.trim(),
+            primary_pincode: document.getElementById('tp-pin').value.trim(),
+            service_pincodes: document.getElementById('tp-extra-pins').value.trim(),
+            district_wide: document.getElementById('tp-district-wide').checked,
+            upi_id: document.getElementById('tp-upi').value.trim(),
+            payout_cycle: document.getElementById('tp-cycle').value,
+            email: document.getElementById('tp-email').value.trim(),
+            address: document.getElementById('tp-address').value.trim()
+          })
+        });
+        showToast('Partner profile & PIN zones updated!');
+        loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('tp-photo-upload')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await window.GRMediaUploader.compressImageToDataUrl(file, 800, 0.8);
+        await apiFetch('/api/technician/doc', {
+          method: 'POST',
+          body: JSON.stringify({ doc_type: 'profile_photo', data_url: dataUrl })
+        });
+        showToast('Profile photo updated!');
+        loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // Technician Push Notifications
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(base64);
+      return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+    }
+    document.getElementById('tech-push-btn')?.addEventListener('click', async () => {
+      try {
+        if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+          return showToast('Push alerts require a supported browser.');
+        }
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return showToast('Notification permission denied.');
+        const reg = await navigator.serviceWorker.ready;
+        const { publicKey } = await apiFetch('/api/notifications?action=vapid_key');
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        });
+        await apiFetch('/api/notifications', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'subscribe', audience: 'technician', subscription: sub.toJSON() })
+        });
+        showToast('Live job push alerts enabled!');
+        document.getElementById('tech-push-btn').textContent = 'Job Alerts Active 🔔';
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    async function loadDashboard() {
+      const data = await apiFetch('/api/technician/account');
+      currentToolkit = data.toolkit || {};
+
+      // Update registration toolkit preview
+      if (document.getElementById('reg-kit-title')) {
+        document.getElementById('reg-kit-title').textContent = currentToolkit.package_name || 'Order Galaxy Reboot Toolkit';
+        document.getElementById('reg-kit-desc').textContent =
+          Number(currentToolkit.price || 0) > 0
+            ? `₹${currentToolkit.price} Total • ${currentToolkit.upfront_pct}% Prepaid (₹${currentToolkit.upfront_amount}) + ${currentToolkit.post_start_pct}% After Start (₹${currentToolkit.post_start_amount})`
+            : `${currentToolkit.upfront_pct || 75}% Prepaid + ${currentToolkit.post_start_pct || 25}% After Start • ${currentToolkit.price_note || 'Price confirmed by Owner'}`;
+      }
+
+      if (!data.authenticated || !data.technician) {
+        document.getElementById('tech-auth-gate').classList.remove('hidden');
+        document.getElementById('tech-dashboard').classList.add('hidden');
+        document.getElementById('tech-logout-btn').classList.add('hidden');
+        document.getElementById('tech-push-btn').classList.add('hidden');
+        return;
+      }
+
+      currentTech = data.technician;
+      currentStoreParts = data.storeParts || [];
+      document.getElementById('tech-auth-gate').classList.add('hidden');
+      document.getElementById('tech-dashboard').classList.remove('hidden');
+      document.getElementById('tech-logout-btn').classList.remove('hidden');
+      document.getElementById('tech-push-btn').classList.remove('hidden');
+
+      const hero = document.getElementById('tech-profile-hero');
+      hero.innerHTML = `
+        <img src="${esc(currentTech.profile_photo_url)}" alt="${esc(currentTech.full_name)}" />
+        <div style="flex:1;min-width:200px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-family:var(--font-display);font-size:1.15rem;">${esc(currentTech.full_name)}</strong>
+            <span class="badge-soft ${currentTech.status === 'Approved' ? 'badge-green' : currentTech.status === 'Suspended' ? 'badge-red' : 'badge-amber'}">${esc(currentTech.status)}</span>
+            <span class="badge-soft">Your Labor Share: ${100 - currentTech.commission_pct}%</span>
+          </div>
+          <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:3px;">
+            ${esc(currentTech.qualification)} • ${esc(currentTech.district)} (PINs: ${esc(currentTech.service_pincodes || currentTech.primary_pincode)}) • 🔒 Personal phone hidden from customers
+          </div>
+        </div>
+        <button type="button" class="btn ${currentTech.available_now ? 'btn-primary' : 'btn-ghost'} btn-sm" id="toggle-avail-btn">
+          ${currentTech.available_now ? '● Online for Visits' : '○ Offline / Paused'}
+        </button>
+      `;
+      document.getElementById('toggle-avail-btn')?.addEventListener('click', async () => {
+        await apiFetch('/api/technician/account', {
+          method: 'PUT',
+          body: JSON.stringify({ available_now: currentTech.available_now ? 0 : 1 })
+        });
+        loadDashboard();
+      });
+
+      const banner = document.getElementById('tech-status-banner');
+      if (currentTech.status === 'Pending') {
+        banner.textContent = 'Account Under Verification: Galaxy Reboot Owner Studio is reviewing your repair certificate & ID proof. Once Approved, nearby West Bengal jobs unlock automatically.';
+      } else if (currentTech.status === 'Approved') {
+        banner.textContent = `Verified Active Partner • Serving ${currentTech.district} (${currentTech.service_pincodes || currentTech.primary_pincode}) • Payout Cycle: ${currentTech.payout_cycle} • Always collect Start OTP on arrival & Completion OTP after work.`;
+      } else {
+        banner.textContent = 'Account Paused / Suspended. Contact Galaxy Reboot Support (+91 89185 52814).';
+      }
+
+      const perf = data.performance || {};
+      document.getElementById('tech-kpi-grid').innerHTML = `
+        <div class="kpi-card"><small>Jobs Completed</small><strong>${perf.completedCount || 0}</strong></div>
+        <div class="kpi-card"><small>Active Visits</small><strong>${perf.activeCount || 0}</strong></div>
+        <div class="kpi-card"><small>Total Net Earned</small><strong style="color:#6ee7b7;">₹${Number(perf.totalEarned || 0).toLocaleString('en-IN')}</strong></div>
+        <div class="kpi-card"><small>Upcoming Payout</small><strong style="color:#7dd3fc;">₹${Number(perf.unpaidPayout || 0).toLocaleString('en-IN')}</strong></div>
+        <div class="kpi-card"><small>Cash to Remit</small><strong style="color:#fcd34d;">₹${Number(perf.cashPendingRemit || 0).toLocaleString('en-IN')}</strong></div>
+        <div class="kpi-card"><small>Kit / Supply Dues</small><strong>₹${Number((perf.kitBalanceDue || 0) + (perf.supplyDeductionsPending || 0)).toLocaleString('en-IN')}</strong></div>
+      `;
+
+      // Render Assigned & Nearby Jobs
+      const assignedBox = document.getElementById('tech-assigned-jobs');
+      assignedBox.innerHTML = '';
+      if (!(data.assignedJobs || []).length) {
+        assignedBox.textContent = 'No jobs assigned to you yet. Claim an open nearby booking below or wait for Owner Studio dispatch.';
+      } else {
+        data.assignedJobs.forEach((j) => assignedBox.appendChild(renderJobCard(j, false)));
+      }
+
+      const nearbyBox = document.getElementById('tech-nearby-jobs');
+      nearbyBox.innerHTML = '';
+      if (currentTech.status !== 'Approved') {
+        nearbyBox.textContent = 'Nearby open bookings appear here once your account is Approved.';
+      } else if (!(data.nearbyOpenJobs || []).length) {
+        nearbyBox.textContent = 'No open unassigned doorstep bookings in your PIN codes right now.';
+      } else {
+        data.nearbyOpenJobs.forEach((j) => nearbyBox.appendChild(renderJobCard(j, true)));
+      }
+
+      // Render Toolkit Pane
+      renderToolkitPane();
+
+      // Render Earnings Ledger
+      const ledgerBox = document.getElementById('tech-ledger-list');
+      ledgerBox.innerHTML = '';
+      const completedJobs = (data.assignedJobs || []).filter((j) => j.dispatch_status === 'Completed' || j.service_amount > 0);
+      if (!completedJobs.length) {
+        ledgerBox.textContent = 'Completed visits and payout UTR references will appear here.';
+      } else {
+        completedJobs.forEach((j) => {
+          const c = document.createElement('article');
+          c.className = 'tech-card';
+          c.innerHTML = `
+            <div style="display:flex;justify-content:space-between;gap:6px;">
+              <strong>${esc(j.booking_code)} • ₹${j.service_amount}</strong>
+              <span class="badge-soft ${j.payout_status === 'Paid' ? 'badge-green' : 'badge-amber'}">Payout: ${esc(j.payout_status)}</span>
+            </div>
+            <div style="font-size:0.82rem;color:var(--text-secondary);">
+              Labor ₹${j.labor_amount || j.service_amount} (Parts ₹${j.parts_amount || 0}) • Your Share: <strong style="color:#6ee7b7;">₹${j.technician_net_payout}</strong>
+            </div>
+            <div style="font-size:0.78rem;color:var(--brand-cyan);">
+              Payment: ${esc(j.payment_mode)} (${esc(j.payment_status)}) • Cash Remit: ${esc(j.cash_remit_status)}${j.payout_ref ? ` • UTR: ${esc(j.payout_ref)}` : ''}
+            </div>
+          `;
+          ledgerBox.appendChild(c);
+        });
+      }
+
+      // Fill Profile & Supply Address
+      document.getElementById('tp-district').value = currentTech.district || '';
+      document.getElementById('tp-area').value = currentTech.base_area || '';
+      document.getElementById('tp-pin').value = currentTech.primary_pincode || '';
+      document.getElementById('tp-extra-pins').value = currentTech.service_pincodes || '';
+      document.getElementById('tp-district-wide').checked = Boolean(currentTech.district_wide);
+      document.getElementById('tp-upi').value = currentTech.upi_id || '';
+      document.getElementById('tp-cycle').value = currentTech.payout_cycle || 'Weekly';
+      document.getElementById('tp-email').value = currentTech.email || '';
+      document.getElementById('tp-address').value = currentTech.address || '';
+      document.getElementById('sup-ship-addr').value = `${currentTech.address || ''}, ${currentTech.base_area || ''}, PIN ${currentTech.primary_pincode || ''}`;
+    }
+
+    document.getElementById('tech-refresh-btn')?.addEventListener('click', () => {
+      showToast('Refreshing jobs...');
+      loadDashboard();
+    });
+
+    // PWA Install & Service Worker
+    let techInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      techInstallPrompt = e;
+    });
+    document.getElementById('tech-install-btn')?.addEventListener('click', async () => {
+      if (techInstallPrompt) {
+        techInstallPrompt.prompt();
+        await techInstallPrompt.userChoice.catch(() => null);
+        techInstallPrompt = null;
+        return;
+      }
+      showToast('Tap browser menu (⋮) or Share (↑) → "Install / Add to Home Screen".');
+    });
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    loadDashboard().catch(() => {});
+  </script>
+</body>
+</html>
