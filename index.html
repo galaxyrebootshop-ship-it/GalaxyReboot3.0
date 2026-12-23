@@ -70,7 +70,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=30" />
+  <link rel="stylesheet" href="./styles.css?v=31" />
 </head>
 <body>
   <!-- Animated Galaxy-Circuit Backdrop -->
@@ -139,9 +139,11 @@
       <a href="#services">PC Services &amp; Windows OS</a>
       <a href="#simulator">Interactive Service Check</a>
       <a href="#how-it-works">How We Work</a>
-      <a href="#areas">Kalyani &amp; Kolkata Areas</a>
+      <a href="#areas">West Bengal Coverage</a>
       <a href="#reviews">Customer Reviews</a>
       <a href="#faq">FAQ &amp; ₹300 Policy</a>
+      <a href="/technician/">Join as Certified Technician</a>
+      <a href="/seller/">Partner Shop Portal</a>
       <a href="tel:+918918552814">Call +91 89185 52814</a>
       <button type="button" id="mobile-install-btn" class="btn btn-primary btn-sm" style="margin:6px 0;justify-content:center;">📲 Install Galaxy Reboot App</button>
     </div>
@@ -663,10 +665,10 @@
 
           <div>
             <h3 style="font-family: var(--font-display); font-size: 1.55rem; margin-bottom: 10px;">
-              Doorstep Coverage Across Every Major Belt
+              Doorstep Coverage Across West Bengal (Expanding All-India)
             </h3>
             <p style="color: var(--text-secondary);">
-              Based in <strong>Haringhata &amp; Kalyani</strong>, we travel daily for laptop &amp; desktop doorstep services across Nadia, North 24 Parganas, and all zones of Kolkata—from <strong>8:30 AM to 11:30 PM</strong>.
+              Starting from our <strong>Haringhata &amp; Kalyani</strong> hub across Nadia, North 24 Parganas, and Kolkata, our verified <strong>Certified Technician Network</strong> now expands doorstep laptop &amp; desktop care across <strong>all districts of West Bengal</strong>—from <strong>8:30 AM to 11:30 PM</strong>.
             </p>
 
             <div class="area-chips">
@@ -687,9 +689,12 @@
               <span style="font-size: 0.9rem; color: var(--text-secondary);">
                 While we specialize in doorstep laptop &amp; desktop home visits, you are also welcome to bring your PC or printer directly to our Haringhata workshop (near Kalyani) by appointment.
               </span>
-              <div style="margin-top: 12px;">
+              <div style="margin-top: 12px; display:flex; flex-wrap:wrap; gap:8px;">
                 <a id="shop-maps-link" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
                   View Haringhata / Kalyani Shop on Map →
+                </a>
+                <a href="/technician/" class="btn btn-primary btn-sm">
+                  Certified Repair Technician? Join Us →
                 </a>
               </div>
             </div>
@@ -1002,7 +1007,46 @@
 
             <div class="form-grid two-col" style="margin-top: 16px;">
               <div class="field">
-                <label for="service-area">Your Location / Area</label>
+                <label for="booking-pincode">Your 6-Digit PIN Code (West Bengal / India)</label>
+                <input type="text" id="booking-pincode" maxlength="6" inputmode="numeric" placeholder="e.g. 741235, 700091, 711101" />
+              </div>
+              <div class="field">
+                <label for="booking-district">District / Region</label>
+                <select id="booking-district">
+                  <option value="Auto Detect">Auto Detect from PIN Code</option>
+                  <option value="Nadia">Nadia</option>
+                  <option value="North 24 Parganas">North 24 Parganas</option>
+                  <option value="Kolkata">Kolkata</option>
+                  <option value="South 24 Parganas">South 24 Parganas</option>
+                  <option value="Howrah">Howrah</option>
+                  <option value="Hooghly">Hooghly</option>
+                  <option value="Purba Bardhaman">Purba Bardhaman</option>
+                  <option value="Paschim Bardhaman">Paschim Bardhaman</option>
+                  <option value="Murshidabad">Murshidabad</option>
+                  <option value="Birbhum">Birbhum</option>
+                  <option value="Bankura">Bankura</option>
+                  <option value="Purulia">Purulia</option>
+                  <option value="Paschim Medinipur">Paschim Medinipur</option>
+                  <option value="Purba Medinipur">Purba Medinipur</option>
+                  <option value="Jhargram">Jhargram</option>
+                  <option value="Malda">Malda</option>
+                  <option value="Uttar Dinajpur">Uttar Dinajpur</option>
+                  <option value="Dakshin Dinajpur">Dakshin Dinajpur</option>
+                  <option value="Darjeeling">Darjeeling</option>
+                  <option value="Kalimpong">Kalimpong</option>
+                  <option value="Jalpaiguri">Jalpaiguri</option>
+                  <option value="Alipurduar">Alipurduar</option>
+                  <option value="Cooch Behar">Cooch Behar</option>
+                  <option value="Other India State">Other India State</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="booking-pin-status" class="pin-coverage-banner" hidden></div>
+
+            <div class="form-grid two-col" style="margin-top: 16px;">
+              <div class="field">
+                <label for="service-area">City / Town / Locality</label>
                 <select id="service-area">
                   <option value="Kalyani">Kalyani</option>
                   <option value="Haringhata">Haringhata (Narayanpur / Base Shop)</option>
@@ -1014,7 +1058,7 @@
                   <option value="Krishnanagar">Krishnanagar</option>
                   <option value="Naihati">Naihati</option>
                   <option value="Barrackpore">Barrackpore</option>
-                  <option value="Other Nearby Area">Other Nearby Area</option>
+                  <option value="Other West Bengal Area">Other West Bengal / India Area (Enter PIN above)</option>
                 </select>
               </div>
               <div class="field">
@@ -1123,6 +1167,23 @@
               </div>
             </div>
             <div class="field" style="margin-top: 16px;">
+              <label>Service Payment Preference (Dual-OTP Verified Visit)</label>
+              <div class="visit-type-group">
+                <label class="radio-pill">
+                  <input type="radio" name="booking-payment-mode" value="Online via Website" checked />
+                  <span>Online via Galaxy Reboot Website (Recommended)</span>
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="booking-payment-mode" value="Cash at Doorstep" />
+                  <span>Cash at Doorstep (Receipt via App)</span>
+                </label>
+              </div>
+              <small style="display:block;margin-top:5px;color:var(--text-muted);font-size:0.77rem;">
+                Every visit uses a 4-digit <strong>Start OTP</strong> and <strong>Completion OTP</strong>. Technician numbers stay masked for privacy.
+              </small>
+            </div>
+
+            <div class="field" style="margin-top: 16px;">
               <label for="booking-promo-code">Promo / Creator Code (Optional)</label>
               <div class="promo-input-row">
                 <input type="text" id="booking-promo-code" maxlength="30" placeholder="Paste promo or creator code (e.g. COOL200)" />
@@ -1148,6 +1209,9 @@
             <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px;">
               <button type="submit" class="btn btn-primary" style="flex: 1; min-width: 210px;">
                 Confirm Service Booking →
+              </button>
+              <button type="button" id="open-track-booking-btn" class="btn btn-ghost">
+                Track Service &amp; OTPs
               </button>
               <button type="button" id="send-email-btn" class="btn btn-ghost">
                 Send via Email
@@ -1237,6 +1301,8 @@
       <button type="button" class="policy-link" data-policy="refund">Return &amp; Warranty Policy</button>
       <button type="button" class="policy-link" data-policy="privacy">Privacy Policy</button>
       <button type="button" class="policy-link" data-policy="terms">Terms &amp; Conditions</button>
+      <a href="/technician/" class="policy-link" style="text-decoration:none;">Join as Certified Technician</a>
+      <a href="/seller/" class="policy-link" style="text-decoration:none;">Partner Shop Portal</a>
     </div>
   </footer>
 
@@ -1414,6 +1480,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-  <script src="./app.js?v=30"></script>
+  <script src="./app.js?v=31"></script>
 </body>
 </html>

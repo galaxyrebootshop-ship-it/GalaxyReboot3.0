@@ -795,14 +795,139 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Live West Bengal / India PIN-Code Service Coverage Check
+  const bookingPinEl = document.getElementById('booking-pincode');
+  const bookingDistrictEl = document.getElementById('booking-district');
+  const bookingPinStatusEl = document.getElementById('booking-pin-status');
+  const RECENT_BOOKINGS_STORAGE_KEY = 'gr_recent_bookings_v1';
+
+  function getSavedRecentBookings() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(RECENT_BOOKINGS_STORAGE_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function rememberBookingLocally(entry) {
+    if (!entry || !entry.booking_code) return;
+    const prev = getSavedRecentBookings().filter((b) => b.booking_code !== entry.booking_code);
+    prev.unshift({
+      booking_code: entry.booking_code,
+      phone: entry.phone || '',
+      start_otp: entry.start_otp || '',
+      complete_otp: entry.complete_otp || '',
+      service_needed: entry.service_needed || '',
+      created_at: entry.created_at || new Date().toLocaleDateString('en-IN')
+    });
+    try {
+      localStorage.setItem(RECENT_BOOKINGS_STORAGE_KEY, JSON.stringify(prev.slice(0, 10)));
+    } catch {}
+  }
+
+  async function checkBookingPinCoverage() {
+    if (!bookingPinEl || !bookingPinStatusEl) return;
+    const pin = bookingPinEl.value.replace(/\D/g, '').slice(0, 6);
+    if (bookingPinEl.value !== pin) bookingPinEl.value = pin;
+    if (pin.length < 6) {
+      bookingPinStatusEl.hidden = true;
+      return;
+    }
+    const dist = bookingDistrictEl?.value || 'Auto Detect';
+    bookingPinStatusEl.hidden = false;
+    bookingPinStatusEl.className = 'pin-coverage-banner';
+    bookingPinStatusEl.textContent = `Checking live certified technician availability for PIN ${pin}...`;
+
+    try {
+      const res = await fetch(
+        `/api/service-coverage?pincode=${encodeURIComponent(pin)}&district=${encodeURIComponent(dist)}`
+      );
+      const data = await res.json();
+      if (!data.ok) {
+        bookingPinStatusEl.className = 'pin-coverage-banner warn';
+        bookingPinStatusEl.textContent = data.error || 'Could not verify PIN code.';
+        return;
+      }
+      if (bookingDistrictEl && data.district && bookingDistrictEl.value === 'Auto Detect') {
+        const matchOpt = Array.from(bookingDistrictEl.options).find((o) => o.value === data.district);
+        if (matchOpt) bookingDistrictEl.value = data.district;
+      }
+      const areaEl = document.getElementById('service-area');
+      if (areaEl && !data.isCoreHub) {
+        areaEl.value = 'Other West Bengal Area';
+      }
+
+      bookingPinStatusEl.className = `pin-coverage-banner ${data.doorstepAvailable ? 'ok' : 'warn'}`;
+      if (data.doorstepAvailable) {
+        bookingPinStatusEl.innerHTML = `<strong>✓ ${escapeHtml(data.message)}</strong><span style="font-size:0.8rem;opacity:0.9;">Verified Dual-OTP doorstep visit available. Technician contact stays masked for privacy.</span>`;
+      } else {
+        bookingPinStatusEl.innerHTML = `
+          <div><strong>${escapeHtml(data.message)}</strong></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-switch-courier">Switch to Courier Pick-Up</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-join-pin-waitlist">Join Launch Waitlist for PIN ${escapeHtml(pin)}</button>
+          </div>
+        `;
+        document.getElementById('btn-switch-courier')?.addEventListener('click', () => {
+          const courierRadio = document.querySelector('input[name="visit-mode"][value="Courier Pickup & Drop"]');
+          if (courierRadio) {
+            courierRadio.checked = true;
+            courierRadio.dispatchEvent(new Event('change'));
+          }
+          const cp = document.getElementById('courier-pincode');
+          if (cp) cp.value = pin;
+          showToast('Switched to Courier Pickup & Drop!');
+        });
+        document.getElementById('btn-join-pin-waitlist')?.addEventListener('click', async () => {
+          const phone = document.getElementById('customer-phone')?.value.trim() || '';
+          const name = document.getElementById('customer-name')?.value.trim() || '';
+          if (phone.replace(/\D/g, '').length < 10) {
+            showToast('Enter your 10-digit mobile number above first to join the waitlist.');
+            document.getElementById('customer-phone')?.focus();
+            return;
+          }
+          try {
+            const wRes = await fetch('/api/service-coverage', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                customer_name: name,
+                phone,
+                pincode: pin,
+                district: data.district,
+                service_needed: document.getElementById('service-needed')?.value || ''
+              })
+            });
+            const wData = await wRes.json();
+            showToast(wData.message || 'Added to West Bengal expansion waitlist!');
+          } catch {
+            showToast('Could not save waitlist right now.');
+          }
+        });
+      }
+    } catch {
+      bookingPinStatusEl.hidden = true;
+    }
+  }
+
+  bookingPinEl?.addEventListener('input', checkBookingPinCoverage);
+  bookingDistrictEl?.addEventListener('change', () => {
+    if ((bookingPinEl?.value || '').trim().length === 6) checkBookingPinCoverage();
+  });
+
   function getBookingData() {
     const customerName = document.getElementById('customer-name')?.value.trim() || '';
     const phone = document.getElementById('customer-phone')?.value.trim() || '';
+    const customerPincode = (bookingPinEl?.value || '').replace(/\D/g, '').slice(0, 6);
+    const district = bookingDistrictEl?.value === 'Auto Detect' ? '' : bookingDistrictEl?.value || '';
     const area = document.getElementById('service-area')?.value || 'Kalyani';
     const deviceType = document.getElementById('device-type')?.value || 'Laptop';
     const serviceNeeded = document.getElementById('service-needed')?.value || 'Full PC/Laptop Service';
     const visitMode =
       document.querySelector('input[name="visit-mode"]:checked')?.value || 'Home Doorstep Visit';
+    const paymentMode =
+      document.querySelector('input[name="booking-payment-mode"]:checked')?.value || 'Online via Website';
     const preferredDate = document.getElementById('preferred-date')?.value || '';
     const preferredSlot = document.getElementById('preferred-slot')?.value || 'Earliest Available';
     const promoCode = appliedBookingPromo || document.getElementById('booking-promo-code')?.value.trim().toUpperCase() || '';
@@ -811,7 +936,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let courierDetails = '';
     if (visitMode === 'Courier Pickup & Drop') {
       const packChoice = courierPackagingEl?.value || 'Self-Packed';
-      const pincode = document.getElementById('courier-pincode')?.value.trim() || 'Not provided';
+      const pincode = document.getElementById('courier-pincode')?.value.trim() || customerPincode || 'Not provided';
       const returnPay = document.getElementById('return-payment')?.value || 'Prepaid (UPI)';
       courierDetails =
         `• Courier Option: ${packChoice}\n` +
@@ -822,10 +947,13 @@ document.addEventListener('DOMContentLoaded', () => {
     return {
       customerName,
       phone,
+      customerPincode,
+      district,
       area,
       deviceType,
       serviceNeeded,
       visitMode,
+      paymentMode,
       preferredDate,
       preferredSlot,
       promoCode,
@@ -872,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
       err.requiresAuth = Boolean(data.requiresAuth);
       throw err;
     }
-    return data.booking_code || '';
+    return data;
   }
 
   async function executeBookingSubmit(via) {
@@ -885,7 +1013,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const visitMode = document.querySelector('input[name="visit-mode"]:checked')?.value || 'Home Doorstep Visit';
     if (visitMode === 'Courier Pickup & Drop') {
       const packVal = courierPackagingEl?.value || '';
-      const pinVal = (document.getElementById('courier-pincode')?.value || '').trim();
+      const pinVal = (document.getElementById('courier-pincode')?.value || bookingPinEl?.value || '').trim();
       if (!packVal.includes('Outside Area') && !/^\d{6}$/.test(pinVal)) {
         showToast('Please enter a valid 6-digit Pickup Pin Code for courier/bike pickup.');
         document.getElementById('courier-pincode')?.focus();
@@ -893,7 +1021,21 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     try {
-      const bookingCode = await saveBookingToServer();
+      const saved = await saveBookingToServer();
+      const bookingCode = saved.booking_code || '';
+      const startOtp = saved.start_otp || '';
+      const completeOtp = saved.complete_otp || '';
+      const phoneVal = phoneInput.value.trim();
+
+      rememberBookingLocally({
+        booking_code: bookingCode,
+        phone: phoneVal,
+        start_otp: startOtp,
+        complete_otp: completeOtp,
+        service_needed: document.getElementById('service-needed')?.value || '',
+        created_at: saved.created_at || ''
+      });
+
       const summary = buildBookingSummary(bookingCode);
       const bookingSuccessBox = document.getElementById('booking-success-box');
       if (bookingSuccessBox) {
@@ -902,12 +1044,36 @@ document.addEventListener('DOMContentLoaded', () => {
             <strong style="font-family:var(--font-display);font-size:1.05rem;">Booking Confirmed: ${escapeHtml(bookingCode || 'Saved')}</strong>
             ${bookingCode ? `<button type="button" class="track-copy-btn" data-copy-text="${escapeHtml(bookingCode)}">Copy Booking ID</button>` : ''}
           </div>
-          <p style="font-size:0.88rem;color:var(--text-secondary);margin:0;">
-            Sent directly to the <strong>Galaxy Reboot Owner Dashboard</strong>! Our technician team has received your booking notification and will update you shortly.
+          <p style="font-size:0.86rem;color:var(--text-secondary);margin:6px 0 0;">
+            Dispatched to <strong>Galaxy Reboot Owner Studio</strong>${saved.nearby_technicians_count ? ` &amp; ${saved.nearby_technicians_count} nearby certified technician(s)` : ''}! Keep these two 4-digit OTPs handy:
           </p>
+          ${
+            startOtp
+              ? `<div class="otp-grid">
+                  <div class="otp-pill">
+                    <small>1. Start Service OTP (Give on Arrival)</small>
+                    <strong>${escapeHtml(startOtp)}</strong>
+                  </div>
+                  <div class="otp-pill">
+                    <small>2. Complete OTP (Give After Work)</small>
+                    <strong>${escapeHtml(completeOtp)}</strong>
+                  </div>
+                </div>`
+              : ''
+          }
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="booking-open-tracker-btn">
+              Track Technician, Quotes &amp; Pay Online →
+            </button>
+          </div>
         `;
         bookingSuccessBox.querySelectorAll('[data-copy-text]').forEach((btn) => {
           btn.addEventListener('click', () => copyTextWithToast(btn.dataset.copyText, `Copied ${btn.dataset.copyText}!`));
+        });
+        document.getElementById('booking-open-tracker-btn')?.addEventListener('click', () => {
+          if (typeof window.__openTrackBookingModal === 'function') {
+            window.__openTrackBookingModal(bookingCode, phoneVal);
+          }
         });
         bookingSuccessBox.hidden = false;
       }
@@ -917,7 +1083,7 @@ document.addEventListener('DOMContentLoaded', () => {
         );
         window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${encodeURIComponent(summary)}`;
       } else {
-        showToast(bookingCode ? `Booking ${bookingCode} sent to Owner Dashboard!` : 'Booking sent to Owner Dashboard!');
+        showToast(bookingCode ? `Booking ${bookingCode} confirmed! Dual OTPs saved.` : 'Booking sent to Owner Dashboard!');
       }
       loadAccountSession();
       refreshCustomerNotifications({ showSystemAlert: false }).catch(() => {});
@@ -2719,10 +2885,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const hasInitial = initialList.length > 0;
 
     openInfoModal(
-      'Track Your Order',
+      'Track Your Order & Service',
       `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
         <span style="font-size:0.84rem;color:var(--text-secondary);">Your Order IDs &amp; Tracking IDs stay saved right here automatically.</span>
-        <button type="button" class="btn btn-ghost btn-sm" id="track-refresh-btn">Refresh Live</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="switch-track-service-btn">Track Doorstep Service &amp; OTPs</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="track-refresh-btn">Refresh Live</button>
+        </div>
       </div>
       <div id="track-saved-list">${hasInitial ? initialList.map((o) => renderTrackOrderCardHtml(o, highlightCode)).join('') : '<p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;">Loading your orders...</p>'}</div>
       <details id="track-manual-details" ${hasInitial ? '' : 'open'} style="margin-top:8px;border-top:1px solid var(--border-subtle);padding-top:12px;">
@@ -2755,6 +2924,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('track-refresh-btn')?.addEventListener('click', () => {
       showToast('Refreshing live order status...');
       refreshList();
+    });
+    document.getElementById('switch-track-service-btn')?.addEventListener('click', () => {
+      openTrackBookingModal();
     });
     refreshList();
 
@@ -2790,6 +2962,389 @@ document.addEventListener('DOMContentLoaded', () => {
   if (openTrackBtn) {
     openTrackBtn.addEventListener('click', () => openTrackOrderModal());
   }
+
+  async function launchBookingRazorpay(payload, onVerified) {
+    if (typeof window.Razorpay === 'undefined') {
+      showToast('Razorpay Checkout is loading. Please try again in 2 seconds.');
+      return;
+    }
+    const options = {
+      key: payload.key_id,
+      amount: payload.amount,
+      currency: payload.currency || 'INR',
+      name: 'Galaxy Reboot',
+      description: payload.description || 'Doorstep PC Service Payment',
+      order_id: payload.order_id,
+      prefill: {
+        contact: payload.phone || ''
+      },
+      theme: { color: '#38bdf8' },
+      handler: async (resp) => {
+        try {
+          await onVerified(resp);
+        } catch (err) {
+          showToast(err.message || 'Payment verification failed.');
+        }
+      }
+    };
+    const rzp = new window.Razorpay(options);
+    rzp.open();
+  }
+
+  async function openTrackBookingModal(initialCode = '', initialPhone = '') {
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem('gr_recent_bookings_v1') || '[]');
+      if (!Array.isArray(saved)) saved = [];
+    } catch {
+      saved = [];
+    }
+    const defaultCode = initialCode || saved[0]?.booking_code || '';
+    const defaultPhone = initialPhone || currentUser?.phone || saved[0]?.phone || '';
+
+    const savedChips = saved.length
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          ${saved
+            .slice(0, 5)
+            .map(
+              (b) =>
+                `<button type="button" class="track-copy-btn" data-quick-booking="${escapeHtml(b.booking_code)}" data-quick-phone="${escapeHtml(b.phone || '')}">${escapeHtml(b.booking_code)}</button>`
+            )
+            .join('')}
+        </div>`
+      : '';
+
+    openInfoModal(
+      'Track Doorstep Service & Dual OTPs',
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span style="font-size:0.83rem;color:var(--text-secondary);">View your Start/Completion OTPs, verified technician photo (number masked), part quotes &amp; online pay.</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="switch-back-orders-btn">← Store Orders</button>
+      </div>
+      ${savedChips}
+      <form id="track-booking-form" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-bottom:14px;">
+        <div class="field"><label for="tb-code">Booking ID</label><input id="tb-code" type="text" value="${escapeHtml(defaultCode)}" placeholder="e.g. GRB-123456" required /></div>
+        <div class="field"><label for="tb-phone">Mobile Number</label><input id="tb-phone" type="tel" value="${escapeHtml(defaultPhone)}" placeholder="10-digit mobile" required /></div>
+        <button type="submit" class="btn btn-primary btn-sm">Track</button>
+      </form>
+      <div id="track-booking-result"></div>`
+    );
+
+    document.getElementById('switch-back-orders-btn')?.addEventListener('click', () => openTrackOrderModal());
+
+    const resultEl = document.getElementById('track-booking-result');
+    const codeInput = document.getElementById('tb-code');
+    const phoneInput = document.getElementById('tb-phone');
+
+    async function loadBookingView(code, phone) {
+      if (!code || !resultEl) return;
+      resultEl.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted);">Loading live service tracker...</p>';
+      try {
+        const res = await fetch(
+          `/api/booking-payment?booking_code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`,
+          { credentials: 'same-origin' }
+        );
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          resultEl.innerHTML = `<p style="color:#fca5a5;font-size:0.86rem;">${escapeHtml(data.error || 'Booking not found.')}</p>`;
+          return;
+        }
+        const b = data.booking;
+        const tech = data.technician;
+        const quotes = data.quotes || [];
+
+        const techHtml = tech
+          ? `<div class="tech-masked-card">
+              <img class="tech-masked-avatar" src="${escapeHtml(tech.profile_photo_url)}" alt="${escapeHtml(tech.full_name)}" />
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <strong>${escapeHtml(tech.full_name)}</strong>
+                  <span class="badge-soft" style="color:#6ee7b7;font-size:0.7rem;">✓ Verified Certified</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(tech.qualification)}${tech.experience_years ? ` • ${tech.experience_years} yrs exp` : ''}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;">🔒 Direct phone hidden for privacy • Support Desk: <a href="tel:+918918552814" style="color:var(--brand-cyan);">+91 89185 52814</a></div>
+              </div>
+            </div>`
+          : `<div class="pin-coverage-banner" style="margin-bottom:10px;">Assigning a nearby verified Galaxy Reboot technician for PIN <strong>${escapeHtml(b.customer_pincode || b.area)}</strong>...</div>`;
+
+        const payAmount = b.service_amount > 0 ? b.service_amount : b.inspection_fee;
+        const canPayMain = b.payment_status !== 'Online Paid' && b.status !== 'Cancelled';
+
+        const quotesHtml = quotes.length
+          ? `<div style="margin-top:12px;">
+              <strong style="font-size:0.88rem;color:#fcd34d;">Extra Issue / Replacement Part Quotes</strong>
+              ${quotes
+                .map(
+                  (q) => `<div class="quote-box">
+                    <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                      <strong>${escapeHtml(q.part_name)} (${escapeHtml(q.quote_code)})</strong>
+                      <span class="badge-soft">${escapeHtml(q.status)}</span>
+                    </div>
+                    <div style="font-size:0.82rem;color:var(--text-secondary);">
+                      Part ₹${q.part_price} + Fitting ₹${q.labor_price} = <strong>₹${q.total_amount}</strong>
+                      ${q.advance_paid > 0 ? ` • Paid ₹${q.advance_paid} • Balance Due ₹${q.remaining_due}` : ''}
+                      ${q.follow_up_date ? ` • Visit: ${escapeHtml(q.follow_up_date)}` : ''}
+                    </div>
+                    ${q.issue_note ? `<div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(q.issue_note)}</div>` : ''}
+                    ${
+                      q.status !== 'Declined'
+                        ? `<div class="otp-grid">
+                            <div class="otp-pill"><small>Day-2 Start OTP</small><strong>${escapeHtml(q.follow_up_start_otp)}</strong></div>
+                            <div class="otp-pill"><small>Day-2 Complete OTP</small><strong>${escapeHtml(q.follow_up_complete_otp)}</strong></div>
+                          </div>`
+                        : ''
+                    }
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+                      ${
+                        q.remaining_due > 0 && q.status !== 'Declined'
+                          ? `${
+                              q.part_price > 0 && q.advance_paid === 0
+                                ? `<button type="button" class="btn btn-primary btn-sm" data-pay-quote="${q.id}" data-pay-type="part_advance">Approve &amp; Pay Part Advance (₹${q.part_price})</button>`
+                                : ''
+                            }
+                             <button type="button" class="btn btn-primary btn-sm" data-pay-quote="${q.id}" data-pay-type="full">Pay Online (₹${q.remaining_due})</button>`
+                          : ''
+                      }
+                      ${
+                        q.status === 'Pending Approval'
+                          ? `<button type="button" class="btn btn-ghost btn-sm" data-approve-cod="${q.id}">Approve (Pay on Replacement Day)</button>
+                             <button type="button" class="btn btn-ghost btn-sm" data-decline-quote="${q.id}">Decline</button>`
+                          : ''
+                      }
+                    </div>
+                  </div>`
+                )
+                .join('')}
+            </div>`
+          : '';
+
+        resultEl.innerHTML = `
+          <article class="track-order-card">
+            <div class="track-order-top">
+              <strong>${escapeHtml(b.booking_code)} • ${escapeHtml(b.dispatch_status)}</strong>
+              <span class="badge-soft">${escapeHtml(b.payment_status)}</span>
+            </div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px;">
+              ${escapeHtml(b.device_type)} — ${escapeHtml(b.service_needed)}<br/>
+              Location: ${escapeHtml(b.area)}${b.customer_pincode ? ` (PIN ${escapeHtml(b.customer_pincode)})` : ''} • Slot: ${escapeHtml(b.preferred_slot || 'Earliest')}
+            </div>
+            ${techHtml}
+            <div class="otp-grid">
+              <div class="otp-pill">
+                <small>Start Service OTP ${b.start_verified ? '✓ Verified' : '(Give on Arrival)'}</small>
+                <strong>${escapeHtml(b.start_otp || '----')}</strong>
+              </div>
+              <div class="otp-pill">
+                <small>Complete OTP ${b.status === 'Completed' ? '✓ Verified' : '(Give After Checking PC)'}</small>
+                <strong>${escapeHtml(b.complete_otp || '----')}</strong>
+              </div>
+            </div>
+            ${
+              canPayMain
+                ? `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="btn btn-primary btn-sm" id="tb-pay-online-btn">
+                      Pay ₹${payAmount.toLocaleString('en-IN')} Online via Razorpay →
+                    </button>
+                    <span style="font-size:0.76rem;color:var(--text-muted);">${b.service_amount > 0 ? 'Final service bill' : '₹300 refundable/waived booking deposit'}</span>
+                  </div>`
+                : ''
+            }
+            ${quotesHtml}
+            <div class="masked-chat-box">
+              <strong style="font-size:0.84rem;">📍 Masked Location &amp; Direction Chat (No Phone Numbers Shared)</strong>
+              <div class="masked-chat-list" id="tb-chat-list">Loading messages...</div>
+              <form id="tb-chat-form" style="display:flex;gap:6px;">
+                <input type="text" id="tb-chat-input" placeholder="Share landmark, gate color, or Google Maps link..." style="flex:1;" />
+                <button type="submit" class="btn btn-primary btn-sm">Send</button>
+              </form>
+            </div>
+          </article>
+        `;
+
+        // Pay Main Booking Online
+        document.getElementById('tb-pay-online-btn')?.addEventListener('click', async () => {
+          try {
+            const ordRes = await fetch('/api/booking-payment', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'create_razorpay_order', booking_code: b.booking_code, phone })
+            });
+            const ord = await ordRes.json();
+            if (!ordRes.ok || !ord.ok) throw new Error(ord.error || 'Could not start online checkout.');
+            launchBookingRazorpay(
+              { ...ord, phone, description: `Galaxy Reboot Service ${b.booking_code}` },
+              async (resp) => {
+                const verRes = await fetch('/api/booking-payment', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    action: 'verify_razorpay_payment',
+                    booking_code: b.booking_code,
+                    phone,
+                    ...resp
+                  })
+                });
+                const ver = await verRes.json();
+                if (!verRes.ok || !ver.ok) throw new Error(ver.error || 'Verification failed.');
+                showToast('Service payment confirmed online!');
+                loadBookingView(b.booking_code, phone);
+              }
+            );
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+
+        // Quote actions
+        resultEl.querySelectorAll('[data-pay-quote]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const quoteId = Number(btn.dataset.payQuote);
+            const payType = btn.dataset.payType || 'full';
+            try {
+              const ordRes = await fetch('/api/booking-payment', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'create_quote_razorpay',
+                  booking_code: b.booking_code,
+                  phone,
+                  quote_id: quoteId,
+                  pay_type: payType
+                })
+              });
+              const ord = await ordRes.json();
+              if (!ordRes.ok || !ord.ok) throw new Error(ord.error || 'Could not start checkout.');
+              launchBookingRazorpay(
+                { ...ord, phone, description: `Galaxy Reboot Part Replacement ${b.booking_code}` },
+                async (resp) => {
+                  const verRes = await fetch('/api/booking-payment', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      action: 'verify_quote_razorpay',
+                      booking_code: b.booking_code,
+                      phone,
+                      quote_id: quoteId,
+                      paid_amount: ord.payable_amount,
+                      ...resp
+                    })
+                  });
+                  const ver = await verRes.json();
+                  if (!verRes.ok || !ver.ok) throw new Error(ver.error || 'Verification failed.');
+                  showToast('Part quote payment confirmed!');
+                  loadBookingView(b.booking_code, phone);
+                }
+              );
+            } catch (err) {
+              showToast(err.message);
+            }
+          });
+        });
+
+        resultEl.querySelectorAll('[data-approve-cod]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            await fetch('/api/booking-payment', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'approve_quote_cod',
+                booking_code: b.booking_code,
+                phone,
+                quote_id: Number(btn.dataset.approveCod)
+              })
+            });
+            showToast('Approved! Pay on replacement visit.');
+            loadBookingView(b.booking_code, phone);
+          });
+        });
+
+        resultEl.querySelectorAll('[data-decline-quote]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            await fetch('/api/booking-payment', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'decline_quote',
+                booking_code: b.booking_code,
+                phone,
+                quote_id: Number(btn.dataset.declineQuote)
+              })
+            });
+            showToast('Quote declined.');
+            loadBookingView(b.booking_code, phone);
+          });
+        });
+
+        // Masked Chat Loader
+        async function loadMaskedChat() {
+          const listEl = document.getElementById('tb-chat-list');
+          if (!listEl) return;
+          try {
+            const mRes = await fetch(
+              `/api/booking-messages?booking_code=${encodeURIComponent(b.booking_code)}&phone=${encodeURIComponent(phone)}`,
+              { credentials: 'same-origin' }
+            );
+            const mData = await mRes.json();
+            const msgs = mData.messages || [];
+            if (!msgs.length) {
+              listEl.innerHTML = '<span style="color:var(--text-muted);">No messages yet. Share your landmark here if the technician needs help finding your door.</span>';
+              return;
+            }
+            listEl.innerHTML = msgs
+              .map(
+                (m) =>
+                  `<div class="masked-msg ${m.sender_role === 'customer' ? 'self' : ''}"><strong>${escapeHtml(m.sender_name)}:</strong> ${escapeHtml(m.message)}</div>`
+              )
+              .join('');
+            listEl.scrollTop = listEl.scrollHeight;
+          } catch {}
+        }
+        loadMaskedChat();
+
+        document.getElementById('tb-chat-form')?.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const inp = document.getElementById('tb-chat-input');
+          const msg = inp?.value.trim() || '';
+          if (!msg) return;
+          inp.value = '';
+          await fetch('/api/booking-messages', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ booking_code: b.booking_code, phone, message: msg })
+          });
+          loadMaskedChat();
+        });
+      } catch {
+        resultEl.innerHTML = '<p style="color:#fca5a5;font-size:0.86rem;">Unable to load service booking right now.</p>';
+      }
+    }
+
+    document.querySelectorAll('[data-quick-booking]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (codeInput) codeInput.value = btn.dataset.quickBooking;
+        if (phoneInput && btn.dataset.quickPhone) phoneInput.value = btn.dataset.quickPhone;
+        loadBookingView(btn.dataset.quickBooking, phoneInput?.value.trim() || btn.dataset.quickPhone || '');
+      });
+    });
+
+    document.getElementById('track-booking-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadBookingView(codeInput.value.trim().toUpperCase(), phoneInput.value.trim());
+    });
+
+    if (defaultCode && (defaultPhone || currentUser)) {
+      loadBookingView(defaultCode, defaultPhone);
+    }
+  }
+
+  window.__openTrackBookingModal = openTrackBookingModal;
+  document.getElementById('open-track-booking-btn')?.addEventListener('click', () => openTrackBookingModal());
   document.getElementById('mobile-track-btn')?.addEventListener('click', () => {
     if (mobileDrawer) mobileDrawer.classList.remove('open');
     if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
