@@ -3509,8 +3509,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Register Service Worker & start notification sync
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
     navigator.serviceWorker
-      .register('./sw.js')
-      .then(() => {
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update().catch(() => {});
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           ensureCustomerPushSubscribed(false).catch(() => {});
         }
