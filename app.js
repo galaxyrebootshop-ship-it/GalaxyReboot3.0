@@ -865,27 +865,36 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Please enter your name and valid 10-digit mobile number.');
       return;
     }
-    let waWin = null;
-    if (via === 'whatsapp') {
-      waWin = window.open('about:blank', '_blank', 'noopener');
-    }
     try {
       const bookingCode = await saveBookingToServer();
       const summary = buildBookingSummary(bookingCode);
-      if (via === 'whatsapp') {
-        const waUrl = `https://wa.me/${BUSINESS_CONFIG.phoneRaw}?text=${encodeURIComponent(summary)}`;
-        if (waWin) waWin.location.href = waUrl;
-        else window.open(waUrl, '_blank', 'noopener');
-        showToast(bookingCode ? `Booking ${bookingCode} saved! Opening WhatsApp...` : 'Opening WhatsApp...');
-      } else {
+      const bookingSuccessBox = document.getElementById('booking-success-box');
+      if (via === 'email') {
         const subject = encodeURIComponent(
           bookingCode ? `Service Booking ${bookingCode} — Galaxy Reboot` : 'Service Booking Request — Galaxy Reboot'
         );
         window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${encodeURIComponent(summary)}`;
+      } else {
+        if (bookingSuccessBox) {
+          bookingSuccessBox.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-family:var(--font-display);font-size:1.05rem;">Booking Confirmed: ${escapeHtml(bookingCode || 'Saved')}</strong>
+              ${bookingCode ? `<button type="button" class="track-copy-btn" data-copy-text="${escapeHtml(bookingCode)}">Copy Booking ID</button>` : ''}
+            </div>
+            <p style="font-size:0.88rem;color:var(--text-secondary);margin:0;">
+              Sent directly to the <strong>Galaxy Reboot Owner Dashboard</strong>! Our technician team has received your booking notification and will update you shortly.
+            </p>
+          `;
+          bookingSuccessBox.querySelectorAll('[data-copy-text]').forEach((btn) => {
+            btn.addEventListener('click', () => copyTextWithToast(btn.dataset.copyText, `Copied ${btn.dataset.copyText}!`));
+          });
+          bookingSuccessBox.hidden = false;
+        }
+        showToast(bookingCode ? `Booking ${bookingCode} sent to Owner Dashboard!` : 'Booking sent to Owner Dashboard!');
       }
       loadAccountSession();
+      refreshCustomerNotifications({ showSystemAlert: false }).catch(() => {});
     } catch (err) {
-      if (waWin) waWin.close();
       if (err.requiresAuth) {
         requireCustomerAuth('Sign in with your mobile number to confirm your service booking.', () => executeBookingSubmit(via));
         return;
@@ -898,7 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       requireCustomerAuth('Sign in with your mobile number to book a doorstep or lab service.', () => {
-        executeBookingSubmit('whatsapp');
+        executeBookingSubmit('direct');
       });
     });
   }
@@ -1104,13 +1113,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
-  const SHOP_INITIAL_LIMIT = 12;
-  const SHOP_PAGE_STEP = 24;
   let storeProducts = [];
   let razorpayEnabled = false;
   let activeCategory = 'All';
   let searchQuery = '';
-  let visibleProductLimit = SHOP_INITIAL_LIMIT;
   let cart = [];
   try {
     cart = JSON.parse(localStorage.getItem('gr_cart_v1') || '[]');
@@ -1120,7 +1126,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const productsGrid = document.getElementById('products-grid');
-  const shopPaginationEl = document.getElementById('shop-pagination');
   const shopSearchInput = document.getElementById('shop-search');
   const cartCountEl = document.getElementById('cart-count');
   const cartSubtitleEl = document.getElementById('cart-subtitle');
@@ -1320,10 +1325,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     productsGrid.innerHTML = '';
     if (!filtered.length) {
-      if (shopPaginationEl) {
-        shopPaginationEl.hidden = true;
-        shopPaginationEl.innerHTML = '';
-      }
       const empty = document.createElement('div');
       empty.className = 'cart-empty-state';
       empty.style.gridColumn = '1 / -1';
@@ -1332,9 +1333,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const visibleItems = filtered.slice(0, visibleProductLimit);
-
-    visibleItems.forEach((p) => {
+    filtered.forEach((p) => {
       const card = document.createElement('article');
       card.className = 'product-card';
 
@@ -1474,65 +1473,6 @@ document.addEventListener('DOMContentLoaded', () => {
       card.append(media, body);
       productsGrid.appendChild(card);
     });
-
-    if (shopPaginationEl) {
-      const totalMatching = filtered.length;
-      const shownCount = visibleItems.length;
-      const remaining = Math.max(0, totalMatching - shownCount);
-      shopPaginationEl.hidden = false;
-      shopPaginationEl.innerHTML = '';
-
-      const countSpan = document.createElement('span');
-      countSpan.className = 'shop-pagination-count';
-      countSpan.textContent = `Showing ${shownCount} of ${totalMatching} product${totalMatching === 1 ? '' : 's'}`;
-
-      const btnWrap = document.createElement('div');
-      btnWrap.className = 'shop-pagination-actions';
-
-      if (remaining > 0) {
-        const nextBatch = Math.min(SHOP_PAGE_STEP, remaining);
-        const loadMoreBtn = document.createElement('button');
-        loadMoreBtn.type = 'button';
-        loadMoreBtn.className = 'btn btn-primary btn-sm';
-        loadMoreBtn.textContent = `Show ${nextBatch} More (${remaining} left)`;
-        loadMoreBtn.addEventListener('click', () => {
-          visibleProductLimit += SHOP_PAGE_STEP;
-          renderProducts();
-        });
-        btnWrap.appendChild(loadMoreBtn);
-
-        if (remaining > SHOP_PAGE_STEP) {
-          const showAllBtn = document.createElement('button');
-          showAllBtn.type = 'button';
-          showAllBtn.className = 'btn btn-ghost btn-sm';
-          showAllBtn.textContent = `Show All (${totalMatching})`;
-          showAllBtn.addEventListener('click', () => {
-            visibleProductLimit = totalMatching;
-            renderProducts();
-          });
-          btnWrap.appendChild(showAllBtn);
-        }
-      } else if (totalMatching > SHOP_INITIAL_LIMIT) {
-        const collapseBtn = document.createElement('button');
-        collapseBtn.type = 'button';
-        collapseBtn.className = 'btn btn-ghost btn-sm';
-        collapseBtn.textContent = `Show Fewer (${SHOP_INITIAL_LIMIT})`;
-        collapseBtn.addEventListener('click', () => {
-          visibleProductLimit = SHOP_INITIAL_LIMIT;
-          renderProducts();
-          document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
-        });
-        btnWrap.appendChild(collapseBtn);
-      }
-
-      const skipServiceLink = document.createElement('a');
-      skipServiceLink.href = '#book';
-      skipServiceLink.className = 'btn btn-ghost btn-sm';
-      skipServiceLink.textContent = 'Skip to Service Booking ↓';
-      btnWrap.appendChild(skipServiceLink);
-
-      shopPaginationEl.append(countSpan, btnWrap);
-    }
   }
 
   function syncCartWithProducts() {
@@ -2116,7 +2056,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const shopCategorySelect = document.getElementById('shop-category-select');
   function applyCategoryFilter(cat, scrollTabIntoView) {
     activeCategory = cat || 'All';
-    visibleProductLimit = SHOP_INITIAL_LIMIT;
     document.querySelectorAll('#shop-filters .tab-btn').forEach((b) => {
       const match = (b.dataset.category || 'All') === activeCategory;
       b.classList.toggle('active', match);
@@ -2143,7 +2082,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (shopSearchInput) {
     shopSearchInput.addEventListener('input', () => {
       searchQuery = shopSearchInput.value || '';
-      visibleProductLimit = SHOP_INITIAL_LIMIT;
       renderProducts();
     });
   }
@@ -2183,37 +2121,46 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const RECENT_ORDERS_STORAGE_KEY = 'gr_recent_orders_v1';
+
+  function getSavedRecentOrders() {
+    try {
+      const list = JSON.parse(localStorage.getItem(RECENT_ORDERS_STORAGE_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function rememberOrderLocally(order) {
+    if (!order || !order.order_code) return;
+    const code = String(order.order_code).trim().toUpperCase();
+    const phone = String(order.phone || '').replace(/\D/g, '').slice(-10);
+    const list = getSavedRecentOrders().filter((x) => x && x.order_code !== code);
+    list.unshift({
+      order_code: code,
+      phone,
+      tracking_id: order.tracking_id || '',
+      status: order.status || 'New',
+      payment_status: order.payment_status || '',
+      total: Number(order.total || 0),
+      delivery_mode: order.delivery_mode || '',
+      items: Array.isArray(order.items) ? order.items : [],
+      spec_notes: order.spec_notes || '',
+      created_at: order.created_at || ''
+    });
+    try {
+      localStorage.setItem(RECENT_ORDERS_STORAGE_KEY, JSON.stringify(list.slice(0, 12)));
+    } catch {}
+  }
+
   function showOrderConfirmation(order) {
     if (!orderSuccessBox) return;
     cart = [];
     saveCart();
+    rememberOrderLocally(order);
     if (cartItemsList) cartItemsList.innerHTML = '';
     if (checkoutForm) checkoutForm.hidden = true;
-
-    const itemLines = (order.items || [])
-      .map((i) => `${i.name} × ${i.qty} (${formatINR(i.lineTotal)})`)
-      .join('\n• ');
-
-    const promoLine = order.promo_code
-      ? `• Promo Code: ${order.promo_code}${order.discount_amount ? ` (−${formatINR(order.discount_amount)})` : ''}\n`
-      : '';
-
-    const specLine = order.spec_notes
-      ? `• Requested Exact Spec: ${order.spec_notes}\n`
-      : '';
-
-    const waMsg = encodeURIComponent(
-      `Hello Galaxy Reboot! I placed an order:\n\n` +
-        `• Order ID: ${order.order_code}\n` +
-        `• Name: ${order.customer_name}\n` +
-        `• Phone: ${order.phone}\n` +
-        `• Delivery: ${order.delivery_mode}\n` +
-        `• Payment: ${order.payment_method} (${order.payment_status})\n` +
-        promoLine +
-        specLine +
-        `• Items:\n• ${itemLines}\n` +
-        `• Total: ${formatINR(order.total)}`
-    );
 
     appliedPromo = null;
     if (promoCodeInput) promoCodeInput.value = '';
@@ -2227,36 +2174,68 @@ document.addEventListener('DOMContentLoaded', () => {
     title.style.fontFamily = 'var(--font-display)';
     title.style.fontSize = '1.15rem';
     title.textContent = order.status === 'Pending Spec Confirmation'
-      ? `Order Received (Pending Spec Check): ${order.order_code}`
-      : `Order Confirmed: ${order.order_code}`;
+      ? `Order Received (Pending Spec Check)`
+      : `Order Sent to Owner Dashboard!`;
+
+    const idRow = document.createElement('div');
+    idRow.className = 'track-id-row';
+    idRow.innerHTML = `
+      <span class="track-id-pill">Order ID: ${escapeHtml(order.order_code)}</span>
+      <button type="button" class="track-copy-btn" id="success-copy-order-btn">Copy ID</button>
+    `;
+    idRow.querySelector('#success-copy-order-btn')?.addEventListener('click', () => {
+      copyTextWithToast(order.order_code, `Order ID ${order.order_code} copied!`);
+    });
 
     const summary = document.createElement('p');
     summary.style.fontSize = '0.9rem';
     summary.style.color = 'var(--text-secondary)';
     summary.textContent = order.status === 'Pending Spec Confirmation'
-      ? `Total: ${formatINR(order.total)} • Requested Spec: ${order.spec_notes}. Our team will confirm exact availability before dispatch.`
-      : `Total: ${formatINR(order.total)} • Payment: ${order.payment_method} (${order.payment_status}). Save your Order ID to track delivery anytime.`;
+      ? `Total: ${formatINR(order.total)} • Requested Spec: ${order.spec_notes}. Our owner team received your order notification and will confirm exact availability shortly.`
+      : `Total: ${formatINR(order.total)} • Payment: ${order.payment_method} (${order.payment_status}). Your Order ID is saved automatically in Track Order — no need to send on WhatsApp.`;
 
-    const waBtn = document.createElement('a');
-    waBtn.href = `https://wa.me/${BUSINESS_CONFIG.phoneRaw}?text=${waMsg}`;
-    waBtn.target = '_blank';
-    waBtn.rel = 'noopener';
-    waBtn.className = 'btn btn-whatsapp btn-sm';
-    waBtn.textContent =
-      order.payment_status === 'Paid (Online)'
-        ? 'Get Receipt on WhatsApp →'
-        : 'Confirm & Get UPI / Dispatch Link on WhatsApp →';
+    const btnRow = document.createElement('div');
+    btnRow.style.display = 'flex';
+    btnRow.style.flexWrap = 'wrap';
+    btnRow.style.gap = '8px';
+
+    const trackBtn = document.createElement('button');
+    trackBtn.type = 'button';
+    trackBtn.className = 'btn btn-primary btn-sm';
+    trackBtn.textContent = 'Track Order Live →';
+    trackBtn.addEventListener('click', () => {
+      closeCart();
+      openTrackOrderModal(order.order_code);
+    });
+    btnRow.appendChild(trackBtn);
+
+    if ('Notification' in window && Notification.permission !== 'granted') {
+      const alertBtn = document.createElement('button');
+      alertBtn.type = 'button';
+      alertBtn.className = 'btn btn-ghost btn-sm';
+      alertBtn.textContent = 'Enable Order Alerts 🔔';
+      alertBtn.addEventListener('click', async () => {
+        const ok = await ensureCustomerPushSubscribed(true);
+        if (ok) {
+          alertBtn.remove();
+          showToast('Order & dispatch alerts enabled!');
+        }
+      });
+      btnRow.appendChild(alertBtn);
+    }
 
     const doneBtn = document.createElement('button');
     doneBtn.type = 'button';
     doneBtn.className = 'btn btn-ghost btn-sm';
     doneBtn.textContent = 'Continue Shopping';
     doneBtn.addEventListener('click', closeCart);
+    btnRow.appendChild(doneBtn);
 
-    orderSuccessBox.append(title, summary, waBtn, doneBtn);
+    orderSuccessBox.append(title, idRow, summary, btnRow);
     orderSuccessBox.hidden = false;
     loadProducts();
     loadAccountSession();
+    refreshCustomerNotifications({ showSystemAlert: false }).catch(() => {});
   }
 
   async function submitFinalOrder(payload) {
@@ -2445,47 +2424,204 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  if (openTrackBtn) {
-    openTrackBtn.addEventListener('click', () => {
-      openInfoModal(
-        'Track Your Store Order',
-        `<form id="track-order-form" style="display:flex;flex-direction:column;gap:12px;">
-          <div class="field"><label for="track-code">Order ID</label><input id="track-code" type="text" placeholder="e.g. GR-123456" required /></div>
-          <div class="field"><label for="track-phone">10-Digit Mobile Number</label><input id="track-phone" type="tel" placeholder="Mobile used at checkout" required /></div>
-          <button type="submit" class="btn btn-primary btn-sm">Check Order Status</button>
-        </form>
-        <div id="track-result" style="margin-top:14px;"></div>`
-      );
-      const trackForm = document.getElementById('track-order-form');
-      const trackResult = document.getElementById('track-result');
-      if (trackForm && trackResult) {
-        trackForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const code = document.getElementById('track-code').value.trim();
-          const phone = document.getElementById('track-phone').value.trim();
-          trackResult.textContent = 'Checking...';
-          try {
-            const res = await fetch(
-              `${ORDERS_API_URL}?order_code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`
-            );
-            const data = await res.json();
-            if (!data.ok) {
-              trackResult.textContent = data.error || 'Order not found.';
-              return;
-            }
-            const o = data.order;
-            trackResult.innerHTML = '';
-            const box = document.createElement('div');
-            box.className = 'courier-guide-box';
-            box.textContent = `Order ${o.order_code} • Status: ${o.status} • Payment: ${o.payment_status} • Total: ${formatINR(o.total)}${o.tracking_id ? ` • Tracking ID: ${o.tracking_id}` : ''}${o.spec_notes ? ` • Requested Spec: ${o.spec_notes}` : ''}`;
-            trackResult.appendChild(box);
-          } catch {
-            trackResult.textContent = 'Unable to check order right now.';
+  function getOrderProgressStep(status) {
+    const s = String(status || '').toLowerCase();
+    if (s === 'cancelled') return -1;
+    if (s === 'delivered') return 4;
+    if (s === 'shipped') return 3;
+    if (s === 'confirmed') return 2;
+    return 1;
+  }
+
+  function extractShiprocketTrackUrl(trackingId) {
+    const raw = String(trackingId || '').trim();
+    if (!raw || raw.startsWith('SR-')) return '';
+    const awbMatch = raw.match(/^([A-Za-z0-9-]{6,24})/);
+    return awbMatch ? `https://shiprocket.co/tracking/${encodeURIComponent(awbMatch[1])}` : '';
+  }
+
+  function renderTrackOrderCardHtml(o, highlightCode = '') {
+    const step = getOrderProgressStep(o.status);
+    const isCancelled = step === -1;
+    const isPendingSpec = String(o.status || '').toLowerCase().includes('spec');
+    const itemsSummary = (o.items || [])
+      .map((it) => `${escapeHtml(it.name)} × ${it.qty}`)
+      .join(', ');
+    const trackUrl = extractShiprocketTrackUrl(o.tracking_id);
+    const isHighlighted = highlightCode && o.order_code === highlightCode;
+    const stepsHtml = isCancelled
+      ? `<div style="font-size:0.82rem;color:#fca5a5;">This order was cancelled.</div>`
+      : `<div class="track-steps">
+          <div class="track-step ${step >= 1 ? 'done' : ''}"><div class="track-step-bar"></div><span>${isPendingSpec ? 'Spec Check' : 'Placed'}</span></div>
+          <div class="track-step ${step >= 2 ? 'done' : ''}"><div class="track-step-bar"></div><span>Confirmed</span></div>
+          <div class="track-step ${step >= 3 ? 'done' : ''}"><div class="track-step-bar"></div><span>Shipped</span></div>
+          <div class="track-step ${step >= 4 ? 'done' : ''}"><div class="track-step-bar"></div><span>Delivered</span></div>
+        </div>`;
+
+    return `
+      <article class="track-order-card" style="${isHighlighted ? 'border-color:rgba(56,189,248,0.65);box-shadow:0 0 0 2px rgba(56,189,248,0.16);' : ''}">
+        <div class="track-order-top">
+          <div class="track-id-row">
+            <span class="track-id-pill">ID: ${escapeHtml(o.order_code)}</span>
+            <button type="button" class="track-copy-btn" data-copy-val="${escapeHtml(o.order_code)}">Copy ID</button>
+          </div>
+          <span class="track-status-pill ${isCancelled ? 'cancelled' : isPendingSpec ? 'pending' : ''}">${escapeHtml(o.status || 'New')}</span>
+        </div>
+        ${stepsHtml}
+        <div style="font-size:0.84rem;color:var(--text-secondary);">
+          <strong>${formatINR(o.total || 0)}</strong> • ${escapeHtml(o.payment_status || '')}${o.delivery_mode ? ` • ${escapeHtml(o.delivery_mode)}` : ''}${o.created_at ? ` • ${escapeHtml(o.created_at)}` : ''}
+        </div>
+        ${itemsSummary ? `<div style="font-size:0.82rem;color:var(--text-muted);">${itemsSummary}</div>` : ''}
+        ${o.spec_notes ? `<div style="font-size:0.8rem;color:#7dd3fc;">Requested Spec: ${escapeHtml(o.spec_notes)}</div>` : ''}
+        <div class="track-courier-box">
+          ${o.tracking_id
+            ? `<div><span style="color:var(--text-muted);">Courier Tracking ID:</span> <strong style="color:#6ee7b7;">${escapeHtml(o.tracking_id)}</strong></div>
+               <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                 <button type="button" class="track-copy-btn" data-copy-val="${escapeHtml(o.tracking_id)}">Copy Tracking ID</button>
+                 ${trackUrl ? `<a href="${trackUrl}" target="_blank" rel="noopener" class="track-copy-btn" style="text-decoration:none;color:#7dd3fc;">Track Courier ↗</a>` : ''}
+               </div>`
+            : `<div style="color:var(--text-muted);">Courier Tracking ID: <strong style="color:var(--text-secondary);">Will appear automatically once dispatched</strong></div>`
           }
-        });
-      }
+        </div>
+      </article>
+    `;
+  }
+
+  function wireCopyButtons(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('[data-copy-val]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        copyTextWithToast(btn.dataset.copyVal, `Copied ${btn.dataset.copyVal}!`);
+      });
     });
   }
+
+  async function fetchFreshTrackedOrders(highlightCode = '') {
+    const mergedMap = new Map();
+    const recentLocal = getSavedRecentOrders();
+
+    // 1. If signed in, pull live orders directly from /api/orders?mine=1
+    if (currentUser) {
+      try {
+        const res = await fetch(`${ORDERS_API_URL}?mine=1`, { credentials: 'same-origin' });
+        const data = await res.json();
+        if (res.ok && data.ok && Array.isArray(data.orders)) {
+          data.orders.forEach((o) => {
+            mergedMap.set(o.order_code, o);
+            rememberOrderLocally(o);
+          });
+        }
+      } catch {}
+    }
+
+    // 2. Refresh any locally remembered orders not already loaded
+    for (const saved of recentLocal.slice(0, 5)) {
+      if (!saved?.order_code || mergedMap.has(saved.order_code)) continue;
+      mergedMap.set(saved.order_code, saved);
+      if (saved.phone) {
+        try {
+          const res = await fetch(
+            `${ORDERS_API_URL}?order_code=${encodeURIComponent(saved.order_code)}&phone=${encodeURIComponent(saved.phone)}`,
+            { credentials: 'same-origin' }
+          );
+          const data = await res.json();
+          if (res.ok && data.ok && data.order) {
+            mergedMap.set(data.order.order_code, data.order);
+            rememberOrderLocally(data.order);
+          }
+        } catch {}
+      }
+    }
+
+    const list = Array.from(mergedMap.values());
+    if (highlightCode) {
+      list.sort((a, b) => (a.order_code === highlightCode ? -1 : b.order_code === highlightCode ? 1 : 0));
+    }
+    return list;
+  }
+
+  async function openTrackOrderModal(highlightCode = '') {
+    const savedLocal = getSavedRecentOrders();
+    const initialList = currentUser && accountOrders.length ? accountOrders : savedLocal;
+    const hasInitial = initialList.length > 0;
+
+    openInfoModal(
+      'Track Your Order',
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <span style="font-size:0.84rem;color:var(--text-secondary);">Your Order IDs &amp; Tracking IDs stay saved right here automatically.</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="track-refresh-btn">Refresh Live</button>
+      </div>
+      <div id="track-saved-list">${hasInitial ? initialList.map((o) => renderTrackOrderCardHtml(o, highlightCode)).join('') : '<p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;">Loading your orders...</p>'}</div>
+      <details id="track-manual-details" ${hasInitial ? '' : 'open'} style="margin-top:8px;border-top:1px solid var(--border-subtle);padding-top:12px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:0.88rem;color:var(--brand-cyan);margin-bottom:10px;">Look up another order by ID &amp; Mobile</summary>
+        <form id="track-order-form" style="display:flex;flex-direction:column;gap:12px;margin-top:10px;">
+          <div class="field"><label for="track-code">Order ID</label><input id="track-code" type="text" value="${escapeHtml(highlightCode || savedLocal[0]?.order_code || '')}" placeholder="e.g. GR-123456" required /></div>
+          <div class="field"><label for="track-phone">10-Digit Mobile Number</label><input id="track-phone" type="tel" value="${escapeHtml(currentUser?.phone || savedLocal[0]?.phone || '')}" placeholder="Mobile used at checkout" required /></div>
+          <button type="submit" class="btn btn-primary btn-sm">Check Order Status</button>
+        </form>
+        <div id="track-result" style="margin-top:12px;"></div>
+      </details>`
+    );
+
+    const savedListEl = document.getElementById('track-saved-list');
+    wireCopyButtons(savedListEl);
+
+    async function refreshList() {
+      const fresh = await fetchFreshTrackedOrders(highlightCode);
+      if (!savedListEl) return;
+      if (fresh.length) {
+        savedListEl.innerHTML = fresh.map((o) => renderTrackOrderCardHtml(o, highlightCode)).join('');
+        wireCopyButtons(savedListEl);
+      } else {
+        savedListEl.innerHTML = '<p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:10px;">No saved orders on this device yet. Look up any order below or sign in to view your history.</p>';
+        const det = document.getElementById('track-manual-details');
+        if (det) det.open = true;
+      }
+    }
+
+    document.getElementById('track-refresh-btn')?.addEventListener('click', () => {
+      showToast('Refreshing live order status...');
+      refreshList();
+    });
+    refreshList();
+
+    const trackForm = document.getElementById('track-order-form');
+    const trackResult = document.getElementById('track-result');
+    if (trackForm && trackResult) {
+      trackForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = document.getElementById('track-code').value.trim().toUpperCase();
+        const phone = document.getElementById('track-phone').value.trim();
+        trackResult.textContent = 'Checking live status...';
+        try {
+          const res = await fetch(
+            `${ORDERS_API_URL}?order_code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`,
+            { credentials: 'same-origin' }
+          );
+          const data = await res.json();
+          if (!data.ok || !data.order) {
+            trackResult.textContent = data.error || 'Order not found.';
+            return;
+          }
+          rememberOrderLocally({ ...data.order, phone });
+          trackResult.innerHTML = renderTrackOrderCardHtml(data.order, data.order.order_code);
+          wireCopyButtons(trackResult);
+          refreshList();
+        } catch {
+          trackResult.textContent = 'Unable to check order right now.';
+        }
+      });
+    }
+  }
+
+  if (openTrackBtn) {
+    openTrackBtn.addEventListener('click', () => openTrackOrderModal());
+  }
+  document.getElementById('mobile-track-btn')?.addEventListener('click', () => {
+    if (mobileDrawer) mobileDrawer.classList.remove('open');
+    if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+    openTrackOrderModal();
+  });
 
   const POLICY_DOCS = {
     shipping: {
@@ -2654,7 +2790,12 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="field">
           <label for="modal-auth-password">Password</label>
-          <input id="modal-auth-password" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" required />
+          <div class="password-field-wrap">
+            <input id="modal-auth-password" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" required />
+            <button type="button" class="password-toggle-btn" id="modal-toggle-password" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <div class="field" id="modal-otp-wrap" hidden>
           <label for="modal-auth-otp">6-Digit 2FA OTP Code</label>
@@ -2679,6 +2820,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const emailInput = document.getElementById('modal-auth-email');
     const phoneInput = document.getElementById('modal-auth-phone');
     const passwordInput = document.getElementById('modal-auth-password');
+    const togglePassBtn = document.getElementById('modal-toggle-password');
     const otpWrap = document.getElementById('modal-otp-wrap');
     const otpInput = document.getElementById('modal-auth-otp');
     const resendOtpBtn = document.getElementById('modal-resend-otp');
@@ -2716,6 +2858,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tabLogin?.addEventListener('click', () => switchMode('login'));
     tabRegister?.addEventListener('click', () => switchMode('register'));
+    togglePassBtn?.addEventListener('click', () => {
+      if (!passwordInput) return;
+      const show = passwordInput.type === 'password';
+      passwordInput.type = show ? 'text' : 'password';
+      togglePassBtn.classList.toggle('visible', show);
+      togglePassBtn.setAttribute('aria-pressed', String(show));
+      togglePassBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      togglePassBtn.title = show ? 'Hide password' : 'Show password';
+    });
     cancelOtpBtn?.addEventListener('click', () => {
       resetOtpStep();
       statusEl.textContent = '';
@@ -2790,6 +2941,9 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         await loadAccountSession();
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          ensureCustomerPushSubscribed(false).catch(() => {});
+        }
         if (pendingAuthAction) {
           const resumeFn = pendingAuthAction;
           pendingAuthAction = null;
@@ -2822,13 +2976,17 @@ document.addEventListener('DOMContentLoaded', () => {
               .map((it) => `${escapeHtml(it.name)} × ${it.qty}`)
               .join(', ');
             return `<div class="courier-guide-box" style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <strong>${escapeHtml(o.order_code)}</strong>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="track-id-row">
+                  <strong>${escapeHtml(o.order_code)}</strong>
+                  <button type="button" class="track-copy-btn" data-copy-val="${escapeHtml(o.order_code)}">Copy ID</button>
+                  <button type="button" class="track-copy-btn" data-track-order="${escapeHtml(o.order_code)}">Track →</button>
+                </div>
                 <span>${escapeHtml(o.status)} • ${escapeHtml(o.payment_status)}</span>
               </div>
               <div style="font-size:0.85rem;margin-top:4px;opacity:0.85;">${escapeHtml(o.created_at)} • Total: <strong>${formatINR(o.total)}</strong>${o.promo_code ? ` • Promo: ${escapeHtml(o.promo_code)}` : ''}</div>
               ${itemsSummary ? `<div style="font-size:0.85rem;margin-top:4px;">${itemsSummary}</div>` : ''}
-              ${o.tracking_id ? `<div style="font-size:0.82rem;margin-top:4px;">Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></div>` : ''}
+              ${o.tracking_id ? `<div style="font-size:0.82rem;margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span>Tracking ID: <strong>${escapeHtml(o.tracking_id)}</strong></span><button type="button" class="track-copy-btn" data-copy-val="${escapeHtml(o.tracking_id)}">Copy Tracking</button></div>` : ''}
             </div>`;
           })
           .join('')
@@ -2882,6 +3040,11 @@ document.addEventListener('DOMContentLoaded', () => {
       <h4 style="margin-bottom:10px;">Your Service Bookings (${accountBookings.length})</h4>
       <div style="max-height:180px;overflow-y:auto;">${bookingsHtml}</div>`
     );
+
+    wireCopyButtons(infoBody);
+    infoBody?.querySelectorAll('[data-track-order]').forEach((btn) => {
+      btn.addEventListener('click', () => openTrackOrderModal(btn.dataset.trackOrder));
+    });
 
     document.getElementById('account-open-cart')?.addEventListener('click', () => {
       if (infoBackdrop) infoBackdrop.hidden = true;
@@ -3008,6 +3171,245 @@ document.addEventListener('DOMContentLoaded', () => {
   loadProducts();
   loadAccountSession();
 
+  // Customer Notifications, Web Push & Periodic Punch-Line Alerts
+  const notifBtn = document.getElementById('open-notif-btn');
+  const notifBadge = document.getElementById('notif-badge');
+  let cachedNotifications = [];
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; i += 1) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  function getReadNotifIds() {
+    try {
+      const arr = JSON.parse(localStorage.getItem('gr_read_notif_ids_v1') || '[]');
+      return new Set(Array.isArray(arr) ? arr.map(Number) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function markNotifIdsReadLocally(ids) {
+    const set = getReadNotifIds();
+    ids.forEach((id) => set.add(Number(id)));
+    const trimmed = Array.from(set).slice(-120);
+    try {
+      localStorage.setItem('gr_read_notif_ids_v1', JSON.stringify(trimmed));
+    } catch {}
+  }
+
+  async function ensureCustomerPushSubscribed(interactive = false) {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      if (interactive) showToast('Push notifications are not supported in this browser.');
+      return false;
+    }
+    let perm = Notification.permission;
+    if (perm === 'default' && interactive) {
+      perm = await Notification.requestPermission();
+    }
+    if (perm !== 'granted') {
+      if (interactive) showToast('Please allow notifications in your browser settings.');
+      return false;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const keyRes = await fetch('/api/notifications?action=vapid_key');
+        const keyData = await keyRes.json();
+        if (!keyRes.ok || !keyData.ok || !keyData.publicKey) return false;
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+        });
+      }
+      await fetch('/api/notifications', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'subscribe',
+          audience: 'customer',
+          phone: currentUser?.phone || '',
+          subscription: sub.toJSON()
+        })
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function updateNotifBadge() {
+    if (!notifBadge) return;
+    const readSet = getReadNotifIds();
+    const unread = cachedNotifications.filter((n) => !n.is_read && !readSet.has(Number(n.id))).length;
+    notifBadge.textContent = unread > 9 ? '9+' : String(unread);
+    notifBadge.hidden = unread === 0;
+  }
+
+  async function refreshCustomerNotifications({ showSystemAlert = true } = {}) {
+    try {
+      const recentCodes = getSavedRecentOrders().map((o) => o.order_code).filter(Boolean).slice(0, 8);
+      const query = recentCodes.length ? `?orders=${encodeURIComponent(recentCodes.join(','))}` : '';
+      const res = await fetch(`/api/notifications${query}`, { credentials: 'same-origin' });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !Array.isArray(data.notifications)) return;
+
+      cachedNotifications = data.notifications;
+      updateNotifBadge();
+
+      if (cachedNotifications.length > 0) {
+        const newest = cachedNotifications[0];
+        const lastSeenKey = 'gr_last_seen_notif_id_v1';
+        const prevSeen = Number(localStorage.getItem(lastSeenKey) || 0);
+        if (prevSeen && newest.id > prevSeen && showSystemAlert) {
+          showToast(`${newest.title}: ${newest.body}`);
+          if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.ready
+              .then((reg) =>
+                reg.showNotification(newest.title, {
+                  body: newest.body,
+                  icon: './assets/icon-192.png',
+                  badge: './assets/favicon.png',
+                  tag: newest.order_code ? `gr-${newest.order_code}` : `gr-notif-${newest.id}`,
+                  data: { url: newest.link_url || './' }
+                })
+              )
+              .catch(() => {});
+          }
+        }
+        try {
+          localStorage.setItem(lastSeenKey, String(newest.id));
+        } catch {}
+      }
+    } catch {}
+  }
+
+  function formatNotifTime(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch {
+      return '';
+    }
+  }
+
+  function openNotificationsModal() {
+    const readSet = getReadNotifIds();
+    const pushSupported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+    const permGranted = pushSupported && Notification.permission === 'granted';
+
+    const bannerHtml = pushSupported
+      ? permGranted
+        ? `<div class="auth-gate-banner verified" style="margin-top:0;margin-bottom:12px;">
+             <span><strong>✓ Live Order &amp; Offer Alerts Active</strong> — you'll get order status updates and special deals directly.</span>
+           </div>`
+        : `<div class="auth-gate-banner" style="margin-top:0;margin-bottom:12px;">
+             <span><strong>Get Instant Alerts:</strong> Turn on notifications for order updates &amp; flash punch-line deals!</span>
+             <button type="button" class="btn btn-primary btn-sm" id="enable-cust-push-btn">Enable Alerts 🔔</button>
+           </div>`
+      : '';
+
+    const itemsHtml = cachedNotifications.length
+      ? cachedNotifications
+          .map((n) => {
+            const unread = !n.is_read && !readSet.has(Number(n.id));
+            let promoCode = '';
+            try {
+              promoCode = JSON.parse(n.meta_json || '{}').promo_code || '';
+            } catch {}
+            return `<article class="notif-card ${unread ? 'unread' : ''}">
+              <div class="notif-card-head">
+                <span class="notif-card-title">${escapeHtml(n.title)}</span>
+                <span class="notif-card-time">${escapeHtml(formatNotifTime(n.created_at))}</span>
+              </div>
+              <div class="notif-card-body">${escapeHtml(n.body)}</div>
+              <div class="notif-card-actions">
+                ${n.order_code && String(n.order_code).startsWith('GR-') ? `<button type="button" class="track-copy-btn" data-notif-track="${escapeHtml(n.order_code)}">Track ${escapeHtml(n.order_code)} →</button>` : ''}
+                ${promoCode ? `<button type="button" class="track-copy-btn" data-notif-promo="${escapeHtml(promoCode)}">Apply ${escapeHtml(promoCode)}</button>` : ''}
+                ${n.link_url && !String(n.order_code || '').startsWith('GR-') ? `<a href="${escapeHtml(n.link_url)}" class="track-copy-btn" style="text-decoration:none;" data-notif-close="1">Open →</a>` : ''}
+              </div>
+            </article>`;
+          })
+          .join('')
+      : '<p style="opacity:0.8;">No notifications yet. Place an order or turn on alerts to get live updates &amp; offers!</p>';
+
+    openInfoModal(
+      'Notifications & Offers',
+      `${bannerHtml}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <span style="font-size:0.82rem;color:var(--text-muted);">Order updates &amp; Galaxy Reboot alerts</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="mark-all-notifs-read">Mark All Read</button>
+      </div>
+      <div class="notif-list">${itemsHtml}</div>`
+    );
+
+    document.getElementById('enable-cust-push-btn')?.addEventListener('click', async () => {
+      const ok = await ensureCustomerPushSubscribed(true);
+      if (ok) {
+        showToast('Live alerts enabled!');
+        openNotificationsModal();
+      }
+    });
+
+    document.getElementById('mark-all-notifs-read')?.addEventListener('click', async () => {
+      markNotifIdsReadLocally(cachedNotifications.map((n) => n.id));
+      updateNotifBadge();
+      fetch('/api/notifications', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'mark_read', scope: 'customer' })
+      }).catch(() => {});
+      infoBody?.querySelectorAll('.notif-card.unread').forEach((c) => c.classList.remove('unread'));
+      showToast('All notifications marked read.');
+    });
+
+    infoBody?.querySelectorAll('[data-notif-track]').forEach((btn) => {
+      btn.addEventListener('click', () => openTrackOrderModal(btn.dataset.notifTrack));
+    });
+    infoBody?.querySelectorAll('[data-notif-promo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.notifPromo;
+        if (promoCodeInput) promoCodeInput.value = code;
+        if (bookingPromoInput) bookingPromoInput.value = code;
+        copyTextWithToast(code, `Promo code ${code} copied & ready!`);
+      });
+    });
+    infoBody?.querySelectorAll('[data-notif-close]').forEach((link) => {
+      link.addEventListener('click', () => {
+        if (infoBackdrop) infoBackdrop.hidden = true;
+      });
+    });
+
+    markNotifIdsReadLocally(cachedNotifications.map((n) => n.id));
+    updateNotifBadge();
+  }
+
+  notifBtn?.addEventListener('click', async () => {
+    await refreshCustomerNotifications({ showSystemAlert: false });
+    openNotificationsModal();
+  });
+
+  // Auto-open Track Order if launched from notification ?track=GR-...
+  const trackDeepLink = (new URLSearchParams(window.location.search).get('track') || '').trim().toUpperCase();
+  if (trackDeepLink) {
+    setTimeout(() => openTrackOrderModal(trackDeepLink), 350);
+  }
+
   // PWA Install Prompt
   let deferredPrompt = null;
   const installBtn = document.getElementById('install-app-btn');
@@ -3039,8 +3441,27 @@ document.addEventListener('DOMContentLoaded', () => {
   if (installBtn) installBtn.addEventListener('click', triggerAppInstall);
   if (mobileInstallBtn) mobileInstallBtn.addEventListener('click', triggerAppInstall);
 
-  // Register Service Worker
+  // Register Service Worker & start notification sync
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          ensureCustomerPushSubscribed(false).catch(() => {});
+        }
+      })
+      .catch(() => {});
   }
+
+  refreshCustomerNotifications({ showSystemAlert: false });
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      refreshCustomerNotifications({ showSystemAlert: true });
+    }
+  }, 35000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshCustomerNotifications({ showSystemAlert: true });
+    }
+  });
 });

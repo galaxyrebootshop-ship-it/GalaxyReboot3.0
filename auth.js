@@ -9,6 +9,7 @@
   const emailInput = document.getElementById('email');
   const phoneInput = document.getElementById('phone');
   const passwordInput = document.getElementById('password');
+  const togglePasswordBtn = document.getElementById('toggle-password-btn');
   const otpField = document.getElementById('otp-field');
   const otpInput = document.getElementById('otp');
   const resendOtpBtn = document.getElementById('resend-otp-btn');
@@ -50,6 +51,14 @@
 
   tabLogin?.addEventListener('click', () => setMode('login'));
   tabRegister?.addEventListener('click', () => setMode('register'));
+  togglePasswordBtn?.addEventListener('click', () => {
+    const show = passwordInput.type === 'password';
+    passwordInput.type = show ? 'text' : 'password';
+    togglePasswordBtn.classList.toggle('visible', show);
+    togglePasswordBtn.setAttribute('aria-pressed', String(show));
+    togglePasswordBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    togglePasswordBtn.title = show ? 'Hide password' : 'Show password';
+  });
   cancelOtpBtn?.addEventListener('click', () => {
     resetOtpStep();
     statusEl.textContent = '';
