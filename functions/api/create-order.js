@@ -1,9 +1,18 @@
 // functions/api/create-order.js
-// Standard Razorpay Checkout Order Creation endpoint (reusing shared _lib/razorpay.js).
+// Authenticated Razorpay Checkout Order Creation endpoint (locked to Owner Studio / server-verified flows).
+import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 import { createRazorpayOrderPaise } from '../_lib/razorpay.js';
 
 export async function onRequestPost({ request, env }) {
   try {
+    // Prevent arbitrary client-specified amounts on public storefront; customers must use /api/orders (action: 'create_razorpay_order').
+    if (!(await isOwnerApiAuthorized(request, env))) {
+      return Response.json(
+        { ok: false, error: 'Use /api/orders checkout flow to create verified payment orders.' },
+        { status: 403 }
+      );
+    }
+
     const data = await request.json().catch(() => ({}));
     const amountPaise = Math.round(Number(data.amount));
     if (!Number.isFinite(amountPaise) || amountPaise < 100) {

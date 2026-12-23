@@ -1,8 +1,8 @@
-const ADMIN_CACHE = 'gr-owner-v1';
+const ADMIN_CACHE = 'gr-owner-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(ADMIN_CACHE).then((cache) => cache.addAll(['./manifest.json', '../styles.css']))
+    caches.open(ADMIN_CACHE).then((cache) => cache.addAll(['./', './index.html', './manifest.json', '../styles.css', '../media-uploader.js']))
   );
   self.skipWaiting();
 });

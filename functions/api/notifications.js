@@ -10,7 +10,8 @@ import {
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 import { getOrCreateVapidKeys } from '../_lib/webpush.js';
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(context) {
+  const { request, env } = context;
   try {
     await ensureNotificationTables(env.DB);
     const url = new URL(request.url);
@@ -54,15 +55,15 @@ export async function onRequestGet({ request, env }) {
       });
     }
 
-    // Customer feed: check if a scheduled punch-line notification is due
-    await triggerNextPunchlineBroadcast(env, { force: false }).catch(() => {});
+    // Run periodic punch-line check asynchronously via waitUntil when available so GET stays fast
+    const autoJob = triggerNextPunchlineBroadcast(env, { force: false }).catch(() => {});
+    if (typeof context.waitUntil === 'function') {
+      context.waitUntil(autoJob);
+    } else {
+      await autoJob;
+    }
 
     const sessionUser = await getSessionUser(request, env);
-    const recentOrderCodes = String(url.searchParams.get('orders') || '')
-      .split(',')
-      .map((s) => s.trim().toUpperCase())
-      .filter((s) => /^GR-\d{4,10}$/.test(s))
-      .slice(0, 10);
 
     const { results: broadcasts } = await env.DB.prepare(
       "SELECT id, audience, order_code, category, title, body, link_url, meta_json, is_read, created_at FROM notifications WHERE audience = 'broadcast' ORDER BY id DESC LIMIT 15"
@@ -81,22 +82,8 @@ export async function onRequestGet({ request, env }) {
       personal = userNotifs || [];
     }
 
-    let orderScoped = [];
-    if (recentOrderCodes.length > 0) {
-      const placeholders = recentOrderCodes.map(() => '?').join(',');
-      const { results: ordNotifs } = await env.DB.prepare(
-        `SELECT id, audience, order_code, category, title, body, link_url, meta_json, is_read, created_at
-         FROM notifications
-         WHERE audience = 'customer' AND order_code IN (${placeholders})
-         ORDER BY id DESC LIMIT 20`
-      )
-        .bind(...recentOrderCodes)
-        .all();
-      orderScoped = ordNotifs || [];
-    }
-
     const mergedMap = new Map();
-    [...personal, ...orderScoped, ...(broadcasts || [])].forEach((n) => {
+    [...personal, ...(broadcasts || [])].forEach((n) => {
       if (n && n.id && !mergedMap.has(n.id)) mergedMap.set(n.id, n);
     });
     const notifications = Array.from(mergedMap.values()).sort((a, b) => b.id - a.id).slice(0, 30);
@@ -131,7 +118,8 @@ export async function onRequestPost({ request, env }) {
       }
 
       const sessionUser = requestedAudience === 'customer' ? await getSessionUser(request, env) : null;
-      const phone = sessionUser?.phone || normalizePhone(data.phone || '');
+      // Never accept unauthenticated phone numbers from client; only bind verified session phone
+      const phone = sessionUser?.phone || '';
       const ua = String(request.headers.get('User-Agent') || '').slice(0, 180);
       const nowIso = new Date().toISOString();
 
@@ -156,7 +144,24 @@ export async function onRequestPost({ request, env }) {
     if (action === 'unsubscribe') {
       const endpoint = String(data.endpoint || '').trim();
       if (endpoint) {
-        await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').bind(endpoint).run();
+        if (await isOwnerApiAuthorized(request, env)) {
+          await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').bind(endpoint).run();
+        } else {
+          const sessionUser = await getSessionUser(request, env);
+          if (sessionUser) {
+            await env.DB.prepare(
+              "DELETE FROM push_subscriptions WHERE endpoint = ? AND audience = 'customer' AND (user_id = ? OR user_id IS NULL)"
+            )
+              .bind(endpoint, sessionUser.id)
+              .run();
+          } else {
+            await env.DB.prepare(
+              "DELETE FROM push_subscriptions WHERE endpoint = ? AND audience = 'customer' AND user_id IS NULL"
+            )
+              .bind(endpoint)
+              .run();
+          }
+        }
       }
       return Response.json({ ok: true });
     }

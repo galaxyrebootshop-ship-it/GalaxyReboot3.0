@@ -130,7 +130,12 @@ export function getSameDayZoneInfo(pincode) {
 }
 
 export function isWestBengalPincode(pincode) {
-  return /^7[0-4]\d{4}$/.test(String(pincode || '').trim());
+  const clean = String(pincode || '').trim();
+  if (!/^7[0-4]\d{4}$/.test(clean)) return false;
+  const p3 = Number(clean.slice(0, 3));
+  // Exclude Sikkim (737xxx) and Andaman & Nicobar (744xxx)
+  if (p3 === 737 || p3 === 744) return false;
+  return true;
 }
 
 export function getTierForCategory(category) {
@@ -270,7 +275,7 @@ export function computeShippingQuote({
   }
 
   const quickZoneBase = zoneInfo.eligible
-    ? (PARCEL_TIERS.S.sameDayCourierByZone[zoneInfo.zone] || 299)
+    ? (parcel.tier.sameDayCourierByZone[zoneInfo.zone] || 299)
     : 119;
   const quickExtraSlabs = Math.max(0, Math.round((Math.max(0.5, maxParcelKg) - 0.5) * 2));
   const quickPackFee = parcel.allFreeShipping ? 0 : parcel.packagingFee;

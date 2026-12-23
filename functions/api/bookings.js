@@ -2,6 +2,7 @@
 import { getSessionUser } from '../_lib/auth.js';
 import { notifyCustomerBookingUpdate, notifyOwnerNewBooking } from '../_lib/notifications.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
+import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 import { cancelReferralEvent, lookupAndCalculatePromo, recordReferralEvent } from '../_lib/promo.js';
 
 async function ensureBookingsTable(db) {
@@ -47,17 +48,18 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     await ensureBookingsTable(env.DB);
-    const sessionUser = await getSessionUser(request, env);
-    if (!sessionUser) {
+    const rl = await checkRateLimit(env.DB, `booking:${getClientIp(request)}`, 6, 60 * 60 * 1000);
+    if (!rl.allowed) {
       return Response.json(
-        { ok: false, requiresAuth: true, error: 'Please sign in with your mobile number to book a service.' },
-        { status: 401 }
+        { ok: false, error: `Too many booking requests. Please wait ${rl.retryAfterSec}s.` },
+        { status: 429 }
       );
     }
+    const sessionUser = await getSessionUser(request, env);
 
     const data = await request.json().catch(() => ({}));
-    const customerName = String(data.customerName || sessionUser.name || '').trim().slice(0, 80);
-    const phone = String(data.phone || sessionUser.phone || '').trim().slice(0, 20);
+    const customerName = String(data.customerName || sessionUser?.name || '').trim().slice(0, 80);
+    const phone = String(data.phone || sessionUser?.phone || '').trim().slice(0, 20);
     const area = String(data.area || 'Kalyani').trim().slice(0, 80);
     const deviceType = String(data.deviceType || 'Laptop').trim().slice(0, 80);
     const serviceNeeded = String(data.serviceNeeded || '').trim().slice(0, 140);
@@ -97,7 +99,7 @@ export async function onRequestPost({ request, env }) {
     )
       .bind(
         bookingCode,
-        sessionUser.id,
+        sessionUser?.id || null,
         customerName,
         phone,
         area,
@@ -129,7 +131,7 @@ export async function onRequestPost({ request, env }) {
     try {
       const bookingPayload = {
         booking_code: bookingCode,
-        user_id: sessionUser.id,
+        user_id: sessionUser?.id || null,
         customer_name: customerName,
         phone,
         area,

@@ -228,9 +228,15 @@ export async function onRequestGet({ request, env }) {
       });
     }
 
+    const coverUrlExpr = `CASE
+      WHEN p.image_url LIKE 'data:image/%' AND EXISTS(SELECT 1 FROM product_media m WHERE m.product_id = p.id AND m.media_type = 'image')
+      THEN '/api/media?id=' || (SELECT m.id FROM product_media m WHERE m.product_id = p.id AND m.media_type = 'image' ORDER BY m.sort_order ASC, m.id ASC LIMIT 1)
+      ELSE p.image_url
+    END AS image_url`;
+
     const query = isAdmin
       ? `SELECT p.id, p.name, p.category, p.brand, p.price, p.mrp, p.stock, p.condition, p.warranty,
-                p.image_url, p.description, p.highlights_json, p.featured, p.cod_available,
+                ${coverUrlExpr}, p.description, p.highlights_json, p.featured, p.cod_available,
                 p.free_shipping, p.weight_kg,
                 p.seller_id, p.seller_name, p.approved, p.media_count, p.has_video, p.created_at,
                 COALESCE(ROUND(AVG(r.rating), 1), 0) AS avg_rating,
@@ -240,7 +246,7 @@ export async function onRequestGet({ request, env }) {
          GROUP BY p.id
          ORDER BY p.approved ASC, p.featured DESC, p.id DESC`
       : `SELECT p.id, p.name, p.category, p.brand, p.price, p.mrp, p.stock, p.condition, p.warranty,
-                p.image_url, p.description, p.highlights_json, p.featured, p.cod_available,
+                ${coverUrlExpr}, p.description, p.highlights_json, p.featured, p.cod_available,
                 p.free_shipping, p.weight_kg,
                 p.seller_id, p.seller_name, p.approved, p.media_count, p.has_video, p.created_at,
                 COALESCE(ROUND(AVG(r.rating), 1), 0) AS avg_rating,
@@ -252,13 +258,16 @@ export async function onRequestGet({ request, env }) {
          ORDER BY p.featured DESC, p.id DESC`;
     const { results } = await env.DB.prepare(query).all();
 
-    return Response.json({
-      ok: true,
-      isAdmin,
-      ownerEmail,
-      razorpayEnabled: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
-      products: results || []
-    });
+    return Response.json(
+      {
+        ok: true,
+        isAdmin,
+        ownerEmail,
+        razorpayEnabled: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+        products: results || []
+      },
+      isAdmin ? undefined : { headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60' } }
+    );
   } catch (err) {
     return Response.json({ ok: false, error: err.message || 'Database error' }, { status: 500 });
   }

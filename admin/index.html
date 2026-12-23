@@ -1871,55 +1871,77 @@
       });
     }
 
-    document.getElementById('owner-notifs-refresh')?.addEventListener('click', () => loadNotificationsAdmin());
+    document.getElementById('owner-notifs-refresh')?.addEventListener('click', () => {
+      loadNotificationsAdmin().catch((err) => showToast(err.message));
+    });
     document.getElementById('owner-notifs-markread')?.addEventListener('click', async () => {
-      await apiFetch('/api/notifications', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'mark_read', scope: 'owner' })
-      });
-      showToast('All alerts marked read.');
-      loadNotificationsAdmin();
+      try {
+        await apiFetch('/api/notifications', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'mark_read', scope: 'owner' })
+        });
+        showToast('All alerts marked read.');
+        loadNotificationsAdmin();
+      } catch (err) {
+        showToast(err.message);
+      }
     });
     document.getElementById('owner-notifs-clear')?.addEventListener('click', async () => {
-      await apiFetch('/api/notifications?clear_read=1', { method: 'DELETE' });
-      showToast('Cleared read alerts.');
-      loadNotificationsAdmin();
+      try {
+        await apiFetch('/api/notifications?clear_read=1', { method: 'DELETE' });
+        showToast('Cleared read alerts.');
+        loadNotificationsAdmin();
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     document.getElementById('broadcast-notif-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const title = document.getElementById('bc-title').value.trim();
-      const body = document.getElementById('bc-body').value.trim();
-      const promo_code = document.getElementById('bc-promo').value.trim().toUpperCase();
-      const link_url = document.getElementById('bc-link').value;
-      const res = await apiFetch('/api/notifications', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'broadcast', title, body, promo_code, link_url })
-      });
-      e.target.reset();
-      showToast(`Sent notification to ${res.pushResult?.sent || 0} push device(s) + website bell!`);
+      try {
+        const title = document.getElementById('bc-title').value.trim();
+        const body = document.getElementById('bc-body').value.trim();
+        const promo_code = document.getElementById('bc-promo').value.trim().toUpperCase();
+        const link_url = document.getElementById('bc-link').value;
+        const res = await apiFetch('/api/notifications', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'broadcast', title, body, promo_code, link_url })
+        });
+        e.target.reset();
+        showToast(`Sent notification to ${res.pushResult?.sent || 0} push device(s) + website bell!`);
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     document.getElementById('save-punch-settings-btn')?.addEventListener('click', async () => {
-      const autoEnabled = document.getElementById('punch-auto-enabled').checked;
-      const frequencyHours = Number(document.getElementById('punch-frequency-hours').value || 24);
-      await apiFetch('/api/notifications', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'update_settings', autoEnabled, frequencyHours })
-      });
-      showToast('Auto punch-line schedule saved!');
+      try {
+        const autoEnabled = document.getElementById('punch-auto-enabled').checked;
+        const frequencyHours = Number(document.getElementById('punch-frequency-hours').value || 24);
+        await apiFetch('/api/notifications', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'update_settings', autoEnabled, frequencyHours })
+        });
+        showToast('Auto punch-line schedule saved!');
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     document.getElementById('send-next-punchline-btn')?.addEventListener('click', async () => {
-      const res = await apiFetch('/api/notifications', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'send_next_punchline' })
-      });
-      if (res.triggered) {
-        showToast(`Sent "${res.punchline?.title || 'Punch line'}" to customers!`);
-        loadNotificationsAdmin();
-      } else {
-        showToast('No active punch lines available to send.');
+      try {
+        const res = await apiFetch('/api/notifications', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'send_next_punchline' })
+        });
+        if (res.triggered) {
+          showToast(`Sent "${res.punchline?.title || 'Punch line'}" to customers!`);
+          loadNotificationsAdmin();
+        } else {
+          showToast('No active punch lines available to send.');
+        }
+      } catch (err) {
+        showToast(err.message);
       }
     });
 
@@ -1932,21 +1954,25 @@
 
     document.getElementById('punchline-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const id = Number(document.getElementById('pl-id').value || 0);
-      await apiFetch('/api/notifications', {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'save_punchline',
-          id: id || undefined,
-          title: document.getElementById('pl-title').value.trim(),
-          body: document.getElementById('pl-body').value.trim(),
-          promo_code: document.getElementById('pl-promo').value.trim().toUpperCase(),
-          link_url: document.getElementById('pl-link').value
-        })
-      });
-      document.getElementById('pl-cancel-btn').click();
-      showToast(id ? 'Punch line updated!' : 'Punch line added!');
-      loadNotificationsAdmin();
+      try {
+        const id = Number(document.getElementById('pl-id').value || 0);
+        await apiFetch('/api/notifications', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'save_punchline',
+            id: id || undefined,
+            title: document.getElementById('pl-title').value.trim(),
+            body: document.getElementById('pl-body').value.trim(),
+            promo_code: document.getElementById('pl-promo').value.trim().toUpperCase(),
+            link_url: document.getElementById('pl-link').value
+          })
+        });
+        document.getElementById('pl-cancel-btn').click();
+        showToast(id ? 'Punch line updated!' : 'Punch line added!');
+        loadNotificationsAdmin();
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     renderQuickPunchChips();

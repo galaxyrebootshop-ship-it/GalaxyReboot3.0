@@ -60,6 +60,9 @@ export async function onRequestPut({ request, env }) {
     if (!seller) {
       return Response.json({ ok: false, error: 'Please log in as a shop owner first.' }, { status: 401 });
     }
+    if (seller.status === 'Suspended') {
+      return Response.json({ ok: false, error: 'Your seller account is suspended.' }, { status: 403 });
+    }
 
     const data = await request.json().catch(() => ({}));
     const id = Number(data.id);
@@ -68,15 +71,20 @@ export async function onRequestPut({ request, env }) {
       return Response.json({ ok: false, error: 'Valid id, name, price, and description are required.' }, { status: 400 });
     }
 
-    const owned = await env.DB.prepare('SELECT id, price, approved FROM products WHERE id = ? AND seller_id = ?')
+    const owned = await env.DB.prepare('SELECT id, price, name, description, category, approved FROM products WHERE id = ? AND seller_id = ?')
       .bind(id, seller.id)
       .first();
     if (!owned) {
       return Response.json({ ok: false, error: 'Product not found for your shop.' }, { status: 404 });
     }
 
-    // Re-require owner review if seller changes selling price
-    const nextApproved = Number(owned.price) === p.price ? Number(owned.approved) : 0;
+    // Re-require owner review if seller changes price, title, category, or description
+    const unchanged =
+      Number(owned.price) === p.price &&
+      String(owned.name || '') === p.name &&
+      String(owned.category || '') === p.category &&
+      String(owned.description || '') === p.description;
+    const nextApproved = unchanged ? Number(owned.approved) : 0;
 
     await env.DB.prepare(
       `UPDATE products
@@ -117,6 +125,9 @@ export async function onRequestDelete({ request, env }) {
     const seller = await getSessionSeller(request, env);
     if (!seller) {
       return Response.json({ ok: false, error: 'Please log in as a shop owner first.' }, { status: 401 });
+    }
+    if (seller.status === 'Suspended') {
+      return Response.json({ ok: false, error: 'Your seller account is suspended.' }, { status: 403 });
     }
 
     const url = new URL(request.url);

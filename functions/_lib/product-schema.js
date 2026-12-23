@@ -4,7 +4,10 @@
 export const MEDIA_CHUNK_RAW_BYTES = 262144; // 256 KB raw per D1 chunk row (~350 KB base64)
 export const MAX_VIDEO_BYTES = 12 * 1024 * 1024; // 12 MB direct video limit
 
+let productSchemaEnsured = false;
+
 export async function ensureProductsTableAndColumns(db) {
+  if (productSchemaEnsured) return;
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS products (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,6 +105,7 @@ export async function ensureProductsTableAndColumns(db) {
     )
   `).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_product_reviews_pid ON product_reviews(product_id, id)').run();
+  productSchemaEnsured = true;
 }
 
 export async function syncProductMediaStats(db, productId) {
@@ -112,11 +116,20 @@ export async function syncProductMediaStats(db, productId) {
   const list = results || [];
   const count = list.length;
   const hasVideo = list.some((m) => m.media_type === 'video') ? 1 : 0;
-  await db
-    .prepare('UPDATE products SET media_count = ?, has_video = ? WHERE id = ?')
-    .bind(count, hasVideo, productId)
-    .run();
-  return { media_count: count, has_video: hasVideo };
+  const firstImg = list.find((m) => m.media_type === 'image');
+  if (firstImg) {
+    // Store lightweight /api/media?id=... URL instead of inline base64 data URI
+    await db
+      .prepare('UPDATE products SET media_count = ?, has_video = ?, image_url = ? WHERE id = ?')
+      .bind(count, hasVideo, `/api/media?id=${firstImg.id}`, productId)
+      .run();
+  } else {
+    await db
+      .prepare('UPDATE products SET media_count = ?, has_video = ? WHERE id = ?')
+      .bind(count, hasVideo, productId)
+      .run();
+  }
+  return { media_count: count, has_video: hasVideo, cover_url: firstImg ? `/api/media?id=${firstImg.id}` : '' };
 }
 
 export function sanitizeImageUrl(raw) {

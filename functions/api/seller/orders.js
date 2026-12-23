@@ -8,6 +8,9 @@ export async function onRequestPut({ request, env }) {
     if (!seller) {
       return Response.json({ ok: false, error: 'Please log in as a shop owner first.' }, { status: 401 });
     }
+    if (seller.status === 'Suspended') {
+      return Response.json({ ok: false, error: 'Your seller account is suspended.' }, { status: 403 });
+    }
 
     const data = await request.json().catch(() => ({}));
     const id = Number(data.id);

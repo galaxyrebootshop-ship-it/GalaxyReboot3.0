@@ -716,25 +716,43 @@
           packBtn.type = 'button'; packBtn.className = 'btn btn-ghost btn-sm';
           packBtn.textContent = 'Mark Packed';
           packBtn.addEventListener('click', async () => {
-            await fetch('/api/seller/orders', {
-              method: 'PUT', credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id: o.id, fulfillment_status: 'Packed' })
-            });
-            showToast('Marked as Packed!');
-            loadSellerAccount();
+            try {
+              packBtn.disabled = true;
+              const res = await fetch('/api/seller/orders', {
+                method: 'PUT', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: o.id, fulfillment_status: 'Packed' })
+              });
+              const data = await res.json();
+              if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update order.');
+              showToast('Marked as Packed!');
+              loadSellerAccount();
+            } catch (err) {
+              showToast(err.message || 'Update failed.');
+            } finally {
+              packBtn.disabled = false;
+            }
           });
           const readyBtn = document.createElement('button');
           readyBtn.type = 'button'; readyBtn.className = 'btn btn-primary btn-sm';
           readyBtn.textContent = 'Ready for Pickup';
           readyBtn.addEventListener('click', async () => {
-            await fetch('/api/seller/orders', {
-              method: 'PUT', credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id: o.id, fulfillment_status: 'Ready for Pickup' })
-            });
-            showToast('Marked Ready for Pickup!');
-            loadSellerAccount();
+            try {
+              readyBtn.disabled = true;
+              const res = await fetch('/api/seller/orders', {
+                method: 'PUT', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: o.id, fulfillment_status: 'Ready for Pickup' })
+              });
+              const data = await res.json();
+              if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update order.');
+              showToast('Marked Ready for Pickup!');
+              loadSellerAccount();
+            } catch (err) {
+              showToast(err.message || 'Update failed.');
+            } finally {
+              readyBtn.disabled = false;
+            }
           });
           actRow.append(packBtn, readyBtn);
         }

@@ -191,7 +191,8 @@ export function parseDiscountCalculation(discountText, subtotal = 0, shippingFee
     return { discountAmount: Math.min(sub, amt), shippingDiscount: 0 };
   }
 
-  const flatMatch = text.match(/(?:₹|rs\.?|inr)\s*(\d+)/i) || text.match(/\b(\d{2,5})\b/);
+  const cleanedText = text.replace(/\bon\s+(?:min(?:imum)?\s+)?(?:₹|rs\.?|inr)\s*\d+[\d,]*/gi, '');
+  const flatMatch = cleanedText.match(/(?:₹|rs\.?|inr)\s*(\d+)/i) || cleanedText.match(/\b(\d{2,5})\b/);
   if (flatMatch) {
     const flat = Math.max(0, Number(flatMatch[1]) || 0);
     return { discountAmount: Math.min(sub, flat), shippingDiscount: 0 };

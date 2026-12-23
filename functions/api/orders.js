@@ -8,6 +8,7 @@ import {
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 import { ensureProductsTableAndColumns } from '../_lib/product-schema.js';
 import { cancelReferralEvent, lookupAndCalculatePromo, recordReferralEvent } from '../_lib/promo.js';
+import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 import {
   captureAuthorizedRazorpayPayment,
   createRazorpayRemoteOrder,
@@ -20,7 +21,8 @@ import {
   PARCEL_TIERS,
   computeParcelProfile,
   computeShippingQuote,
-  getSameDayZoneInfo
+  getSameDayZoneInfo,
+  isWestBengalPincode
 } from '../_lib/shipping.js';
 
 export async function ensureOrdersTable(db) {
@@ -82,8 +84,9 @@ function isNearbyPincode(pincode) {
 }
 
 async function resolveCityState(pincode) {
+  const cleanPin = String(pincode || '').trim();
   try {
-    const res = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(pincode)}`);
+    const res = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(cleanPin)}`);
     const json = await res.json();
     const po = json && json[0] && json[0].PostOffice && json[0].PostOffice[0];
     if (po) {
@@ -93,16 +96,43 @@ async function resolveCityState(pincode) {
       };
     }
   } catch {}
-  return {
-    city: isNearbyPincode(pincode) ? 'Kalyani' : 'Kolkata',
-    state: 'West Bengal'
+  if (isNearbyPincode(cleanPin)) return { city: 'Kalyani', state: 'West Bengal' };
+  if (isWestBengalPincode(cleanPin)) return { city: 'Kolkata', state: 'West Bengal' };
+  const p2 = cleanPin.slice(0, 2);
+  const stateMap = {
+    '11': ['New Delhi', 'Delhi'],
+    '12': ['Gurugram', 'Haryana'],
+    '14': ['Ludhiana', 'Punjab'],
+    '20': ['Noida', 'Uttar Pradesh'],
+    '22': ['Lucknow', 'Uttar Pradesh'],
+    '30': ['Jaipur', 'Rajasthan'],
+    '38': ['Ahmedabad', 'Gujarat'],
+    '40': ['Mumbai', 'Maharashtra'],
+    '41': ['Pune', 'Maharashtra'],
+    '50': ['Hyderabad', 'Telangana'],
+    '56': ['Bengaluru', 'Karnataka'],
+    '60': ['Chennai', 'Tamil Nadu'],
+    '68': ['Kochi', 'Kerala'],
+    '75': ['Bhubaneswar', 'Odisha'],
+    '78': ['Guwahati', 'Assam'],
+    '80': ['Patna', 'Bihar'],
+    '83': ['Ranchi', 'Jharkhand']
   };
+  if (stateMap[p2]) return { city: stateMap[p2][0], state: stateMap[p2][1] };
+  return { city: `PIN-${cleanPin}`, state: 'India' };
 }
 
-async function pushOrderToShiprocket(env, orderRecord) {
-  if (!env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
-    throw new Error('Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Cloudflare Secrets to auto-push orders.');
-  }
+async function getShiprocketToken(env) {
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)').run();
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'shiprocket_token_json'").first();
+    if (row?.value) {
+      const parsed = JSON.parse(row.value);
+      if (parsed.token && Number(parsed.exp) > Date.now() + 3600 * 1000) {
+        return parsed.token;
+      }
+    }
+  } catch {}
 
   const loginRes = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
     method: 'POST',
@@ -116,6 +146,22 @@ async function pushOrderToShiprocket(env, orderRecord) {
   if (!loginRes.ok || !loginData.token) {
     throw new Error(loginData.message || 'Shiprocket login failed.');
   }
+
+  try {
+    const exp = Date.now() + 8 * 24 * 60 * 60 * 1000;
+    await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('shiprocket_token_json', ?)")
+      .bind(JSON.stringify({ token: loginData.token, exp }))
+      .run();
+  } catch {}
+  return loginData.token;
+}
+
+async function pushOrderToShiprocket(env, orderRecord) {
+  if (!env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
+    throw new Error('Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Cloudflare Secrets to auto-push orders.');
+  }
+
+  const token = await getShiprocketToken(env);
 
   const parts = String(orderRecord.customer_name || 'Customer').trim().split(/\s+/);
   const firstName = parts[0] || 'Customer';
@@ -132,7 +178,7 @@ async function pushOrderToShiprocket(env, orderRecord) {
   const createRes = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/adhoc', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${loginData.token}`,
+      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
@@ -158,6 +204,8 @@ async function pushOrderToShiprocket(env, orderRecord) {
       payment_method: orderRecord.payment_method === 'Cash on Delivery (COD)' ? 'COD' : 'Prepaid',
       sub_total: orderRecord.subtotal,
       shipping_charges: Number(orderRecord.shipping_fee || 0),
+      total_discount: Number(orderRecord.discount_amount || 0),
+      giftwrap_charges: Number(orderRecord.installation_fee || 0),
       length: parcel.dimensions.length,
       breadth: parcel.dimensions.breadth,
       height: parcel.dimensions.height,
@@ -178,7 +226,7 @@ async function pushOrderToShiprocket(env, orderRecord) {
       const awbRes = await fetch('https://apiv2.shiprocket.in/v1/external/courier/assign/awb', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${loginData.token}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ shipment_id: shipmentId })
@@ -193,7 +241,7 @@ async function pushOrderToShiprocket(env, orderRecord) {
           await fetch('https://apiv2.shiprocket.in/v1/external/courier/generate/pickup', {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${loginData.token}`,
+              Authorization: `Bearer ${token}`,
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({ shipment_id: [shipmentId] })
@@ -300,8 +348,9 @@ async function applyConfirmedOrderSideEffects(env, orderRow, options = {}) {
     items = JSON.parse(orderRow.items_json || '[]');
   } catch {}
 
-  // 1. Decrement product stock safely
+  // 1. Decrement product stock safely (with rollback of prior items if strictStock fails)
   const lowStockNames = [];
+  const decremented = [];
   for (const item of items) {
     const stockRes = await env.DB.prepare(
       'UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?'
@@ -310,9 +359,17 @@ async function applyConfirmedOrderSideEffects(env, orderRow, options = {}) {
       .run();
     if (!stockRes.meta || stockRes.meta.changes === 0) {
       if (strictStock) {
+        for (const done of decremented) {
+          await env.DB.prepare('UPDATE products SET stock = stock + ? WHERE id = ?')
+            .bind(done.qty, done.id)
+            .run()
+            .catch(() => {});
+        }
         throw new Error(`"${item.name}" just went out of stock.`);
       }
       lowStockNames.push(item.name);
+    } else {
+      decremented.push({ id: item.id, qty: item.qty });
     }
   }
   if (lowStockNames.length > 0) {
@@ -411,6 +468,7 @@ async function applyConfirmedOrderSideEffects(env, orderRow, options = {}) {
 
   if (
     !needsSpecConfirm &&
+    lowStockNames.length === 0 &&
     (orderRow.delivery_mode === 'Standard Delivery' || orderRow.delivery_mode === 'Shiprocket Standard Delivery') &&
     env.SHIPROCKET_EMAIL &&
     env.SHIPROCKET_PASSWORD &&
@@ -541,13 +599,22 @@ export async function onRequestGet({ request, env }) {
       if (!sessionUser) {
         return Response.json({ ok: false, error: 'Sign in required.' }, { status: 401 });
       }
-      const { results } = await env.DB.prepare(
-        `SELECT * FROM orders
-         WHERE (user_id = ? OR phone LIKE ?) AND status != 'Awaiting Payment'
-         ORDER BY id DESC LIMIT 30`
-      )
-        .bind(sessionUser.id, `%${sessionUser.phone}`)
-        .all();
+      const hasPhone = String(sessionUser.phone || '').length >= 10;
+      const { results } = hasPhone
+        ? await env.DB.prepare(
+            `SELECT * FROM orders
+             WHERE (user_id = ? OR phone LIKE ?) AND status != 'Awaiting Payment'
+             ORDER BY id DESC LIMIT 30`
+          )
+            .bind(sessionUser.id, `%${sessionUser.phone}`)
+            .all()
+        : await env.DB.prepare(
+            `SELECT * FROM orders
+             WHERE user_id = ? AND status != 'Awaiting Payment'
+             ORDER BY id DESC LIMIT 30`
+          )
+            .bind(sessionUser.id)
+            .all();
       return Response.json({
         ok: true,
         orders: (results || []).map((row) => formatOrderResponse(row))
@@ -562,6 +629,13 @@ export async function onRequestGet({ request, env }) {
 
     let order = null;
     if (phone.length >= 10) {
+      const rl = await checkRateLimit(env.DB, `track:${getClientIp(request)}`, 20, 10 * 60 * 1000);
+      if (!rl.allowed) {
+        return Response.json(
+          { ok: false, error: `Too many tracking requests. Try again in ${rl.retryAfterSec}s.` },
+          { status: 429 }
+        );
+      }
       order = await env.DB.prepare(
         'SELECT * FROM orders WHERE order_code = ? AND phone LIKE ?'
       )
@@ -570,11 +644,16 @@ export async function onRequestGet({ request, env }) {
     } else {
       const sessionUser = await getSessionUser(request, env);
       if (sessionUser) {
-        order = await env.DB.prepare(
-          'SELECT * FROM orders WHERE order_code = ? AND (user_id = ? OR phone LIKE ?)'
-        )
-          .bind(orderCode, sessionUser.id, `%${sessionUser.phone}`)
-          .first();
+        const hasPhone = String(sessionUser.phone || '').length >= 10;
+        order = hasPhone
+          ? await env.DB.prepare(
+              'SELECT * FROM orders WHERE order_code = ? AND (user_id = ? OR phone LIKE ?)'
+            )
+              .bind(orderCode, sessionUser.id, `%${sessionUser.phone}`)
+              .first()
+          : await env.DB.prepare('SELECT * FROM orders WHERE order_code = ? AND user_id = ?')
+              .bind(orderCode, sessionUser.id)
+              .first();
       } else {
         return Response.json({ ok: false, error: 'Enter your 10-digit mobile number to track this order.' }, { status: 401 });
       }
@@ -678,7 +757,10 @@ export async function onRequestPost({ request, env }) {
     const rzpSignature = String(data.razorpay_signature || '').trim();
 
     // Fast path: finalize an already-drafted Razorpay order after client checkout handler succeeds
-    if (data.action !== 'create_razorpay_order' && rzpPaymentId && rzpOrderId && rzpSignature) {
+    if (data.action !== 'create_razorpay_order' && (rzpPaymentId || rzpOrderId || rzpSignature)) {
+      if (!rzpPaymentId || !rzpOrderId || !rzpSignature) {
+        return Response.json({ ok: false, error: 'Incomplete Razorpay payment verification details.' }, { status: 400 });
+      }
       if (!env.RAZORPAY_KEY_SECRET) {
         return Response.json({ ok: false, error: 'Razorpay verification secret missing.' }, { status: 500 });
       }
@@ -692,15 +774,30 @@ export async function onRequestPost({ request, env }) {
         return Response.json({ ok: false, error: 'Payment signature verification failed.' }, { status: 400 });
       }
 
+      // Prevent payment replay across different orders
+      const reused = await env.DB.prepare('SELECT * FROM orders WHERE razorpay_payment_id = ?')
+        .bind(rzpPaymentId)
+        .first();
+      if (reused) {
+        if (reused.razorpay_order_id === rzpOrderId && Number(reused.user_id) === Number(sessionUser.id)) {
+          return Response.json({ ok: true, order: formatOrderResponse(reused) }, { status: 200 });
+        }
+        return Response.json({ ok: false, error: 'This Razorpay payment has already been claimed.' }, { status: 409 });
+      }
+
       const finalizedExisting = await finalizePaidOrderByRzpOrderId(
         env,
         rzpOrderId,
         rzpPaymentId,
         rzpSignature
       );
-      if (finalizedExisting) {
-        return Response.json({ ok: true, order: formatOrderResponse(finalizedExisting) }, { status: 201 });
+      if (!finalizedExisting) {
+        return Response.json(
+          { ok: false, error: 'Order draft not found for this Razorpay Order ID.' },
+          { status: 400 }
+        );
       }
+      return Response.json({ ok: true, order: formatOrderResponse(finalizedExisting) }, { status: 201 });
     }
 
     const deliveryMode =

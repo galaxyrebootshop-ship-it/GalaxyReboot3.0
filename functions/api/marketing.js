@@ -11,29 +11,47 @@ async function signMarketingToken(secret) {
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function timingSafeStrEqual(a, b) {
+  const s1 = String(a || '');
+  const s2 = String(b || '');
+  if (!s1 || s1.length !== s2.length) return false;
+  let diff = 0;
+  for (let i = 0; i < s1.length; i += 1) diff |= s1.charCodeAt(i) ^ s2.charCodeAt(i);
+  return diff === 0;
+}
+
+function sanitizeHttpUrl(raw) {
+  const s = String(raw || '').trim().slice(0, 300);
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return '';
+  return `https://${s}`;
+}
+
 export async function isMarketingCookieAuthorized(request, env) {
   const cookieHeader = request.headers.get('Cookie') || '';
   const match = cookieHeader.match(/(?:^|;\s*)gr_marketing_session=([^;]+)/);
   if (!match) return false;
   const val = decodeURIComponent(match[1]);
-  if (env.MARKETING_SECRET && val === (await signMarketingToken(env.MARKETING_SECRET))) return true;
-  if (env.ADMIN_SECRET && val === (await signMarketingToken(env.ADMIN_SECRET))) return true;
+  if (env.MARKETING_SECRET && timingSafeStrEqual(val, await signMarketingToken(env.MARKETING_SECRET))) return true;
+  if (env.ADMIN_SECRET && timingSafeStrEqual(val, await signMarketingToken(env.ADMIN_SECRET))) return true;
   return false;
 }
 
 function isMarketingAuthorized(request, env) {
   const key = request.headers.get('x-marketing-key') || '';
   if (!key) return false;
-  if (env.MARKETING_SECRET && key === env.MARKETING_SECRET) return true;
-  if (env.ADMIN_SECRET && key === env.ADMIN_SECRET) return true;
+  if (env.MARKETING_SECRET && timingSafeStrEqual(key, env.MARKETING_SECRET)) return true;
+  if (env.ADMIN_SECRET && timingSafeStrEqual(key, env.ADMIN_SECRET)) return true;
   return false;
 }
 
 function randomCreatorPin() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rand = crypto.getRandomValues(new Uint8Array(6));
   let out = '';
   for (let i = 0; i < 6; i += 1) {
-    out += chars[Math.floor(Math.random() * chars.length)];
+    out += chars[rand[i] % chars.length];
   }
   return out;
 }
@@ -142,7 +160,7 @@ export async function onRequestPost({ request, env }) {
         platform,
         accountName,
         handle,
-        String(data.profile_url || '').slice(0, 300),
+        sanitizeHttpUrl(data.profile_url),
         String(data.followers_count || '').slice(0, 40),
         String(data.status || 'Active').slice(0, 30),
         String(data.notes || '').slice(0, 300),
@@ -166,7 +184,7 @@ export async function onRequestPost({ request, env }) {
         String(data.campaign_type || 'Reel / Short').slice(0, 40),
         String(data.status || 'Idea').slice(0, 30),
         String(data.scheduled_date || '').slice(0, 20),
-        String(data.target_url || '').slice(0, 300),
+        sanitizeHttpUrl(data.target_url),
         String(data.caption_notes || '').slice(0, 500),
         today
       )
@@ -207,9 +225,9 @@ export async function onRequestPost({ request, env }) {
         promoCode,
         String(data.phone || '').trim().slice(0, 20),
         String(data.email || '').trim().slice(0, 120),
-        String(data.instagram_url || '').trim().slice(0, 300),
-        String(data.facebook_url || '').trim().slice(0, 300),
-        String(data.youtube_url || '').trim().slice(0, 300),
+        sanitizeHttpUrl(data.instagram_url),
+        sanitizeHttpUrl(data.facebook_url),
+        sanitizeHttpUrl(data.youtube_url),
         creatorPin,
         String(data.creator_upi || '').trim().slice(0, 80),
         targetReferrals,
@@ -219,7 +237,7 @@ export async function onRequestPost({ request, env }) {
         String(data.payout_deal || '').slice(0, 80),
         String(data.deal_status || 'Outreach').slice(0, 30),
         String(data.deliverables || '').slice(0, 300),
-        String(data.post_link || '').slice(0, 300),
+        sanitizeHttpUrl(data.post_link),
         today
       )
       .run();
@@ -290,7 +308,7 @@ export async function onRequestPut({ request, env }) {
         platform,
         String(data.account_name || '').trim().slice(0, 80),
         String(data.handle || '').trim().slice(0, 80),
-        String(data.profile_url || '').slice(0, 300),
+        sanitizeHttpUrl(data.profile_url),
         String(data.followers_count || '').slice(0, 40),
         String(data.status || 'Active').slice(0, 30),
         String(data.notes || '').slice(0, 300),
@@ -312,7 +330,7 @@ export async function onRequestPut({ request, env }) {
         String(data.campaign_type || 'Reel / Short').slice(0, 40),
         String(data.status || 'Idea').slice(0, 30),
         String(data.scheduled_date || '').slice(0, 20),
-        String(data.target_url || '').slice(0, 300),
+        sanitizeHttpUrl(data.target_url),
         String(data.caption_notes || '').slice(0, 500),
         id
       )
@@ -347,9 +365,9 @@ export async function onRequestPut({ request, env }) {
         String(data.promo_code || '').trim().toUpperCase().slice(0, 30),
         String(data.phone || '').trim().slice(0, 20),
         String(data.email || '').trim().slice(0, 120),
-        String(data.instagram_url || '').trim().slice(0, 300),
-        String(data.facebook_url || '').trim().slice(0, 300),
-        String(data.youtube_url || '').trim().slice(0, 300),
+        sanitizeHttpUrl(data.instagram_url),
+        sanitizeHttpUrl(data.facebook_url),
+        sanitizeHttpUrl(data.youtube_url),
         String(data.creator_pin || '').trim().slice(0, 24),
         String(data.creator_pin || '').trim().slice(0, 24),
         String(data.creator_upi || '').trim().slice(0, 80),
@@ -360,7 +378,7 @@ export async function onRequestPut({ request, env }) {
         String(data.payout_deal || '').slice(0, 80),
         String(data.deal_status || 'Outreach').slice(0, 30),
         String(data.deliverables || '').slice(0, 300),
-        String(data.post_link || '').slice(0, 300),
+        sanitizeHttpUrl(data.post_link),
         id
       )
       .run();

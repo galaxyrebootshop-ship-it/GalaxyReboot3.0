@@ -20,18 +20,31 @@ export async function onRequestGet({ request, env }) {
     } catch {}
 
     let orders = [];
+    const hasPhone = String(user.phone || '').length >= 10;
     try {
-      const { results } = await env.DB.prepare(
-        `SELECT order_code, customer_name, phone, address, pincode, delivery_mode,
-                payment_method, payment_status, razorpay_payment_id, items_json, subtotal, shipping_fee,
-                installation_fee, total, status, tracking_id, notes, created_at
-         FROM orders
-         WHERE (user_id = ? OR phone LIKE ?) AND status != 'Awaiting Payment'
-         ORDER BY id DESC
-         LIMIT 50`
-      )
-        .bind(user.id, `%${user.phone}`)
-        .all();
+      const { results } = hasPhone
+        ? await env.DB.prepare(
+            `SELECT order_code, customer_name, phone, address, pincode, delivery_mode,
+                    payment_method, payment_status, razorpay_payment_id, items_json, subtotal, shipping_fee,
+                    installation_fee, total, status, tracking_id, notes, created_at
+             FROM orders
+             WHERE (user_id = ? OR phone LIKE ?) AND status != 'Awaiting Payment'
+             ORDER BY id DESC
+             LIMIT 50`
+          )
+            .bind(user.id, `%${user.phone}`)
+            .all()
+        : await env.DB.prepare(
+            `SELECT order_code, customer_name, phone, address, pincode, delivery_mode,
+                    payment_method, payment_status, razorpay_payment_id, items_json, subtotal, shipping_fee,
+                    installation_fee, total, status, tracking_id, notes, created_at
+             FROM orders
+             WHERE user_id = ? AND status != 'Awaiting Payment'
+             ORDER BY id DESC
+             LIMIT 50`
+          )
+            .bind(user.id)
+            .all();
       orders = (results || []).map((o) => {
         let items = [];
         try {
@@ -45,15 +58,25 @@ export async function onRequestGet({ request, env }) {
 
     let bookings = [];
     try {
-      const { results: bkRows } = await env.DB.prepare(
-        `SELECT booking_code, area, device_type, service_needed, visit_mode, preferred_date, preferred_slot, promo_code, status, created_at
-         FROM bookings
-         WHERE user_id = ? OR phone LIKE ?
-         ORDER BY id DESC
-         LIMIT 50`
-      )
-        .bind(user.id, `%${user.phone}`)
-        .all();
+      const { results: bkRows } = hasPhone
+        ? await env.DB.prepare(
+            `SELECT booking_code, area, device_type, service_needed, visit_mode, preferred_date, preferred_slot, promo_code, status, created_at
+             FROM bookings
+             WHERE user_id = ? OR phone LIKE ?
+             ORDER BY id DESC
+             LIMIT 50`
+          )
+            .bind(user.id, `%${user.phone}`)
+            .all()
+        : await env.DB.prepare(
+            `SELECT booking_code, area, device_type, service_needed, visit_mode, preferred_date, preferred_slot, promo_code, status, created_at
+             FROM bookings
+             WHERE user_id = ?
+             ORDER BY id DESC
+             LIMIT 50`
+          )
+            .bind(user.id)
+            .all();
       bookings = bkRows || [];
     } catch {}
 

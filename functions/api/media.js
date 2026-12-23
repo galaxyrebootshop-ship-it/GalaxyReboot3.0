@@ -29,7 +29,8 @@ export async function onRequestGet({ request, env }) {
       return new Response('Media not found', { status: 404 });
     }
 
-    if (Number(media.approved) !== 1) {
+    const isApproved = Number(media.approved) === 1;
+    if (!isApproved) {
       const isOwner = await isOwnerApiAuthorized(request, env);
       const seller = !isOwner ? await getSessionSeller(request, env) : null;
       const isOwningSeller = Boolean(seller && Number(seller.id) === Number(media.seller_id));
@@ -46,7 +47,11 @@ export async function onRequestGet({ request, env }) {
       mediaId: id,
       mimeType: media.mime_type,
       totalSize: media.total_size,
-      cacheControl: media.media_type === 'image' ? 'public, max-age=86400' : 'public, max-age=3600'
+      cacheControl: !isApproved
+        ? 'private, no-store'
+        : media.media_type === 'image'
+          ? 'public, max-age=86400'
+          : 'public, max-age=3600'
     });
   } catch (err) {
     return new Response(err.message || 'Media error', { status: 500 });

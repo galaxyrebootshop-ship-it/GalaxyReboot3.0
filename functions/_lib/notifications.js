@@ -41,7 +41,10 @@ const STARTER_PUNCHLINES = [
   }
 ];
 
+let notifTablesEnsured = false;
+
 export async function ensureNotificationTables(db) {
+  if (notifTablesEnsured) return;
   await db.prepare('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)').run();
 
   await db.prepare(`
@@ -112,6 +115,7 @@ export async function ensureNotificationTables(db) {
   await db
     .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('punchline_last_auto_at', '')")
     .run();
+  notifTablesEnsured = true;
 }
 
 export async function getPunchlineSettings(db) {

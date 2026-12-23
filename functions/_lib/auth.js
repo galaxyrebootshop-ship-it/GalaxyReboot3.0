@@ -71,7 +71,10 @@ export async function verifyPassword(password, storedHash) {
   return timingSafeEqual(derivedHex, expectedHex);
 }
 
+let authTablesEnsured = false;
+
 export async function ensureAuthTables(db) {
+  if (authTablesEnsured) return;
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -137,6 +140,7 @@ export async function ensureAuthTables(db) {
       created_at TEXT NOT NULL
     )
   `).run();
+  authTablesEnsured = true;
 }
 
 export async function recordCustomerLoginEvent(db, request, { userId, name, phone, eventType = 'login', otpUsed = false }) {

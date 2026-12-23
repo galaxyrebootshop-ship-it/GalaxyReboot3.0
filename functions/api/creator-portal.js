@@ -3,6 +3,7 @@
 
 import { hashPassword, normalizePhone, verifyPassword } from '../_lib/auth.js';
 import { ensureMarketingAndReferralTables } from '../_lib/promo.js';
+import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 
 const CREATOR_COOKIE = 'gr_creator_session';
 
@@ -28,7 +29,8 @@ function buildCreatorCookie(request, token, maxAgeSeconds) {
 function sanitizeSocialUrl(raw) {
   const s = String(raw || '').trim().slice(0, 300);
   if (!s) return '';
-  if (s.startsWith('https://') || s.startsWith('http://')) return s;
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return '';
   return `https://${s}`;
 }
 
@@ -247,10 +249,14 @@ export async function onRequestPost({ request, env }) {
       if (!videoId || chunkIndex < 0 || !dataBase64 || dataBase64.length > 500000) {
         return Response.json({ ok: false, error: 'Invalid video chunk.' }, { status: 400 });
       }
-      const owned = await env.DB.prepare('SELECT id FROM creator_videos WHERE id = ? AND creator_deal_id = ?')
+      const owned = await env.DB.prepare('SELECT id, total_size FROM creator_videos WHERE id = ? AND creator_deal_id = ?')
         .bind(videoId, deal.id)
         .first();
       if (!owned) return Response.json({ ok: false, error: 'Video not found.' }, { status: 404 });
+      const maxChunks = Math.max(1, Math.ceil((Number(owned.total_size) || 12 * 1024 * 1024) / 262144) + 2);
+      if (!Number.isInteger(chunkIndex) || chunkIndex >= maxChunks) {
+        return Response.json({ ok: false, error: 'Chunk index out of range.' }, { status: 400 });
+      }
 
       await env.DB.prepare(
         'INSERT OR REPLACE INTO creator_video_chunks (video_id, chunk_index, data_base64) VALUES (?, ?, ?)'
@@ -267,10 +273,14 @@ export async function onRequestPost({ request, env }) {
       const deal = await getSessionCreator(request, env.DB);
       if (!deal) return Response.json({ ok: false, error: 'Please sign in first.' }, { status: 401 });
       const videoId = Number(body.video_id);
-      const owned = await env.DB.prepare('SELECT id FROM creator_videos WHERE id = ? AND creator_deal_id = ?')
+      const owned = await env.DB.prepare('SELECT id, total_size FROM creator_videos WHERE id = ? AND creator_deal_id = ?')
         .bind(videoId, deal.id)
         .first();
       if (!owned) return Response.json({ ok: false, error: 'Video not found.' }, { status: 404 });
+      const maxChunks = Math.max(1, Math.ceil((Number(owned.total_size) || 12 * 1024 * 1024) / 262144) + 2);
+      if (!Number.isInteger(chunkIndex) || chunkIndex >= maxChunks) {
+        return Response.json({ ok: false, error: 'Chunk index out of range.' }, { status: 400 });
+      }
 
       await env.DB.prepare('DELETE FROM creator_video_chunks WHERE video_id = ?').bind(videoId).run();
       await env.DB.prepare('DELETE FROM creator_videos WHERE id = ? AND creator_deal_id = ?').bind(videoId, deal.id).run();
@@ -411,6 +421,13 @@ export async function onRequestPost({ request, env }) {
       return Response.json(
         { ok: false, error: 'Enter your Mobile Number / Email / Referral Code and Password.' },
         { status: 400 }
+      );
+    }
+    const rl = await checkRateLimit(env.DB, `creator_login:${getClientIp(request)}:${rawId.toLowerCase().slice(0, 40)}`, 12, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return Response.json(
+        { ok: false, error: `Too many login attempts. Try again in ${rl.retryAfterSec}s.` },
+        { status: 429 }
       );
     }
 

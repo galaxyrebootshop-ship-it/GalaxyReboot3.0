@@ -43,6 +43,9 @@ export async function onRequestPut({ request, env }) {
     if (!seller) {
       return Response.json({ ok: false, error: 'Please log in as a seller first.' }, { status: 401 });
     }
+    if (seller.status === 'Suspended') {
+      return Response.json({ ok: false, error: 'Your seller account is suspended.' }, { status: 403 });
+    }
 
     const body = await request.json().catch(() => ({}));
     const email = String(body.email ?? seller.email ?? '').trim().slice(0, 120);

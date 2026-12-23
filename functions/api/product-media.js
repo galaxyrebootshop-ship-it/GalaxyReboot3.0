@@ -170,10 +170,14 @@ export async function onRequestPost({ request, env }) {
         return Response.json({ ok: false, error: 'Invalid video chunk.' }, { status: 400 });
       }
 
-      const mediaRow = await env.DB.prepare('SELECT id, product_id FROM product_media WHERE id = ?')
+      const mediaRow = await env.DB.prepare('SELECT id, product_id, total_size FROM product_media WHERE id = ?')
         .bind(mediaId)
         .first();
       if (!mediaRow) return Response.json({ ok: false, error: 'Media record not found.' }, { status: 404 });
+      const maxChunks = Math.max(1, Math.ceil((Number(mediaRow.total_size) || MAX_VIDEO_BYTES) / 262144) + 2);
+      if (!Number.isInteger(chunkIndex) || chunkIndex >= maxChunks) {
+        return Response.json({ ok: false, error: 'Chunk index out of range.' }, { status: 400 });
+      }
 
       const auth = await authorizeProductEditor(request, env, mediaRow.product_id);
       if (!auth.ok) return Response.json({ ok: false, error: auth.error }, { status: auth.status });

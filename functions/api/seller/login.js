@@ -12,6 +12,7 @@ import {
   normalizePhone,
   verifyPassword
 } from '../../_lib/seller-auth.js';
+import { checkRateLimit, getClientIp } from '../../_lib/rate-limit.js';
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -25,6 +26,13 @@ export async function onRequestPost({ request, env }) {
 
     if (!phone || phone.length < 10) {
       return Response.json({ ok: false, error: 'Enter a valid 10-digit mobile number.' }, { status: 400 });
+    }
+    const rl = await checkRateLimit(env.DB, `seller_login:${getClientIp(request)}:${phone}`, 12, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return Response.json(
+        { ok: false, error: `Too many login attempts. Try again in ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
     }
     if (!password) {
       return Response.json({ ok: false, error: 'Password is required.' }, { status: 400 });

@@ -460,41 +460,40 @@
       listBox.innerHTML = '';
       if (!events.length) {
         listBox.textContent = 'No referrals tracked under your code yet. Share your link in your Reels/Videos to see live activity here!';
-        return;
+      } else {
+        events.forEach((ev) => {
+          const card = document.createElement('article');
+          card.className = 'creator-card';
+          const top = document.createElement('div');
+          top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
+          const b1 = document.createElement('span'); b1.className = 'badge-soft';
+          const typeMap = { order: 'Store Order', booking: 'Service Booking', link_visit: 'Link Visit', code_applied: 'Code Checked' };
+          b1.textContent = typeMap[ev.event_type] || ev.event_type;
+          const b2 = document.createElement('span'); b2.className = 'badge-soft';
+          b2.style.color = ev.status === 'Paid' ? '#6ee7b7' : (ev.status === 'Cancelled' ? '#fca5a5' : '#7dd3fc');
+          b2.textContent = ev.status;
+          top.append(b1, b2);
+
+          const title = document.createElement('strong');
+          title.textContent = ev.ref_code_id ? `${ev.ref_code_id} • ${ev.customer_label || 'Customer'}` : (ev.customer_label || 'Website Visitor');
+
+          const meta = document.createElement('div');
+          meta.style.cssText = 'font-size:0.82rem; color:var(--text-secondary);';
+          meta.textContent = `${ev.created_at}${ev.gross_amount ? ` • Order Value: ₹${ev.gross_amount}` : ''}`;
+
+          const earn = document.createElement('div');
+          earn.style.cssText = 'font-size:0.86rem; font-weight:700; color:#6ee7b7;';
+          earn.textContent =
+            ev.status === 'Cancelled'
+              ? '₹0 (Order/Booking Cancelled)'
+              : ev.reward_amount > 0
+                ? `Your Reward: +₹${ev.reward_amount}${ev.payout_ref ? ` (Paid • UTR: ${ev.payout_ref})` : ''}`
+                : 'Engagement tracked';
+
+          card.append(top, title, meta, earn);
+          listBox.appendChild(card);
+        });
       }
-
-      events.forEach((ev) => {
-        const card = document.createElement('article');
-        card.className = 'creator-card';
-        const top = document.createElement('div');
-        top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.gap = '6px';
-        const b1 = document.createElement('span'); b1.className = 'badge-soft';
-        const typeMap = { order: 'Store Order', booking: 'Service Booking', link_visit: 'Link Visit', code_applied: 'Code Checked' };
-        b1.textContent = typeMap[ev.event_type] || ev.event_type;
-        const b2 = document.createElement('span'); b2.className = 'badge-soft';
-        b2.style.color = ev.status === 'Paid' ? '#6ee7b7' : (ev.status === 'Cancelled' ? '#fca5a5' : '#7dd3fc');
-        b2.textContent = ev.status;
-        top.append(b1, b2);
-
-        const title = document.createElement('strong');
-        title.textContent = ev.ref_code_id ? `${ev.ref_code_id} • ${ev.customer_label || 'Customer'}` : (ev.customer_label || 'Website Visitor');
-
-        const meta = document.createElement('div');
-        meta.style.cssText = 'font-size:0.82rem; color:var(--text-secondary);';
-        meta.textContent = `${ev.created_at}${ev.gross_amount ? ` • Order Value: ₹${ev.gross_amount}` : ''}`;
-
-        const earn = document.createElement('div');
-        earn.style.cssText = 'font-size:0.86rem; font-weight:700; color:#6ee7b7;';
-        earn.textContent =
-          ev.status === 'Cancelled'
-            ? '₹0 (Order/Booking Cancelled)'
-            : ev.reward_amount > 0
-              ? `Your Reward: +₹${ev.reward_amount}${ev.payout_ref ? ` (Paid • UTR: ${ev.payout_ref})` : ''}`
-              : 'Engagement tracked';
-
-        card.append(top, title, meta, earn);
-        listBox.appendChild(card);
-      });
 
       renderCreatorVideos(data.videos || []);
     }
