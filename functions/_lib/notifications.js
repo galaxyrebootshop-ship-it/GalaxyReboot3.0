@@ -150,6 +150,20 @@ export async function dispatchPushToAudience(env, { audience, userId = null, pho
         "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE audience = 'customer'"
       ).all();
       rows = results || [];
+    } else if (audience === 'technician') {
+      if (userId) {
+        const { results } = await env.DB.prepare(
+          "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE audience = 'technician' AND user_id = ?"
+        )
+          .bind(userId)
+          .all();
+        rows = results || [];
+      } else {
+        const { results } = await env.DB.prepare(
+          "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE audience = 'technician'"
+        ).all();
+        rows = results || [];
+      }
     } else if (audience === 'customer') {
       const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
       if (userId && cleanPhone) {

@@ -8,6 +8,7 @@ import {
   triggerNextPunchlineBroadcast
 } from '../_lib/notifications.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
+import { getSessionTechnician } from '../_lib/technician-auth.js';
 import { getOrCreateVapidKeys } from '../_lib/webpush.js';
 
 export async function onRequestGet(context) {
@@ -21,6 +22,19 @@ export async function onRequestGet(context) {
     if (action === 'vapid_key') {
       const keys = await getOrCreateVapidKeys(env.DB, env);
       return Response.json({ ok: true, publicKey: keys.publicKey });
+    }
+
+    if (scope === 'technician') {
+      const tech = await getSessionTechnician(request, env);
+      if (!tech) {
+        return Response.json({ ok: false, error: 'Technician login required.' }, { status: 401 });
+      }
+      const { results: techNotifs } = await env.DB.prepare(
+        "SELECT * FROM notifications WHERE audience = 'technician' AND user_id = ? ORDER BY id DESC LIMIT 40"
+      )
+        .bind(tech.id)
+        .all();
+      return Response.json({ ok: true, notifications: techNotifs || [] });
     }
 
     if (scope === 'owner') {
@@ -112,14 +126,23 @@ export async function onRequestPost({ request, env }) {
         return Response.json({ ok: false, error: 'Invalid push subscription object.' }, { status: 400 });
       }
 
-      const requestedAudience = data.audience === 'owner' ? 'owner' : 'customer';
+      let requestedAudience = 'customer';
+      if (data.audience === 'owner') requestedAudience = 'owner';
+      else if (data.audience === 'technician') requestedAudience = 'technician';
+
       if (requestedAudience === 'owner' && !(await isOwnerApiAuthorized(request, env))) {
         return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
       }
 
+      const techUser = requestedAudience === 'technician' ? await getSessionTechnician(request, env) : null;
+      if (requestedAudience === 'technician' && !techUser) {
+        return Response.json({ ok: false, error: 'Technician login required.' }, { status: 401 });
+      }
+
       const sessionUser = requestedAudience === 'customer' ? await getSessionUser(request, env) : null;
       // Never accept unauthenticated phone numbers from client; only bind verified session phone
-      const phone = sessionUser?.phone || '';
+      const phone = sessionUser?.phone || techUser?.phone || '';
+      const boundUserId = requestedAudience === 'technician' ? techUser.id : sessionUser?.id || null;
       const ua = String(request.headers.get('User-Agent') || '').slice(0, 180);
       const nowIso = new Date().toISOString();
 
@@ -135,7 +158,7 @@ export async function onRequestPost({ request, env }) {
            user_agent = excluded.user_agent,
            updated_at = excluded.updated_at`
       )
-        .bind(requestedAudience, sessionUser?.id || null, phone, endpoint, p256dh, auth, ua, nowIso, nowIso)
+        .bind(requestedAudience, boundUserId, phone, endpoint, p256dh, auth, ua, nowIso, nowIso)
         .run();
 
       return Response.json({ ok: true, audience: requestedAudience });
@@ -169,7 +192,20 @@ export async function onRequestPost({ request, env }) {
     if (action === 'mark_read') {
       const scope = data.scope === 'owner' ? 'owner' : 'customer';
       const id = Number(data.id || 0);
-      if (scope === 'owner') {
+      if (scope === 'technician') {
+      const tech = await getSessionTechnician(request, env);
+      if (!tech) {
+        return Response.json({ ok: false, error: 'Technician login required.' }, { status: 401 });
+      }
+      const { results: techNotifs } = await env.DB.prepare(
+        "SELECT * FROM notifications WHERE audience = 'technician' AND user_id = ? ORDER BY id DESC LIMIT 40"
+      )
+        .bind(tech.id)
+        .all();
+      return Response.json({ ok: true, notifications: techNotifs || [] });
+    }
+
+    if (scope === 'owner') {
         if (!(await isOwnerApiAuthorized(request, env))) {
           return Response.json({ ok: false, error: 'Owner authorization required.' }, { status: 401 });
         }

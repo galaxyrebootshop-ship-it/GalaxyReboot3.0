@@ -96,6 +96,7 @@
         <button type="button" class="tab-btn" data-pane="notifications">Alerts &amp; Punch Lines</button>
         <button type="button" class="tab-btn" data-pane="customers">Customers &amp; Logins</button>
         <button type="button" class="tab-btn" data-pane="sellers">Shop Owners &amp; Payouts</button>
+        <button type="button" class="tab-btn" data-pane="technicians">Technicians, Kits &amp; Supply</button>
         <button type="button" class="tab-btn" data-pane="reviews">Customer Reviews</button>
       </div>
 
@@ -291,6 +292,99 @@
         <div id="admin-sellers-list" class="admin-grid" style="margin-bottom:28px;"></div>
         <h3 style="font-family:var(--font-display);margin-bottom:12px;">Partner Commission &amp; Payout Ledger</h3>
         <div id="admin-payouts-list" class="admin-grid"></div>
+      </section>
+
+      <!-- Pane 5B: Certified Technicians, Hybrid Toolkit, Cash Remittance & Supply Shop -->
+      <section id="pane-technicians" class="hidden">
+        <div class="courier-rule-banner" id="tech-bridge-banner" style="margin-bottom:16px;">
+          Checking masked calling bridge &amp; technician network status...
+        </div>
+
+        <!-- Toolkit Config (Editable Price, 75%/25% Split & Photo) -->
+        <form id="toolkit-config-form" class="booking-card" style="margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="font-family:var(--font-display);">Starter Servicing Toolkit Settings (Hybrid 70–80% Prepaid / 20–30% After Start)</h3>
+              <div style="font-size:0.82rem;color:var(--text-muted);">Set or change the toolkit price, prepaid %, contents &amp; photo anytime — updates live on /technician/</div>
+            </div>
+            <a href="/technician/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Open Technician App ↗</a>
+          </div>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="tk-name">Toolkit Package Name</label>
+              <input type="text" id="tk-name" placeholder="Galaxy Reboot Pro Servicing Toolkit" required />
+            </div>
+            <div class="field">
+              <label for="tk-price">Total Toolkit Price (₹ — set 0 if TBA)</label>
+              <input type="number" id="tk-price" min="0" step="50" value="0" />
+            </div>
+          </div>
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="tk-upfront-pct">Prepaid Upfront % (Recommended: 75%)</label>
+              <input type="number" id="tk-upfront-pct" min="50" max="90" value="75" />
+            </div>
+            <div class="field">
+              <label for="tk-photo-file">Upload Toolkit Package Photo (Anytime)</label>
+              <input type="file" id="tk-photo-file" accept="image/*" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="tk-note">Pricing Note (Shown when price is 0 / TBA)</label>
+            <input type="text" id="tk-note" placeholder="Final kit price &amp; photo will be confirmed by Owner Studio" />
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="tk-contents">Included Tools List (One item per line)</label>
+            <textarea id="tk-contents" rows="3"></textarea>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;">
+            <img id="tk-photo-preview" src="../assets/logo.png" alt="Toolkit Preview" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);" />
+            <div id="tk-split-preview" style="font-size:0.84rem;color:var(--brand-cyan);flex:1;"></div>
+            <button type="submit" class="btn btn-primary btn-sm">Save Toolkit Settings</button>
+          </div>
+        </form>
+
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">Certified Technicians (Docs Verification, Kits &amp; Commission)</h3>
+        <div id="admin-technicians-list" class="admin-grid" style="margin-bottom:28px;"></div>
+
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">Service Cash Remittance &amp; Weekly/Monthly Payout Ledger</h3>
+        <div id="admin-tech-ledger-list" class="admin-grid" style="margin-bottom:28px;"></div>
+
+        <!-- Internal Technician Supply Shop CRUD -->
+        <form id="supply-item-form" class="booking-card" style="margin-bottom:18px;">
+          <h3 style="font-family:var(--font-display);margin-bottom:6px;">Internal Technician Supply Shop (Thermal Paste, Tools &amp; Spares)</h3>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">Add replacement tools or consumables technicians can reorder directly from Galaxy Reboot inside /technician/.</p>
+          <input type="hidden" id="sup-id" />
+          <div class="form-grid two-col">
+            <div class="field"><label for="sup-name">Item Name</label><input id="sup-name" type="text" placeholder="e.g. Arctic Thermal Paste 4g" required /></div>
+            <div class="field">
+              <label for="sup-cat">Category</label>
+              <select id="sup-cat">
+                <option value="Consumables">Consumables</option>
+                <option value="Hand Tools">Hand Tools</option>
+                <option value="Cleaning Tools">Cleaning Tools</option>
+                <option value="Spares">Spares</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid three-col" style="margin-top:10px;">
+            <div class="field"><label for="sup-price">Price (₹)</label><input id="sup-price" type="number" min="1" required /></div>
+            <div class="field"><label for="sup-stock">Stock</label><input id="sup-stock" type="number" min="0" value="20" required /></div>
+            <div class="field"><label for="sup-unit">Pack / Unit Label</label><input id="sup-unit" type="text" placeholder="e.g. 1 Syringe" /></div>
+          </div>
+          <div class="field" style="margin-top:10px;"><label for="sup-desc">Description</label><input id="sup-desc" type="text" placeholder="Short description for technicians" /></div>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button type="submit" class="btn btn-primary btn-sm" id="sup-save-btn">Add Supply Item</button>
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="sup-cancel-btn">Cancel Edit</button>
+          </div>
+        </form>
+        <div id="admin-supply-items-list" class="admin-grid" style="margin-bottom:24px;"></div>
+
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">Technician Supply Restock Orders</h3>
+        <div id="admin-supply-orders-list" class="admin-grid" style="margin-bottom:28px;"></div>
+
+        <h3 style="font-family:var(--font-display);margin-bottom:12px;">West Bengal &amp; India PIN Coverage Waitlist Demand</h3>
+        <div id="admin-waitlist-list" class="admin-grid"></div>
       </section>
 
       <!-- Pane 6: Reviews -->
@@ -553,7 +647,7 @@
       document.querySelectorAll('.admin-tabs .tab-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.pane === paneName);
       });
-      ['products', 'orders', 'bookings', 'notifications', 'customers', 'sellers', 'reviews'].forEach((pane) => {
+      ['products', 'orders', 'bookings', 'notifications', 'customers', 'sellers', 'technicians', 'reviews'].forEach((pane) => {
         const el = document.getElementById(`pane-${pane}`);
         if (el) el.classList.toggle('hidden', pane !== paneName);
       });
@@ -1092,10 +1186,16 @@
       renderOrdersAdmin();
     }
 
-    // Service Bookings Admin
+    // Service Bookings Admin (with Technician Dispatch, Dual OTP View & Part Quotes)
+    let cachedApprovedTechs = [];
+
     async function loadBookingsAdmin() {
       const container = document.getElementById('admin-bookings-list');
-      const data = await apiFetch('/api/bookings');
+      const [data, techData] = await Promise.all([
+        apiFetch('/api/bookings'),
+        apiFetch('/api/technicians').catch(() => ({ technicians: [] }))
+      ]);
+      cachedApprovedTechs = (techData.technicians || []).filter((t) => t.status === 'Approved');
       container.innerHTML = '';
       if (!data.bookings || data.bookings.length === 0) {
         container.textContent = 'No service bookings saved yet.';
@@ -1108,8 +1208,9 @@
         const head = document.createElement('div');
         head.style.display = 'flex';
         head.style.justifyContent = 'space-between';
+        head.style.gap = '6px';
         const code = document.createElement('strong');
-        code.textContent = `${b.booking_code} • ${b.area}`;
+        code.textContent = `${b.booking_code} • ${b.area}${b.customer_pincode ? ` (${b.customer_pincode})` : ''}`;
         const date = document.createElement('span');
         date.style.fontSize = '0.78rem';
         date.style.color = 'var(--text-muted)';
@@ -1128,15 +1229,78 @@
         const sched = document.createElement('div');
         sched.style.fontSize = '0.8rem';
         sched.style.color = 'var(--text-secondary)';
-        sched.textContent = `Schedule: ${b.preferred_date || 'Any date'} • ${b.preferred_slot || 'Earliest'}${b.promo_code ? ` • Code: ${b.promo_code}` : ''}`;
+        sched.textContent = `Schedule: ${b.preferred_date || 'Any date'} • ${b.preferred_slot || 'Earliest'}${b.district ? ` • ${b.district}` : ''}${b.promo_code ? ` • Code: ${b.promo_code}` : ''}`;
+
+        const otpPay = document.createElement('div');
+        otpPay.style.fontSize = '0.78rem';
+        otpPay.style.color = '#6ee7b7';
+        otpPay.textContent = `Dispatch: ${b.dispatch_status || 'Unassigned'}${b.assigned_technician_name ? ` (${b.assigned_technician_name})` : ''} • Pay: ${b.payment_mode || 'Online'} (${b.payment_status || 'Pending'})${b.service_amount ? ` ₹${b.service_amount}` : ''}${b.start_otp ? ` • OTPs: Start ${b.start_otp} / Done ${b.complete_otp}` : ''}`;
 
         const extra = document.createElement('div');
         extra.style.fontSize = '0.8rem';
         extra.style.color = 'var(--text-muted)';
         extra.textContent = [b.notes, b.courier_details].filter(Boolean).join(' | ') || 'No extra notes';
 
+        // Technician Assignment Row
+        const assignRow = document.createElement('div');
+        assignRow.style.display = 'flex';
+        assignRow.style.gap = '6px';
+        assignRow.style.flexWrap = 'wrap';
+        const techSel = document.createElement('select');
+        techSel.style.flex = '1';
+        techSel.style.padding = '7px 10px';
+        techSel.style.borderRadius = '8px';
+        techSel.style.background = 'var(--bg-surface)';
+        techSel.style.color = 'var(--text-primary)';
+        techSel.style.border = '1px solid var(--border-subtle)';
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = cachedApprovedTechs.length
+          ? (b.assigned_technician_name ? `Assigned: ${b.assigned_technician_name}` : 'Assign Approved Technician...')
+          : 'No Approved Technicians Yet';
+        techSel.appendChild(defOpt);
+        cachedApprovedTechs.forEach((t) => {
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = `${t.full_name} (${t.district} • ${t.primary_pincode})`;
+          if (Number(b.assigned_technician_id) === Number(t.id)) opt.selected = true;
+          techSel.appendChild(opt);
+        });
+        const assignBtn = document.createElement('button');
+        assignBtn.type = 'button';
+        assignBtn.className = 'btn btn-ghost btn-sm';
+        assignBtn.textContent = 'Assign & Alert';
+        assignBtn.addEventListener('click', async () => {
+          if (!techSel.value) return showToast('Select an approved technician first.');
+          try {
+            await apiFetch('/api/technicians', {
+              method: 'PUT',
+              body: JSON.stringify({
+                action: 'assign_booking',
+                booking_id: b.id,
+                technician_id: Number(techSel.value)
+              })
+            });
+            showToast(`Assigned ${b.booking_code} and sent push alert!`);
+            loadBookingsAdmin();
+            loadTechniciansAdmin();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        assignRow.append(techSel, assignBtn);
+
+        const quotesDiv = document.createElement('div');
+        if (b.quotes && b.quotes.length) {
+          quotesDiv.style.fontSize = '0.78rem';
+          quotesDiv.style.color = '#fcd34d';
+          quotesDiv.textContent = b.quotes
+            .map((q) => `Part Quote ${q.quote_code}: ${q.part_name} (Part ₹${q.part_price} + Fit ₹${q.labor_price} = ₹${q.total_amount} • ${q.status})`)
+            .join(' | ');
+        }
+
         const statusSel = document.createElement('select');
-        ['New', 'Scheduled', 'Completed', 'Cancelled'].forEach((st) => {
+        ['New', 'Scheduled', 'In Progress', 'Completed', 'Cancelled'].forEach((st) => {
           const opt = document.createElement('option');
           opt.value = st;
           opt.textContent = `Booking: ${st}`;
@@ -1176,7 +1340,9 @@
         });
 
         actions.append(saveBtn, delBtn);
-        card.append(head, cust, svc, sched, extra, statusSel, actions);
+        card.append(head, cust, svc, sched, otpPay, extra, assignRow);
+        if (b.quotes && b.quotes.length) card.appendChild(quotesDiv);
+        card.append(statusSel, actions);
         container.appendChild(card);
       });
     }
@@ -2005,7 +2171,469 @@
       loadNotificationsAdmin().catch(() => {});
       loadCustomersAdmin().catch(() => {});
       loadSellersAdmin().catch(() => {});
+      loadTechniciansAdmin().catch(() => {});
       loadReviewsAdmin().catch(() => {});
+    }
+
+    // Certified Technicians, Hybrid Toolkit, Cash Remittance & Supply Shop Admin
+    function updateToolkitSplitPreview() {
+      const price = Math.max(0, Math.round(Number(document.getElementById('tk-price')?.value || 0)));
+      const pct = Math.min(90, Math.max(50, Math.round(Number(document.getElementById('tk-upfront-pct')?.value || 75))));
+      const up = Math.round((price * pct) / 100);
+      const post = Math.max(0, price - up);
+      const el = document.getElementById('tk-split-preview');
+      if (el) {
+        el.textContent = price > 0
+          ? `Hybrid Split: ${pct}% Prepaid Now = ₹${up.toLocaleString('en-IN')} • ${100 - pct}% After Start = ₹${post.toLocaleString('en-IN')} (deducted from payouts)`
+          : `Price set to TBA (₹0) • Split rule saved as ${pct}% Prepaid / ${100 - pct}% After Start`;
+      }
+    }
+    document.getElementById('tk-price')?.addEventListener('input', updateToolkitSplitPreview);
+    document.getElementById('tk-upfront-pct')?.addEventListener('input', updateToolkitSplitPreview);
+
+    document.getElementById('tk-photo-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        showToast('Uploading toolkit photo...');
+        const dataUrl = await window.GRMediaUploader.compressImageToDataUrl(file, 1000, 0.8);
+        const up = await apiFetch('/api/technician/doc', {
+          method: 'POST',
+          body: JSON.stringify({ doc_type: 'kit_banner', data_url: dataUrl })
+        });
+        const img = document.getElementById('tk-photo-preview');
+        if (img && up.url) img.src = up.url;
+        showToast('Toolkit photo saved!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('toolkit-config-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const contents = (document.getElementById('tk-contents').value || '')
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        await apiFetch('/api/technicians', {
+          method: 'PUT',
+          body: JSON.stringify({
+            action: 'update_toolkit_config',
+            package_name: document.getElementById('tk-name').value.trim(),
+            price: Number(document.getElementById('tk-price').value || 0),
+            upfront_pct: Number(document.getElementById('tk-upfront-pct').value || 75),
+            price_note: document.getElementById('tk-note').value.trim(),
+            contents
+          })
+        });
+        showToast('Toolkit price & hybrid terms updated live!');
+        loadTechniciansAdmin();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('sup-cancel-btn')?.addEventListener('click', () => {
+      document.getElementById('supply-item-form').reset();
+      document.getElementById('sup-id').value = '';
+      document.getElementById('sup-save-btn').textContent = 'Add Supply Item';
+      document.getElementById('sup-cancel-btn').classList.add('hidden');
+    });
+
+    document.getElementById('supply-item-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const id = Number(document.getElementById('sup-id').value || 0);
+        await apiFetch('/api/technicians', {
+          method: 'PUT',
+          body: JSON.stringify({
+            action: 'save_supply_item',
+            id: id || undefined,
+            name: document.getElementById('sup-name').value.trim(),
+            category: document.getElementById('sup-cat').value,
+            price: Number(document.getElementById('sup-price').value || 0),
+            stock: Number(document.getElementById('sup-stock').value || 0),
+            unit_label: document.getElementById('sup-unit').value.trim(),
+            description: document.getElementById('sup-desc').value.trim()
+          })
+        });
+        document.getElementById('sup-cancel-btn').click();
+        showToast(id ? 'Supply item updated!' : 'Supply item added!');
+        loadTechniciansAdmin();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    async function loadTechniciansAdmin() {
+      const data = await apiFetch('/api/technicians');
+      const bridgeBanner = document.getElementById('tech-bridge-banner');
+      if (bridgeBanner) {
+        bridgeBanner.textContent = data.callBridgeConfigured
+          ? `Masked Carrier Call Bridge Active (Exotel/Twilio) • ${(data.technicians || []).length} registered technician(s) • Direct numbers strictly masked.`
+          : `Privacy Masking Active (In-App Location Chat + Web Push + Owner Desk Relay) • Add EXOTEL_* or TWILIO_* secrets in Cloudflare to enable carrier virtual-number call bridging. Registered technicians: ${(data.technicians || []).length}.`;
+      }
+
+      // Fill Toolkit Config Form
+      const tk = data.toolkit || {};
+      if (document.getElementById('tk-name')) {
+        document.getElementById('tk-name').value = tk.package_name || '';
+        document.getElementById('tk-price').value = tk.price || 0;
+        document.getElementById('tk-upfront-pct').value = tk.upfront_pct || 75;
+        document.getElementById('tk-note').value = tk.price_note || '';
+        document.getElementById('tk-contents').value = (tk.contents || []).join('\n');
+        const img = document.getElementById('tk-photo-preview');
+        if (img && tk.image_url) img.src = tk.image_url;
+        updateToolkitSplitPreview();
+      }
+
+      // Technicians Directory
+      const techBox = document.getElementById('admin-technicians-list');
+      techBox.innerHTML = '';
+      const techs = data.technicians || [];
+      if (!techs.length) {
+        techBox.textContent = 'No certified technicians registered yet. Share /technician/ across West Bengal to onboard skilled repair partners.';
+      } else {
+        techs.forEach((t) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+
+          const top = document.createElement('div');
+          top.style.display = 'flex'; top.style.alignItems = 'center'; top.style.gap = '10px';
+          const av = document.createElement('img');
+          av.src = t.profile_photo_url || '../assets/logo.png';
+          av.alt = t.full_name;
+          av.style.width = '46px'; av.style.height = '46px'; av.style.borderRadius = '50%'; av.style.objectFit = 'cover';
+          const heading = document.createElement('div');
+          heading.style.flex = '1';
+          heading.innerHTML = `<strong>${escapeHtml(t.full_name)}</strong><div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(t.qualification)} • ${t.experience_years} yrs</div>`;
+          const badge = document.createElement('span');
+          badge.className = 'badge-soft';
+          badge.style.color = t.status === 'Approved' ? '#6ee7b7' : (t.status === 'Suspended' ? '#fca5a5' : '#fcd34d');
+          badge.textContent = t.status;
+          top.append(av, heading, badge);
+
+          const info = document.createElement('div');
+          info.style.fontSize = '0.82rem'; info.style.color = 'var(--text-secondary)';
+          info.textContent = `${t.phone} • ${t.district} (${t.base_area}) • PINs: ${t.service_pincodes || t.primary_pincode}${t.district_wide ? ' [District-Wide]' : ''}`;
+
+          const kitInfo = document.createElement('div');
+          kitInfo.style.fontSize = '0.8rem'; kitInfo.style.color = 'var(--brand-cyan)';
+          kitInfo.textContent = t.tool_mode === 'kit_hybrid'
+            ? `Toolkit (${t.kit_upfront_pct}%/${100 - t.kit_upfront_pct}%): ${t.kit_payment_status} • Paid ₹${t.kit_upfront_paid} / Balance ₹${t.kit_balance_due}`
+            : 'Tools: Has Own Tools';
+
+          const statsLine = document.createElement('div');
+          statsLine.style.fontSize = '0.79rem'; statsLine.style.color = '#6ee7b7';
+          statsLine.textContent = `Jobs Done: ${t.stats?.completed || 0} • Unpaid Net: ₹${t.stats?.unpaidNet || 0} • Cash Pending Remit: ₹${t.stats?.cashToRemit || 0} • UPI: ${t.upi_id || 'Not set'}`;
+
+          const docRow = document.createElement('div');
+          docRow.style.display = 'flex'; docRow.style.gap = '6px'; docRow.style.flexWrap = 'wrap';
+          if (t.certificate_doc_id) {
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button'; cBtn.className = 'btn btn-ghost btn-sm'; cBtn.textContent = 'View Certificate';
+            cBtn.addEventListener('click', () => openProtectedDoc(t.certificate_doc_id, `${t.full_name} — Certificate`));
+            docRow.appendChild(cBtn);
+          }
+          if (t.id_proof_doc_id) {
+            const iBtn = document.createElement('button');
+            iBtn.type = 'button'; iBtn.className = 'btn btn-ghost btn-sm'; iBtn.textContent = 'View Photo ID';
+            iBtn.addEventListener('click', () => openProtectedDoc(t.id_proof_doc_id, `${t.full_name} — Photo ID`));
+            docRow.appendChild(iBtn);
+          }
+
+          const statusSel = document.createElement('select');
+          ['Pending', 'Approved', 'Suspended'].forEach((st) => {
+            const opt = document.createElement('option');
+            opt.value = st; opt.textContent = `Account: ${st}`;
+            if (t.status === st) opt.selected = true;
+            statusSel.appendChild(opt);
+          });
+
+          const cycleSel = document.createElement('select');
+          ['Weekly', 'Monthly'].forEach((cy) => {
+            const opt = document.createElement('option');
+            opt.value = cy; opt.textContent = `Payout: ${cy}`;
+            if (t.payout_cycle === cy) opt.selected = true;
+            cycleSel.appendChild(opt);
+          });
+
+          const commIn = document.createElement('input');
+          commIn.type = 'number'; commIn.min = '0'; commIn.max = '50'; commIn.value = t.commission_pct ?? 25;
+          commIn.placeholder = 'Platform % (e.g. 25)';
+
+          const kitBalIn = document.createElement('input');
+          kitBalIn.type = 'number'; kitBalIn.min = '0'; kitBalIn.value = t.kit_balance_due ?? 0;
+          kitBalIn.placeholder = '25% Kit Balance Due (₹)';
+
+          const kitTrackIn = document.createElement('input');
+          kitTrackIn.type = 'text'; kitTrackIn.value = t.kit_tracking_code || '';
+          kitTrackIn.placeholder = 'Kit Tracking / Dispatch ID';
+
+          [statusSel, cycleSel, commIn, kitBalIn, kitTrackIn].forEach((el) => {
+            el.style.padding = '7px 10px'; el.style.borderRadius = '8px';
+            el.style.background = 'var(--bg-surface)'; el.style.color = 'var(--text-primary)';
+            el.style.border = '1px solid var(--border-subtle)';
+          });
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button'; saveBtn.className = 'btn btn-primary btn-sm'; saveBtn.textContent = 'Save Technician';
+          saveBtn.addEventListener('click', async () => {
+            try {
+              await apiFetch('/api/technicians', {
+                method: 'PUT',
+                body: JSON.stringify({
+                  action: 'update_technician',
+                  id: t.id,
+                  status: statusSel.value,
+                  payout_cycle: cycleSel.value,
+                  commission_pct: Number(commIn.value),
+                  kit_balance_due: Number(kitBalIn.value),
+                  kit_tracking_code: kitTrackIn.value.trim(),
+                  kit_payment_status: Number(kitBalIn.value) === 0 && t.tool_mode === 'kit_hybrid' && t.kit_upfront_paid > 0
+                    ? 'Settled'
+                    : (kitTrackIn.value.trim() ? 'Shipped' : t.kit_payment_status)
+                })
+              });
+              showToast(`Updated ${t.full_name}`);
+              loadTechniciansAdmin();
+            } catch (err) {
+              showToast(err.message);
+            }
+          });
+
+          card.append(top, info, kitInfo, statsLine, docRow, statusSel, cycleSel, commIn, kitBalIn, kitTrackIn, saveBtn);
+          techBox.appendChild(card);
+        });
+      }
+
+      // Cash Remittance & Payout Ledger (Jobs + Follow-up Quotes)
+      const ledgerBox = document.getElementById('admin-tech-ledger-list');
+      ledgerBox.innerHTML = '';
+      const jobs = (data.techJobs || []).filter((j) => j.dispatch_status === 'Completed' || j.service_amount > 0);
+      const quotes = (data.techQuotes || []).filter((q) => q.status === 'Completed' || q.advance_paid > 0);
+      if (!jobs.length && !quotes.length) {
+        ledgerBox.textContent = 'No completed technician visits or follow-up settlements yet.';
+      } else {
+        jobs.forEach((j) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;gap:6px;">
+              <strong>${escapeHtml(j.booking_code)} • ${escapeHtml(j.assigned_technician_name || 'Tech')}</strong>
+              <span class="badge-soft">${escapeHtml(j.payout_cycle || 'Weekly')}</span>
+            </div>
+            <div style="font-size:0.82rem;color:var(--text-secondary);">
+              Bill ₹${j.service_amount} (Labor ₹${j.labor_amount || j.service_amount} / Parts ₹${j.parts_amount || 0}) • Tech Net ₹${j.technician_net_payout} • Mode: ${escapeHtml(j.payment_mode)} (${escapeHtml(j.payment_status)})
+            </div>
+            <div style="font-size:0.78rem;color:#fcd34d;">Cash Remit: ${escapeHtml(j.cash_remit_status || 'N/A')}${j.cash_remit_ref ? ` (Ref: ${escapeHtml(j.cash_remit_ref)})` : ''}</div>
+          `;
+          const remitSel = document.createElement('select');
+          ['Not Applicable', 'Pending Remit', 'Submitted for Verification', 'Remitted'].forEach((rs) => {
+            const opt = document.createElement('option');
+            opt.value = rs; opt.textContent = `Cash: ${rs}`;
+            if ((j.cash_remit_status || 'Not Applicable') === rs) opt.selected = true;
+            remitSel.appendChild(opt);
+          });
+          const paySel = document.createElement('select');
+          ['Pending', 'Ready', 'Paid', 'Cancelled'].forEach((ps) => {
+            const opt = document.createElement('option');
+            opt.value = ps; opt.textContent = `Payout: ${ps}`;
+            if ((j.payout_status || 'Pending') === ps) opt.selected = true;
+            paySel.appendChild(opt);
+          });
+          const refIn = document.createElement('input');
+          refIn.type = 'text'; refIn.value = j.payout_ref || ''; refIn.placeholder = 'UPI / UTR Payout Ref';
+          [remitSel, paySel, refIn].forEach((el) => {
+            el.style.padding = '7px 10px'; el.style.borderRadius = '8px';
+            el.style.background = 'var(--bg-surface)'; el.style.color = 'var(--text-primary)';
+            el.style.border = '1px solid var(--border-subtle)';
+          });
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button'; saveBtn.className = 'btn btn-primary btn-sm'; saveBtn.textContent = 'Save Settlement';
+          saveBtn.addEventListener('click', async () => {
+            await apiFetch('/api/technicians', {
+              method: 'PUT',
+              body: JSON.stringify({
+                action: 'update_job_settlement',
+                booking_id: j.id,
+                cash_remit_status: remitSel.value,
+                payout_status: paySel.value,
+                payout_ref: refIn.value.trim()
+              })
+            });
+            showToast(`Updated ledger for ${j.booking_code}`);
+            loadTechniciansAdmin();
+          });
+          card.append(remitSel, paySel, refIn, saveBtn);
+          ledgerBox.appendChild(card);
+        });
+
+        quotes.forEach((q) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;gap:6px;">
+              <strong>Follow-Up ${escapeHtml(q.quote_code)} (${escapeHtml(q.booking_code)})</strong>
+              <span class="badge-soft">${escapeHtml(q.status)}</span>
+            </div>
+            <div style="font-size:0.82rem;color:var(--text-secondary);">
+              ${escapeHtml(q.part_name)} • Part ₹${q.part_price} + Fit ₹${q.labor_price} = ₹${q.total_amount} • Tech Net ₹${q.technician_net_payout}
+            </div>
+            <div style="font-size:0.78rem;color:#fcd34d;">Cash: ${escapeHtml(q.cash_remit_status || 'N/A')}${q.cash_remit_ref ? ` (${escapeHtml(q.cash_remit_ref)})` : ''} • Payout: ${escapeHtml(q.payout_status)}</div>
+          `;
+          const remitSel = document.createElement('select');
+          ['Not Applicable', 'Pending Remit', 'Submitted for Verification', 'Remitted'].forEach((rs) => {
+            const opt = document.createElement('option');
+            opt.value = rs; opt.textContent = `Cash: ${rs}`;
+            if ((q.cash_remit_status || 'Not Applicable') === rs) opt.selected = true;
+            remitSel.appendChild(opt);
+          });
+          const paySel = document.createElement('select');
+          ['Pending', 'Ready', 'Paid', 'Cancelled'].forEach((ps) => {
+            const opt = document.createElement('option');
+            opt.value = ps; opt.textContent = `Payout: ${ps}`;
+            if ((q.payout_status || 'Pending') === ps) opt.selected = true;
+            paySel.appendChild(opt);
+          });
+          [remitSel, paySel].forEach((el) => {
+            el.style.padding = '7px 10px'; el.style.borderRadius = '8px';
+            el.style.background = 'var(--bg-surface)'; el.style.color = 'var(--text-primary)';
+            el.style.border = '1px solid var(--border-subtle)';
+          });
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'btn btn-primary btn-sm'; btn.textContent = 'Save Follow-Up Settlement';
+          btn.addEventListener('click', async () => {
+            await apiFetch('/api/technicians', {
+              method: 'PUT',
+              body: JSON.stringify({
+                action: 'update_quote_settlement',
+                quote_id: q.id,
+                cash_remit_status: remitSel.value,
+                payout_status: paySel.value
+              })
+            });
+            showToast(`Updated ${q.quote_code}`);
+            loadTechniciansAdmin();
+          });
+          card.append(remitSel, paySel, btn);
+          ledgerBox.appendChild(card);
+        });
+      }
+
+      // Supply Items & Orders
+      const supItemsBox = document.getElementById('admin-supply-items-list');
+      supItemsBox.innerHTML = '';
+      (data.supplyItems || []).forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'admin-card';
+        card.innerHTML = `
+          <strong>${escapeHtml(item.name)}</strong>
+          <div style="font-size:0.82rem;color:var(--brand-cyan);">₹${item.price} • Stock: ${item.stock} • ${escapeHtml(item.category)}${item.unit_label ? ` (${escapeHtml(item.unit_label)})` : ''}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(item.description || '')}</div>
+        `;
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button'; editBtn.className = 'btn btn-ghost btn-sm'; editBtn.textContent = 'Edit Item';
+        editBtn.addEventListener('click', () => {
+          document.getElementById('sup-id').value = item.id;
+          document.getElementById('sup-name').value = item.name;
+          document.getElementById('sup-cat').value = item.category;
+          document.getElementById('sup-price').value = item.price;
+          document.getElementById('sup-stock').value = item.stock;
+          document.getElementById('sup-unit').value = item.unit_label || '';
+          document.getElementById('sup-desc').value = item.description || '';
+          document.getElementById('sup-save-btn').textContent = 'Update Supply Item';
+          document.getElementById('sup-cancel-btn').classList.remove('hidden');
+        });
+        card.appendChild(editBtn);
+        supItemsBox.appendChild(card);
+      });
+
+      const supOrdBox = document.getElementById('admin-supply-orders-list');
+      supOrdBox.innerHTML = '';
+      const sOrders = data.supplyOrders || [];
+      if (!sOrders.length) {
+        supOrdBox.textContent = 'No technician supply restock orders yet.';
+      } else {
+        sOrders.forEach((o) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+          card.innerHTML = `
+            <strong>${escapeHtml(o.order_code)} • ${escapeHtml(o.technician_name)}</strong>
+            <div style="font-size:0.82rem;color:var(--text-secondary);">${(o.items || []).map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')} • ₹${o.total_amount}</div>
+            <div style="font-size:0.78rem;color:var(--brand-cyan);">${escapeHtml(o.payment_mode)} (${escapeHtml(o.payment_status)}) • ${escapeHtml(o.shipping_address)}</div>
+          `;
+          const fSel = document.createElement('select');
+          ['New', 'Packed', 'Shipped', 'Delivered', 'Cancelled'].forEach((st) => {
+            const opt = document.createElement('option');
+            opt.value = st; opt.textContent = `Dispatch: ${st}`;
+            if (o.fulfillment_status === st) opt.selected = true;
+            fSel.appendChild(opt);
+          });
+          const pSel = document.createElement('select');
+          ['Pending Payout Deduction', 'Awaiting Payment', 'Paid (Online)', 'Settled'].forEach((st) => {
+            const opt = document.createElement('option');
+            opt.value = st; opt.textContent = `Pay: ${st}`;
+            if (o.payment_status === st) opt.selected = true;
+            pSel.appendChild(opt);
+          });
+          const trIn = document.createElement('input');
+          trIn.type = 'text'; trIn.value = o.tracking_code || ''; trIn.placeholder = 'Tracking Code';
+          [fSel, pSel, trIn].forEach((el) => {
+            el.style.padding = '7px 10px'; el.style.borderRadius = '8px';
+            el.style.background = 'var(--bg-surface)'; el.style.color = 'var(--text-primary)';
+            el.style.border = '1px solid var(--border-subtle)';
+          });
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'btn btn-primary btn-sm'; btn.textContent = 'Save Supply Order';
+          btn.addEventListener('click', async () => {
+            await apiFetch('/api/technicians', {
+              method: 'PUT',
+              body: JSON.stringify({
+                action: 'update_supply_order',
+                id: o.id,
+                fulfillment_status: fSel.value,
+                payment_status: pSel.value,
+                tracking_code: trIn.value.trim()
+              })
+            });
+            showToast(`Updated supply order ${o.order_code}`);
+            loadTechniciansAdmin();
+          });
+          card.append(fSel, pSel, trIn, btn);
+          supOrdBox.appendChild(card);
+        });
+      }
+
+      // Waitlist Demand
+      const waitBox = document.getElementById('admin-waitlist-list');
+      waitBox.innerHTML = '';
+      const wl = data.waitlist || [];
+      if (!wl.length) {
+        waitBox.textContent = 'No uncovered PIN waitlist requests yet.';
+      } else {
+        wl.forEach((w) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+          card.innerHTML = `<strong>PIN ${escapeHtml(w.pincode)} (${escapeHtml(w.district || 'India')})</strong><div style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(w.customer_name || 'Customer')} • ${escapeHtml(w.phone)} • ${escapeHtml(w.service_needed || 'Doorstep Service')}</div>`;
+          waitBox.appendChild(card);
+        });
+      }
+    }
+
+    async function openProtectedDoc(docId, title) {
+      try {
+        const headers = {};
+        if (adminKey) headers['x-admin-key'] = adminKey;
+        const res = await fetch(`/api/technician/doc?id=${docId}`, { credentials: 'same-origin', headers });
+        if (!res.ok) throw new Error('Could not load private document.');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+      } catch (err) {
+        showToast(err.message);
+      }
     }
 
     unlockStudio(adminKey).catch(() => {});

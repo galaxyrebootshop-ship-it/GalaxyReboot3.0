@@ -19,7 +19,7 @@ export async function onRequest(context) {
   const path = url.pathname;
   const lower = path.toLowerCase();
 
-  for (const portal of ['/seller', '/marketing', '/creator', '/admin']) {
+  for (const portal of ['/seller', '/technician', '/marketing', '/creator', '/admin']) {
     if (lower === portal || lower === `${portal}/`) {
       const canonical = `${portal}/`;
       if (path !== canonical) {
