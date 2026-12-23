@@ -10,20 +10,10 @@ import {
   recordCustomerLoginEvent,
   verifyOtpChallenge
 } from '../_lib/auth.js';
-import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 
 export async function onRequestPost({ request, env }) {
   try {
     await ensureAuthTables(env.DB);
-    const rl = await checkRateLimit(env.DB, {
-      scope: 'user_register',
-      key: getClientIp(request),
-      windowSeconds: 600,
-      maxAttempts: 12
-    });
-    if (!rl.allowed) {
-      return Response.json({ ok: false, error: 'Too many registration attempts. Please wait a few minutes.' }, { status: 429 });
-    }
     const body = await request.json().catch(() => ({}));
     const name = String(body.name || '').trim();
     const phone = normalizePhone(body.phone);

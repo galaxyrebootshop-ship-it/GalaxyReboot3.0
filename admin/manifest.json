@@ -1,0 +1,26 @@
+{
+  "name": "Galaxy Reboot Owner App",
+  "short_name": "GR Owner",
+  "description": "Galaxy Reboot Owner Studio for live order alerts, product catalog, Shiprocket dispatch, and customer punch-line notifications.",
+  "id": "/admin/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060b16",
+  "theme_color": "#0b1324",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "../assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

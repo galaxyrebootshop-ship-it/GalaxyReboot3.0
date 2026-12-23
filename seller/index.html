@@ -115,7 +115,12 @@
         </div>
         <div class="field">
           <label for="s-password">Password</label>
-          <input id="s-password" type="password" required minlength="6" placeholder="At least 6 characters" />
+          <div class="password-field-wrap">
+            <input id="s-password" type="password" required minlength="6" placeholder="At least 6 characters" />
+            <button type="button" class="password-toggle-btn" data-toggle-pass="s-password" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
 
         <div class="field" id="s-otp-wrap" hidden>
@@ -868,6 +873,19 @@
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+    document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePass);
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.classList.toggle('visible', show);
+        btn.setAttribute('aria-pressed', String(show));
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.title = show ? 'Hide password' : 'Show password';
+      });
+    });
 
     loadSellerAccount();
   </script>

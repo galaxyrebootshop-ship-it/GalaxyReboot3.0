@@ -1,11 +1,21 @@
 // functions/_lib/razorpay.js
 // Shared Razorpay API client, HMAC-SHA256 signature verification, and idempotent order helpers.
-import { constantTimeEqual } from './rate-limit.js';
 
 function toHex(buffer) {
   return Array.from(new Uint8Array(buffer))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+function constantTimeEqual(a, b) {
+  const s1 = String(a || '');
+  const s2 = String(b || '');
+  if (!s1 || s1.length !== s2.length) return false;
+  let diff = 0;
+  for (let i = 0; i < s1.length; i += 1) {
+    diff |= s1.charCodeAt(i) ^ s2.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 export async function hmacSha256Hex(message, secret) {
@@ -116,58 +126,4 @@ export async function captureAuthorizedRazorpayPayment(env, paymentId, amountPai
     throw new Error(data?.error?.description || 'Could not capture authorized payment.');
   }
   return data;
-}
-
-/**
- * Authoritatively verifies that a Razorpay order has a captured payment matching
- * the exact server-computed order total (in INR paise).
- */
-export async function verifyCapturedRazorpayPayment(
-  env,
-  razorpayOrderId,
-  expectedAmountRupees,
-  preferredPaymentId = '',
-  preverifiedPayment = null
-) {
-  const expectedPaise = Math.max(100, Math.round(Number(expectedAmountRupees) * 100));
-
-  const matchesExpectation = (p) => {
-    if (!p) return false;
-    const status = String(p.status || '').toLowerCase();
-    const currency = String(p.currency || 'INR').toUpperCase();
-    const amount = Math.round(Number(p.amount) || 0);
-    if (status && status !== 'captured') return false;
-    if (preferredPaymentId && p.id && String(p.id) !== String(preferredPaymentId)) return false;
-    return currency === 'INR' && amount === expectedPaise;
-  };
-
-  if (preverifiedPayment) {
-    if (!matchesExpectation(preverifiedPayment)) {
-      const err = new Error(
-        `Payment amount or currency mismatch (expected ₹${expectedAmountRupees} INR).`
-      );
-      err.status = 400;
-      throw err;
-    }
-    return preverifiedPayment;
-  }
-
-  const payments = await fetchRazorpayOrderPayments(env, razorpayOrderId);
-  const validPayment = payments.find(
-    (p) =>
-      String(p.status || '').toLowerCase() === 'captured' &&
-      String(p.currency || '').toUpperCase() === 'INR' &&
-      Math.round(Number(p.amount) || 0) === expectedPaise &&
-      (!preferredPaymentId || String(p.id) === String(preferredPaymentId))
-  );
-
-  if (!validPayment) {
-    const err = new Error(
-      `Captured Razorpay payment matching ₹${expectedAmountRupees} INR was not found for this order.`
-    );
-    err.status = 400;
-    throw err;
-  }
-
-  return validPayment;
 }

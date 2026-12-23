@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1324" />
   <title>Galaxy Reboot — Owner Studio</title>
   <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -46,7 +49,17 @@
           <span class="brand-tag">PRODUCTS • ORDERS • REVIEWS</span>
         </span>
       </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="notif-nav-btn hidden" id="owner-notif-btn" aria-label="Owner Alerts">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Alerts</span>
+          <span class="notif-badge" id="owner-notif-badge" hidden>0</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="owner-push-btn">Enable Order Alerts 🔔</button>
+        <button type="button" class="install-btn visible" id="admin-install-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install Owner App
+        </button>
         <a href="../" class="btn btn-ghost btn-sm">← Back to Website</a>
         <button type="button" id="logout-btn" class="btn btn-ghost btn-sm hidden">Lock Studio</button>
       </div>
@@ -61,7 +74,12 @@
       <form id="admin-login-form">
         <div class="field">
           <label for="admin-secret-input">Admin Secret Password</label>
-          <input type="password" id="admin-secret-input" placeholder="Enter ADMIN_SECRET" required />
+          <div class="password-field-wrap">
+            <input type="password" id="admin-secret-input" placeholder="Enter ADMIN_SECRET" required />
+            <button type="button" class="password-toggle-btn" id="admin-toggle-pass" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%; margin-top:14px;">
           Unlock Owner Studio →
@@ -75,6 +93,7 @@
         <button type="button" class="tab-btn active" data-pane="products">Store Products</button>
         <button type="button" class="tab-btn" data-pane="orders">Customer Orders</button>
         <button type="button" class="tab-btn" data-pane="bookings">Service Bookings</button>
+        <button type="button" class="tab-btn" data-pane="notifications">Alerts &amp; Punch Lines</button>
         <button type="button" class="tab-btn" data-pane="customers">Customers &amp; Logins</button>
         <button type="button" class="tab-btn" data-pane="sellers">Shop Owners &amp; Payouts</button>
         <button type="button" class="tab-btn" data-pane="reviews">Customer Reviews</button>
@@ -279,6 +298,129 @@
         <div id="admin-reviews-list" class="admin-grid"></div>
       </section>
 
+      <!-- Pane 7: Owner Alerts & Customer Punch-Line Notifications -->
+      <section id="pane-notifications" class="hidden">
+        <div class="courier-rule-banner" id="owner-push-status-banner" style="margin-bottom:16px;">
+          Checking push notification devices...
+        </div>
+
+        <!-- Incoming Owner Order & Booking Alerts -->
+        <div class="booking-card" style="margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h3 style="font-family:var(--font-display);">Incoming Owner Alerts (Orders &amp; Bookings)</h3>
+              <div style="font-size:0.82rem;color:var(--text-muted);">Live alerts sent directly here instead of WhatsApp</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" id="owner-sound-toggle">Sound: On 🔊</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="owner-notifs-refresh">Refresh</button>
+              <button type="button" class="btn btn-primary btn-sm" id="owner-notifs-markread">Mark All Read</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="owner-notifs-clear">Clear Read</button>
+            </div>
+          </div>
+          <div id="owner-notifs-list" class="notif-list">Loading alerts...</div>
+        </div>
+
+        <!-- Send Instant Customer Notification / Broadcast -->
+        <form id="broadcast-notif-form" class="booking-card" style="margin-bottom:24px;">
+          <h3 style="font-family:var(--font-display);margin-bottom:6px;">Send Customer Notification (Instant Broadcast)</h3>
+          <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:12px;">
+            Push an announcement, offer, or punch line directly to all subscribed customer devices &amp; the website bell.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="punchline-quick-chips"></div>
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="bc-title">Notification Title / Punch Line</label>
+              <input type="text" id="bc-title" maxlength="120" placeholder="e.g. Laptop feeling sluggish? ⚡" required />
+            </div>
+            <div class="field">
+              <label for="bc-promo">Promo Code (Optional)</label>
+              <input type="text" id="bc-promo" maxlength="30" placeholder="e.g. COOL200" style="text-transform:uppercase;" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="bc-body">Notification Message</label>
+            <textarea id="bc-body" rows="2" maxlength="300" placeholder="e.g. Upgrade to an NVMe SSD or book doorstep thermal cleaning today!" required></textarea>
+          </div>
+          <div class="form-grid two-col" style="margin-top:12px;">
+            <div class="field">
+              <label for="bc-link">Open Page When Tapped</label>
+              <select id="bc-link">
+                <option value="/#shop">Electronics Store (/#shop)</option>
+                <option value="/#book">Book Doorstep Service (/#book)</option>
+                <option value="/#services">PC Services &amp; Pricing (/#services)</option>
+                <option value="/">Website Home (/)</option>
+              </select>
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <button type="submit" class="btn btn-primary" style="width:100%;">Send to All Customers →</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Frequent Auto Punch-Line Notifications -->
+        <div class="booking-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h3 style="font-family:var(--font-display);">Frequent Auto Punch-Line Notifications</h3>
+              <div style="font-size:0.82rem;color:var(--text-muted);">Automatically rotates catchy punch lines &amp; offers to keep customers engaged</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="send-next-punchline-btn">Send Next Punch Line Now →</button>
+          </div>
+
+          <div class="form-grid two-col" style="margin-bottom:16px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.55);border:1px solid var(--border-subtle);">
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.9rem;cursor:pointer;">
+              <input type="checkbox" id="punch-auto-enabled" checked />
+              <span><strong>Auto-send frequent punch lines</strong></span>
+            </label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="punch-frequency-hours" style="flex:1;padding:8px 10px;border-radius:8px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-subtle);">
+                <option value="12">Every 12 Hours</option>
+                <option value="24" selected>Every 24 Hours (Daily)</option>
+                <option value="48">Every 2 Days</option>
+                <option value="72">Every 3 Days</option>
+                <option value="168">Every 7 Days (Weekly)</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="save-punch-settings-btn">Save Schedule</button>
+            </div>
+          </div>
+
+          <form id="punchline-form" style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border-subtle);">
+            <input type="hidden" id="pl-id" />
+            <div class="form-grid two-col">
+              <div class="field">
+                <label for="pl-title">New Punch Line Title</label>
+                <input type="text" id="pl-title" maxlength="120" placeholder="e.g. Slow PC? Give it a Nitro Boost! 🚀" required />
+              </div>
+              <div class="field">
+                <label for="pl-promo">Promo Code (Optional)</label>
+                <input type="text" id="pl-promo" maxlength="30" placeholder="e.g. REBOOT10" style="text-transform:uppercase;" />
+              </div>
+            </div>
+            <div class="form-grid two-col" style="margin-top:10px;">
+              <div class="field">
+                <label for="pl-body">Punch Line Message</label>
+                <input type="text" id="pl-body" maxlength="300" placeholder="Short, punchy offer or service reminder..." required />
+              </div>
+              <div class="field">
+                <label for="pl-link">Target Section</label>
+                <select id="pl-link">
+                  <option value="/#shop">Store (/#shop)</option>
+                  <option value="/#book">Book Visit (/#book)</option>
+                  <option value="/#services">Services (/#services)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button type="submit" class="btn btn-primary btn-sm" id="pl-save-btn">Add Punch Line</button>
+              <button type="button" class="btn btn-ghost btn-sm hidden" id="pl-cancel-btn">Cancel Edit</button>
+            </div>
+          </form>
+
+          <div id="admin-punchlines-list" class="admin-grid"></div>
+        </div>
+      </section>
+
       <!-- Owner Studio Products Footer -->
       <footer class="booking-card" id="admin-products-footer" style="margin-top:34px;padding:20px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--border-subtle);padding-bottom:14px;margin-bottom:14px;">
@@ -311,8 +453,8 @@
 
   <script src="../media-uploader.js"></script>
   <script>
-    let adminKey = '';
-    sessionStorage.removeItem('gr_admin_key');
+    let adminKey = sessionStorage.getItem('gr_admin_key') || '';
+    let ownerPollTimer = null;
     const loginGate = document.getElementById('login-gate');
     const dashboard = document.getElementById('admin-dashboard');
     const logoutBtn = document.getElementById('logout-btn');
@@ -347,8 +489,10 @@
       const check = await apiFetch('/api/products');
       if (!check.isAdmin) {
         adminKey = '';
+        sessionStorage.removeItem('gr_admin_key');
         throw new Error('Wrong ADMIN_SECRET password.');
       }
+      if (adminKey) sessionStorage.setItem('gr_admin_key', adminKey);
       if (check.ownerEmail) {
         const badge = document.getElementById('owner-email-badge');
         if (badge) badge.textContent = `Signed in as: ${check.ownerEmail}`;
@@ -356,8 +500,27 @@
       loginGate.classList.add('hidden');
       dashboard.classList.remove('hidden');
       logoutBtn.classList.remove('hidden');
+      document.getElementById('owner-notif-btn')?.classList.remove('hidden');
+      document.getElementById('owner-push-btn')?.classList.remove('hidden');
+      updateOwnerPushButtonState();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        ensureOwnerPushSubscribed(false).catch(() => {});
+      }
       loadAll();
+      startOwnerAlertPolling();
     }
+
+    document.getElementById('admin-toggle-pass')?.addEventListener('click', () => {
+      const inp = document.getElementById('admin-secret-input');
+      const btn = document.getElementById('admin-toggle-pass');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.classList.toggle('visible', show);
+      btn.setAttribute('aria-pressed', String(show));
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.title = show ? 'Hide password' : 'Show password';
+    });
 
     document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -371,23 +534,39 @@
 
     logoutBtn.addEventListener('click', async () => {
       adminKey = '';
+      sessionStorage.removeItem('gr_admin_key');
+      if (ownerPollTimer) {
+        clearInterval(ownerPollTimer);
+        ownerPollTimer = null;
+      }
       try {
         await fetch('/api/owner-auth', { method: 'DELETE', credentials: 'same-origin' });
       } catch {}
       dashboard.classList.add('hidden');
       logoutBtn.classList.add('hidden');
+      document.getElementById('owner-notif-btn')?.classList.add('hidden');
+      document.getElementById('owner-push-btn')?.classList.add('hidden');
       loginGate.classList.remove('hidden');
     });
 
-    document.querySelectorAll('.admin-tabs .tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.admin-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        ['products', 'orders', 'bookings', 'customers', 'sellers', 'reviews'].forEach((pane) => {
-          document.getElementById(`pane-${pane}`).classList.toggle('hidden', pane !== btn.dataset.pane);
-        });
+    function switchAdminPane(paneName) {
+      document.querySelectorAll('.admin-tabs .tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.pane === paneName);
       });
+      ['products', 'orders', 'bookings', 'notifications', 'customers', 'sellers', 'reviews'].forEach((pane) => {
+        const el = document.getElementById(`pane-${pane}`);
+        if (el) el.classList.toggle('hidden', pane !== paneName);
+      });
+    }
+
+    document.querySelectorAll('.admin-tabs .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchAdminPane(btn.dataset.pane));
     });
+
+    const initialPane = new URLSearchParams(window.location.search).get('pane');
+    if (initialPane) {
+      switchAdminPane(initialPane);
+    }
 
     // Products CRUD & Multi-Image + Video Direct Upload
     const prodForm = document.getElementById('product-form');
@@ -1348,10 +1527,456 @@
       }
     }
 
+    // Owner Notifications, Web Push & Punch-Line Manager
+    let ownerSoundEnabled = localStorage.getItem('gr_owner_sound') !== '0';
+    let lastOwnerNotifId = 0;
+
+    const QUICK_PUNCHLINE_IDEAS = [
+      { title: 'Laptop acting like a tortoise? 🐢', body: 'Give it an SSD + thermal reboot! Book doorstep care — ₹0 visit fee if you proceed.', link: '/#book' },
+      { title: 'Fresh Windows + Free MS Office 💻', body: 'Clean OS setup & speed tuning right at your doorstep across Nadia & Kolkata.', link: '/#services' },
+      { title: 'Flash Upgrade Alert ⚡', body: 'NVMe SSDs, DDR4 RAM & original-grade chargers ready to ship with live tracking!', link: '/#shop' },
+      { title: 'Laptop overheating? 🔥', body: 'Full fan dusting + Arctic thermal paste service at home. Silent fans & cool temps!', link: '/#book' }
+    ];
+
+    function playOwnerAlertChime() {
+      if (!ownerSoundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        [880, 1174.66].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.24);
+        });
+      } catch {}
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const out = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; i += 1) out[i] = rawData.charCodeAt(i);
+      return out;
+    }
+
+    function updateOwnerPushButtonState() {
+      const btn = document.getElementById('owner-push-btn');
+      if (!btn) return;
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        btn.textContent = '✓ Order Alerts Active';
+        btn.style.borderColor = 'rgba(16,185,129,0.45)';
+        btn.style.color = '#6ee7b7';
+      } else {
+        btn.textContent = 'Enable Order Alerts 🔔';
+      }
+    }
+
+    async function ensureOwnerPushSubscribed(interactive = false) {
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        if (interactive) showToast('Push alerts are not supported in this browser.');
+        return false;
+      }
+      let perm = Notification.permission;
+      if (perm === 'default' && interactive) {
+        perm = await Notification.requestPermission();
+      }
+      updateOwnerPushButtonState();
+      if (perm !== 'granted') {
+        if (interactive) showToast('Please allow notifications in browser settings.');
+        return false;
+      }
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          const keyData = await apiFetch('/api/notifications?action=vapid_key');
+          if (!keyData.publicKey) return false;
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+          });
+        }
+        await apiFetch('/api/notifications', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'subscribe',
+            audience: 'owner',
+            subscription: sub.toJSON()
+          })
+        });
+        loadNotificationsAdmin();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function renderQuickPunchChips() {
+      const wrap = document.getElementById('punchline-quick-chips');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      QUICK_PUNCHLINE_IDEAS.forEach((idea) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-ghost btn-sm';
+        btn.style.fontSize = '0.76rem';
+        btn.textContent = idea.title;
+        btn.addEventListener('click', () => {
+          document.getElementById('bc-title').value = idea.title;
+          document.getElementById('bc-body').value = idea.body;
+          document.getElementById('bc-link').value = idea.link;
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    async function loadNotificationsAdmin(isBackgroundPoll = false) {
+      const data = await apiFetch('/api/notifications?scope=owner');
+      const notifs = data.notifications || [];
+      const unread = Number(data.unreadCount || 0);
+
+      const badge = document.getElementById('owner-notif-badge');
+      if (badge) {
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+        badge.hidden = unread === 0;
+      }
+
+      if (notifs.length > 0) {
+        const newest = notifs[0];
+        if (lastOwnerNotifId && newest.id > lastOwnerNotifId && isBackgroundPoll) {
+          playOwnerAlertChime();
+          showToast(`🔔 ${newest.title}`);
+          loadOrdersAdmin();
+          loadBookingsAdmin();
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.ready
+              .then((reg) =>
+                reg.showNotification(newest.title, {
+                  body: newest.body,
+                  icon: '../assets/icon-192.png',
+                  badge: '../assets/favicon.png',
+                  tag: `gr-owner-${newest.id}`,
+                  data: { url: newest.link_url || './?pane=orders' }
+                })
+              )
+              .catch(() => {});
+          }
+        }
+        lastOwnerNotifId = newest.id;
+      }
+
+      const banner = document.getElementById('owner-push-status-banner');
+      if (banner) {
+        banner.innerHTML = `<strong>Owner Alert Devices:</strong> ${data.ownerPushCount || 0} device(s) subscribed • <strong>Customer Subscribers:</strong> ${data.customerPushCount || 0} device(s) • <strong>Unread Owner Alerts:</strong> ${unread}`;
+      }
+
+      const listEl = document.getElementById('owner-notifs-list');
+      if (listEl) {
+        listEl.innerHTML = '';
+        if (!notifs.length) {
+          listEl.textContent = 'No incoming order or booking notifications yet.';
+        } else {
+          notifs.forEach((n) => {
+            const card = document.createElement('article');
+            card.className = `notif-card${Number(n.is_read) === 0 ? ' unread' : ''}`;
+            const head = document.createElement('div');
+            head.className = 'notif-card-head';
+            const title = document.createElement('span');
+            title.className = 'notif-card-title';
+            title.textContent = n.title;
+            const time = document.createElement('span');
+            time.className = 'notif-card-time';
+            time.textContent = formatShortTime(n.created_at);
+            head.append(title, time);
+
+            const body = document.createElement('div');
+            body.className = 'notif-card-body';
+            body.textContent = n.body;
+
+            const actions = document.createElement('div');
+            actions.className = 'notif-card-actions';
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'btn btn-primary btn-sm';
+            openBtn.textContent = n.category === 'new_booking' ? 'View Booking →' : 'View Order →';
+            openBtn.addEventListener('click', async () => {
+              if (Number(n.is_read) === 0) {
+                await apiFetch('/api/notifications', {
+                  method: 'POST',
+                  body: JSON.stringify({ action: 'mark_read', scope: 'owner', id: n.id })
+                }).catch(() => {});
+              }
+              switchAdminPane(n.category === 'new_booking' ? 'bookings' : 'orders');
+              loadOrdersAdmin();
+              loadBookingsAdmin();
+              loadNotificationsAdmin();
+            });
+            actions.appendChild(openBtn);
+
+            if (Number(n.is_read) === 0) {
+              const readBtn = document.createElement('button');
+              readBtn.type = 'button';
+              readBtn.className = 'btn btn-ghost btn-sm';
+              readBtn.textContent = 'Mark Read';
+              readBtn.addEventListener('click', async () => {
+                await apiFetch('/api/notifications', {
+                  method: 'POST',
+                  body: JSON.stringify({ action: 'mark_read', scope: 'owner', id: n.id })
+                });
+                loadNotificationsAdmin();
+              });
+              actions.appendChild(readBtn);
+            }
+
+            card.append(head, body, actions);
+            listEl.appendChild(card);
+          });
+        }
+      }
+
+      if (data.settings) {
+        const autoChk = document.getElementById('punch-auto-enabled');
+        const freqSel = document.getElementById('punch-frequency-hours');
+        if (autoChk) autoChk.checked = Boolean(data.settings.autoEnabled);
+        if (freqSel && data.settings.frequencyHours) {
+          freqSel.value = String(data.settings.frequencyHours);
+        }
+      }
+
+      const punchListEl = document.getElementById('admin-punchlines-list');
+      if (punchListEl) {
+        const punchlines = data.punchlines || [];
+        punchListEl.innerHTML = '';
+        punchlines.forEach((p) => {
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+          const top = document.createElement('div');
+          top.style.display = 'flex';
+          top.style.justifyContent = 'space-between';
+          top.style.gap = '6px';
+          const stBadge = document.createElement('span');
+          stBadge.className = 'badge-soft';
+          stBadge.style.color = Number(p.active) === 1 ? '#6ee7b7' : '#fcd34d';
+          stBadge.textContent = Number(p.active) === 1 ? 'Active' : 'Paused';
+          const sentBadge = document.createElement('span');
+          sentBadge.className = 'badge-soft';
+          sentBadge.textContent = `Sent: ${p.times_sent || 0}×`;
+          top.append(stBadge, sentBadge);
+
+          const h4 = document.createElement('h4');
+          h4.textContent = p.title;
+          const desc = document.createElement('div');
+          desc.style.fontSize = '0.84rem';
+          desc.style.color = 'var(--text-secondary)';
+          desc.textContent = p.body;
+          const meta = document.createElement('div');
+          meta.style.fontSize = '0.78rem';
+          meta.style.color = 'var(--text-muted)';
+          meta.textContent = `${p.link_url || '/#shop'}${p.promo_code ? ` • Code: ${p.promo_code}` : ''}`;
+
+          const acts = document.createElement('div');
+          acts.className = 'admin-card-actions';
+
+          const sendNowBtn = document.createElement('button');
+          sendNowBtn.type = 'button';
+          sendNowBtn.className = 'btn btn-primary btn-sm';
+          sendNowBtn.textContent = 'Send Now';
+          sendNowBtn.addEventListener('click', async () => {
+            await apiFetch('/api/notifications', {
+              method: 'POST',
+              body: JSON.stringify({ action: 'send_next_punchline', punchline_id: p.id })
+            });
+            showToast(`Sent "${p.title}" to customers!`);
+            loadNotificationsAdmin();
+          });
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'btn btn-ghost btn-sm';
+          toggleBtn.textContent = Number(p.active) === 1 ? 'Pause' : 'Activate';
+          toggleBtn.addEventListener('click', async () => {
+            await apiFetch('/api/notifications', {
+              method: 'POST',
+              body: JSON.stringify({ action: 'toggle_punchline', id: p.id, active: Number(p.active) !== 1 })
+            });
+            loadNotificationsAdmin();
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-ghost btn-sm';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => {
+            document.getElementById('pl-id').value = p.id;
+            document.getElementById('pl-title').value = p.title;
+            document.getElementById('pl-body').value = p.body;
+            document.getElementById('pl-promo').value = p.promo_code || '';
+            document.getElementById('pl-link').value = p.link_url || '/#shop';
+            document.getElementById('pl-save-btn').textContent = 'Update Punch Line';
+            document.getElementById('pl-cancel-btn').classList.remove('hidden');
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'review-delete-btn';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', async () => {
+            await apiFetch(`/api/notifications?punchline_id=${p.id}`, { method: 'DELETE' });
+            showToast('Punch line deleted.');
+            loadNotificationsAdmin();
+          });
+
+          acts.append(sendNowBtn, toggleBtn, editBtn, delBtn);
+          card.append(top, h4, desc, meta, acts);
+          punchListEl.appendChild(card);
+        });
+      }
+    }
+
+    function startOwnerAlertPolling() {
+      if (ownerPollTimer) clearInterval(ownerPollTimer);
+      ownerPollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          loadNotificationsAdmin(true).catch(() => {});
+        }
+      }, 12000);
+    }
+
+    document.getElementById('owner-notif-btn')?.addEventListener('click', () => {
+      switchAdminPane('notifications');
+      loadNotificationsAdmin();
+    });
+
+    document.getElementById('owner-push-btn')?.addEventListener('click', async () => {
+      const ok = await ensureOwnerPushSubscribed(true);
+      if (ok) showToast('Owner order alerts enabled on this device!');
+    });
+
+    const soundBtn = document.getElementById('owner-sound-toggle');
+    if (soundBtn) {
+      soundBtn.textContent = ownerSoundEnabled ? 'Sound: On 🔊' : 'Sound: Muted 🔇';
+      soundBtn.addEventListener('click', () => {
+        ownerSoundEnabled = !ownerSoundEnabled;
+        localStorage.setItem('gr_owner_sound', ownerSoundEnabled ? '1' : '0');
+        soundBtn.textContent = ownerSoundEnabled ? 'Sound: On 🔊' : 'Sound: Muted 🔇';
+      });
+    }
+
+    document.getElementById('owner-notifs-refresh')?.addEventListener('click', () => loadNotificationsAdmin());
+    document.getElementById('owner-notifs-markread')?.addEventListener('click', async () => {
+      await apiFetch('/api/notifications', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'mark_read', scope: 'owner' })
+      });
+      showToast('All alerts marked read.');
+      loadNotificationsAdmin();
+    });
+    document.getElementById('owner-notifs-clear')?.addEventListener('click', async () => {
+      await apiFetch('/api/notifications?clear_read=1', { method: 'DELETE' });
+      showToast('Cleared read alerts.');
+      loadNotificationsAdmin();
+    });
+
+    document.getElementById('broadcast-notif-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('bc-title').value.trim();
+      const body = document.getElementById('bc-body').value.trim();
+      const promo_code = document.getElementById('bc-promo').value.trim().toUpperCase();
+      const link_url = document.getElementById('bc-link').value;
+      const res = await apiFetch('/api/notifications', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'broadcast', title, body, promo_code, link_url })
+      });
+      e.target.reset();
+      showToast(`Sent notification to ${res.pushResult?.sent || 0} push device(s) + website bell!`);
+    });
+
+    document.getElementById('save-punch-settings-btn')?.addEventListener('click', async () => {
+      const autoEnabled = document.getElementById('punch-auto-enabled').checked;
+      const frequencyHours = Number(document.getElementById('punch-frequency-hours').value || 24);
+      await apiFetch('/api/notifications', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'update_settings', autoEnabled, frequencyHours })
+      });
+      showToast('Auto punch-line schedule saved!');
+    });
+
+    document.getElementById('send-next-punchline-btn')?.addEventListener('click', async () => {
+      const res = await apiFetch('/api/notifications', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'send_next_punchline' })
+      });
+      if (res.triggered) {
+        showToast(`Sent "${res.punchline?.title || 'Punch line'}" to customers!`);
+        loadNotificationsAdmin();
+      } else {
+        showToast('No active punch lines available to send.');
+      }
+    });
+
+    document.getElementById('pl-cancel-btn')?.addEventListener('click', () => {
+      document.getElementById('punchline-form').reset();
+      document.getElementById('pl-id').value = '';
+      document.getElementById('pl-save-btn').textContent = 'Add Punch Line';
+      document.getElementById('pl-cancel-btn').classList.add('hidden');
+    });
+
+    document.getElementById('punchline-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById('pl-id').value || 0);
+      await apiFetch('/api/notifications', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'save_punchline',
+          id: id || undefined,
+          title: document.getElementById('pl-title').value.trim(),
+          body: document.getElementById('pl-body').value.trim(),
+          promo_code: document.getElementById('pl-promo').value.trim().toUpperCase(),
+          link_url: document.getElementById('pl-link').value
+        })
+      });
+      document.getElementById('pl-cancel-btn').click();
+      showToast(id ? 'Punch line updated!' : 'Punch line added!');
+      loadNotificationsAdmin();
+    });
+
+    renderQuickPunchChips();
+
+    // PWA Install & Service Worker for Owner App
+    let adminInstallPrompt = null;
+    const adminInstallBtn = document.getElementById('admin-install-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      adminInstallPrompt = e;
+    });
+    adminInstallBtn?.addEventListener('click', async () => {
+      if (adminInstallPrompt) {
+        adminInstallPrompt.prompt();
+        await adminInstallPrompt.userChoice.catch(() => null);
+        adminInstallPrompt = null;
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      showToast(isIos ? 'On iPhone/iPad: tap Share (↑) → "Add to Home Screen".' : 'Tap browser menu (⋮) → "Install Owner App".');
+    });
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
     function loadAll() {
       loadProductsAdmin().catch((e) => showToast(e.message));
       loadOrdersAdmin().catch(() => {});
       loadBookingsAdmin().catch(() => {});
+      loadNotificationsAdmin().catch(() => {});
       loadCustomersAdmin().catch(() => {});
       loadSellersAdmin().catch(() => {});
       loadReviewsAdmin().catch(() => {});

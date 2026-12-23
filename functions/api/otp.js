@@ -6,20 +6,10 @@ import {
   normalizePhone
 } from '../_lib/auth.js';
 import { ensureSellerTables } from '../_lib/seller-auth.js';
-import { checkRateLimit, getClientIp } from '../_lib/rate-limit.js';
 
 export async function onRequestPost({ request, env }) {
   try {
     await ensureAuthTables(env.DB);
-    const rl = await checkRateLimit(env.DB, {
-      scope: 'otp_send',
-      key: getClientIp(request),
-      windowSeconds: 600,
-      maxAttempts: 12
-    });
-    if (!rl.allowed) {
-      return Response.json({ ok: false, error: 'Too many OTP requests. Please wait a few minutes.' }, { status: 429 });
-    }
     const otpStatus = getOtpProviderStatus(env);
     if (!otpStatus.configured) {
       return Response.json({ ok: false, error: 'OTP 2FA is not configured on this server.' }, { status: 400 });

@@ -12,21 +12,11 @@ import {
   hashPassword,
   normalizePhone
 } from '../../_lib/seller-auth.js';
-import { checkRateLimit, getClientIp } from '../../_lib/rate-limit.js';
 
 export async function onRequestPost({ request, env }) {
   try {
     await ensureAuthTables(env.DB);
     await ensureSellerTables(env.DB);
-    const rl = await checkRateLimit(env.DB, {
-      scope: 'seller_register',
-      key: getClientIp(request),
-      windowSeconds: 600,
-      maxAttempts: 10
-    });
-    if (!rl.allowed) {
-      return Response.json({ ok: false, error: 'Too many registration attempts. Please wait a few minutes.' }, { status: 429 });
-    }
 
     const body = await request.json().catch(() => ({}));
     const shopName = String(body.shop_name || '').trim().slice(0, 80);

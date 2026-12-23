@@ -1,7 +1,6 @@
 // functions/_lib/owner-auth.js
 // Owner Gmail verification via Cloudflare Access header or HMAC-signed Google Sign-In session cookie.
 import { parseCookies } from './auth.js';
-import { constantTimeEqual } from './rate-limit.js';
 
 export const OWNER_COOKIE_NAME = 'gr_owner_session';
 const OWNER_SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
@@ -103,7 +102,7 @@ export async function getVerifiedOwnerEmail(request, env) {
   if (!encoded || !sig) return null;
 
   const expectedSig = await signPayload(encoded, secret);
-  if (!constantTimeEqual(sig, expectedSig)) return null;
+  if (!timingSafeEqual(sig, expectedSig)) return null;
 
   try {
     const json = JSON.parse(new TextDecoder().decode(fromBase64Url(encoded)));
@@ -124,5 +123,5 @@ export async function isOwnerApiAuthorized(request, env) {
   if (getAllowedOwnerEmails(env).length > 0) return false;
 
   const adminKey = request.headers.get('x-admin-key') || '';
-  return Boolean(env?.ADMIN_SECRET && adminKey && constantTimeEqual(adminKey, env.ADMIN_SECRET));
+  return Boolean(env?.ADMIN_SECRET && adminKey === env.ADMIN_SECRET);
 }

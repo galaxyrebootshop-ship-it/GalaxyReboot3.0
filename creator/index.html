@@ -148,7 +148,12 @@
         </div>
         <div class="field">
           <label for="c-auth-password" id="c-auth-pass-label">Password</label>
-          <input id="c-auth-password" type="password" required minlength="6" placeholder="Min 6 characters" />
+          <div class="password-field-wrap">
+            <input id="c-auth-password" type="password" required minlength="6" placeholder="Min 6 characters" />
+            <button type="button" class="password-toggle-btn" data-toggle-pass="c-auth-password" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
 
         <button type="submit" id="c-auth-submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
@@ -819,6 +824,19 @@
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+    document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePass);
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.classList.toggle('visible', show);
+        btn.setAttribute('aria-pressed', String(show));
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.title = show ? 'Hide password' : 'Show password';
+      });
+    });
 
     loadCreatorSession(false);
   </script>

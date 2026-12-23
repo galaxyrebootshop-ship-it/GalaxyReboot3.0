@@ -1,5 +1,6 @@
 // functions/api/bookings.js
 import { getSessionUser } from '../_lib/auth.js';
+import { notifyCustomerBookingUpdate, notifyOwnerNewBooking } from '../_lib/notifications.js';
 import { isOwnerApiAuthorized } from '../_lib/owner-auth.js';
 import { cancelReferralEvent, lookupAndCalculatePromo, recordReferralEvent } from '../_lib/promo.js';
 
@@ -125,6 +126,22 @@ export async function onRequestPost({ request, env }) {
       } catch {}
     }
 
+    try {
+      const bookingPayload = {
+        booking_code: bookingCode,
+        user_id: sessionUser.id,
+        customer_name: customerName,
+        phone,
+        area,
+        device_type: deviceType,
+        service_needed: serviceNeeded,
+        visit_mode: visitMode,
+        status: 'New'
+      };
+      await notifyOwnerNewBooking(env, bookingPayload);
+      await notifyCustomerBookingUpdate(env, bookingPayload, true);
+    } catch {}
+
     return Response.json({ ok: true, booking_code: bookingCode, promo_code: promoCode, created_at: createdAt }, { status: 201 });
   } catch (err) {
     return Response.json({ ok: false, error: err.message || 'Could not save booking.' }, { status: 400 });
@@ -142,11 +159,16 @@ export async function onRequestPut({ request, env }) {
   if (!id) {
     return Response.json({ ok: false, error: 'Missing booking id.' }, { status: 400 });
   }
-  const existing = await env.DB.prepare('SELECT booking_code, status FROM bookings WHERE id = ?').bind(id).first();
+  const existing = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first();
   await env.DB.prepare('UPDATE bookings SET status = ? WHERE id = ?').bind(status, id).run();
   if (existing && status === 'Cancelled') {
     try {
       await cancelReferralEvent(env.DB, existing.booking_code);
+    } catch {}
+  }
+  if (existing && existing.status !== status) {
+    try {
+      await notifyCustomerBookingUpdate(env, { ...existing, status }, false);
     } catch {}
   }
   return Response.json({ ok: true });

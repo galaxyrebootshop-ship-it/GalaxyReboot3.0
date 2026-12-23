@@ -3,7 +3,6 @@
 
 import { hashPassword, normalizePhone, verifyPassword } from '../_lib/auth.js';
 import { ensureMarketingAndReferralTables } from '../_lib/promo.js';
-import { checkRateLimit, constantTimeEqual, getClientIp } from '../_lib/rate-limit.js';
 
 const CREATOR_COOKIE = 'gr_creator_session';
 
@@ -307,15 +306,6 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (action === 'register') {
-      const rl = await checkRateLimit(env.DB, {
-        scope: 'creator_auth',
-        key: getClientIp(request),
-        windowSeconds: 600,
-        maxAttempts: 15
-      });
-      if (!rl.allowed) {
-        return Response.json({ ok: false, error: 'Too many attempts. Please wait a few minutes.' }, { status: 429 });
-      }
       const creatorName = String(body.creator_name || '').trim().slice(0, 80);
       const phone = normalizePhone(body.phone);
       const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
@@ -415,15 +405,6 @@ export async function onRequestPost({ request, env }) {
     }
 
     // Login with mobile number, email, OR referral code + password (or legacy PIN if password_hash empty)
-    const rl = await checkRateLimit(env.DB, {
-      scope: 'creator_auth',
-      key: getClientIp(request),
-      windowSeconds: 600,
-      maxAttempts: 20
-    });
-    if (!rl.allowed) {
-      return Response.json({ ok: false, error: 'Too many login attempts. Please wait a few minutes.' }, { status: 429 });
-    }
     const rawId = String(body.identifier || body.promo_code || '').trim();
     const password = String(body.password || body.creator_pin || '');
     if (!rawId || !password) {
@@ -458,7 +439,7 @@ export async function onRequestPost({ request, env }) {
     let valid = false;
     if (deal.password_hash) {
       valid = await verifyPassword(password, deal.password_hash);
-    } else if (deal.creator_pin && constantTimeEqual(deal.creator_pin, password)) {
+    } else if (deal.creator_pin && deal.creator_pin === password) {
       valid = true;
     }
 

@@ -36,16 +36,9 @@ export async function onRequestPost({ request, env }) {
       const orderEntity = eventData?.payload?.order?.entity || {};
       const rzpOrderId = String(paymentEntity.order_id || orderEntity.id || '').trim();
       const rzpPaymentId = String(paymentEntity.id || '').trim();
-      const paidAmountPaise = Number(paymentEntity.amount || orderEntity.amount_paid || 0);
-      const paidCurrency = String(paymentEntity.currency || orderEntity.currency || 'INR').toUpperCase();
 
       if (rzpOrderId) {
-        await finalizePaidOrderByRzpOrderId(env, rzpOrderId, rzpPaymentId, '', {
-          id: rzpPaymentId,
-          amount: paidAmountPaise,
-          currency: paidCurrency,
-          status: paymentEntity.status || 'captured'
-        });
+        await finalizePaidOrderByRzpOrderId(env, rzpOrderId, rzpPaymentId);
       }
       return Response.json({ ok: true, handled: eventName });
     }

@@ -75,7 +75,12 @@
       <form id="mkt-login-form">
         <div class="field">
           <label for="mkt-secret-input">Marketing Access Password</label>
-          <input type="password" id="mkt-secret-input" placeholder="Enter MARKETING_SECRET" required />
+          <div class="password-field-wrap">
+            <input type="password" id="mkt-secret-input" placeholder="Enter MARKETING_SECRET" required />
+            <button type="button" class="password-toggle-btn" data-toggle-pass="mkt-secret-input" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%; margin-top:14px;">
           Unlock Marketing App →
@@ -442,8 +447,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    let marketingKey = '';
-    sessionStorage.removeItem('gr_marketing_key');
+    let marketingKey = sessionStorage.getItem('gr_marketing_key') || '';
     const loginGate = document.getElementById('mkt-login-gate');
     const dashboard = document.getElementById('mkt-dashboard');
     const logoutBtn = document.getElementById('mkt-logout-btn');
@@ -457,8 +461,7 @@
     }
 
     async function mktFetch(url, options = {}) {
-      const headers = { ...(options.headers || {}) };
-      if (marketingKey) headers['x-marketing-key'] = marketingKey;
+      const headers = { ...(options.headers || {}), 'x-marketing-key': marketingKey };
       if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
       const res = await fetch(url, { ...options, credentials: 'same-origin', headers });
       const data = await res.json();
@@ -477,10 +480,9 @@
     });
 
     async function unlockMarketing(secret) {
-      marketingKey = secret || '';
+      marketingKey = secret;
       const data = await mktFetch('/api/marketing');
-      // Cookie session is now set HttpOnly; clear raw secret from JS memory
-      marketingKey = '';
+      sessionStorage.setItem('gr_marketing_key', marketingKey);
       loginGate.classList.add('hidden');
       dashboard.classList.remove('hidden');
       logoutBtn.classList.remove('hidden');
@@ -491,19 +493,17 @@
       e.preventDefault();
       try {
         await unlockMarketing(document.getElementById('mkt-secret-input').value.trim());
-        document.getElementById('mkt-secret-input').value = '';
         showToast('Marketing App unlocked!');
       } catch (err) {
         marketingKey = '';
+        sessionStorage.removeItem('gr_marketing_key');
         showToast(err.message);
       }
     });
 
-    logoutBtn.addEventListener('click', async () => {
+    logoutBtn.addEventListener('click', () => {
       marketingKey = '';
-      try {
-        await fetch('/api/marketing?kind=logout', { method: 'DELETE', credentials: 'same-origin' });
-      } catch {}
+      sessionStorage.removeItem('gr_marketing_key');
       dashboard.classList.add('hidden');
       logoutBtn.classList.add('hidden');
       loginGate.classList.remove('hidden');
@@ -1131,7 +1131,22 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    unlockMarketing('').catch(() => {});
+    document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePass);
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.classList.toggle('visible', show);
+        btn.setAttribute('aria-pressed', String(show));
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.title = show ? 'Hide password' : 'Show password';
+      });
+    });
+
+    if (marketingKey) {
+      unlockMarketing(marketingKey).catch(() => {});
+    }
   </script>
 </body>
 </html>
