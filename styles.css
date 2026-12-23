@@ -1900,9 +1900,9 @@ footer {
 .shop-filters {
   display: flex;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
@@ -1910,6 +1910,8 @@ footer {
 .shop-filters .tab-btn {
   white-space: nowrap;
   flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 0.8rem;
 }
 
 .shop-actions {
@@ -1961,8 +1963,8 @@ footer {
 
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 14px;
 }
 
 .product-card {
@@ -1984,7 +1986,7 @@ footer {
 
 .product-media {
   position: relative;
-  height: 175px;
+  height: 145px;
   background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.18), rgba(5, 10, 20, 0.92));
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
@@ -2039,32 +2041,36 @@ footer {
 }
 
 .product-body {
-  padding: 18px;
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
   flex: 1;
 }
 
 .product-cat {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--brand-cyan);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .product-title {
   font-family: var(--font-display);
-  font-size: 1.08rem;
-  line-height: 1.3;
+  font-size: 0.98rem;
+  line-height: 1.28;
   color: var(--text-primary);
 }
 
 .product-desc {
-  font-size: 0.87rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
-  line-height: 1.5;
+  line-height: 1.42;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   flex: 1;
 }
 
@@ -3593,4 +3599,23 @@ select:-webkit-autofill {
     padding: 6px 8px;
     font-size: 0.74rem;
   }
+}
+
+.shop-pagination-bar {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.shop-pagination-count {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-subtle);
 }
