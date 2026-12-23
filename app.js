@@ -333,7 +333,12 @@ function initGalaxyCanvas() {
 
   resize();
 
+  let canvasRafId = null;
   function draw() {
+    if (document.visibilityState !== 'visible' || window.scrollY > window.innerHeight * 1.2) {
+      canvasRafId = null;
+      return;
+    }
     ctx.clearRect(0, 0, width, height);
 
     for (let i = 0; i < particles.length; i++) {
@@ -379,9 +384,17 @@ function initGalaxyCanvas() {
     }
 
     if (!prefersReduced) {
-      requestAnimationFrame(draw);
+      canvasRafId = requestAnimationFrame(draw);
     }
   }
+
+  function resumeCanvasIfVisible() {
+    if (!prefersReduced && !canvasRafId && document.visibilityState === 'visible' && window.scrollY <= window.innerHeight * 1.2) {
+      canvasRafId = requestAnimationFrame(draw);
+    }
+  }
+  window.addEventListener('scroll', resumeCanvasIfVisible, { passive: true });
+  document.addEventListener('visibilitychange', resumeCanvasIfVisible);
 
   draw();
 }
@@ -685,9 +698,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Booking Form -> WhatsApp & Email Handlers
+  // Booking Form -> Direct Owner Dashboard & Email Handlers
   const form = document.getElementById('booking-form');
   const emailBtn = document.getElementById('send-email-btn');
+  const preferredDateEl = document.getElementById('preferred-date');
+  if (preferredDateEl) {
+    preferredDateEl.min = new Date().toISOString().split('T')[0];
+  }
 
    // Courier Pickup & Drop Panel Logic
   const courierPanel = document.getElementById('courier-panel');
@@ -865,31 +882,41 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Please enter your name and valid 10-digit mobile number.');
       return;
     }
+    const visitMode = document.querySelector('input[name="visit-mode"]:checked')?.value || 'Home Doorstep Visit';
+    if (visitMode === 'Courier Pickup & Drop') {
+      const packVal = courierPackagingEl?.value || '';
+      const pinVal = (document.getElementById('courier-pincode')?.value || '').trim();
+      if (!packVal.includes('Outside Area') && !/^\d{6}$/.test(pinVal)) {
+        showToast('Please enter a valid 6-digit Pickup Pin Code for courier/bike pickup.');
+        document.getElementById('courier-pincode')?.focus();
+        return;
+      }
+    }
     try {
       const bookingCode = await saveBookingToServer();
       const summary = buildBookingSummary(bookingCode);
       const bookingSuccessBox = document.getElementById('booking-success-box');
+      if (bookingSuccessBox) {
+        bookingSuccessBox.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-family:var(--font-display);font-size:1.05rem;">Booking Confirmed: ${escapeHtml(bookingCode || 'Saved')}</strong>
+            ${bookingCode ? `<button type="button" class="track-copy-btn" data-copy-text="${escapeHtml(bookingCode)}">Copy Booking ID</button>` : ''}
+          </div>
+          <p style="font-size:0.88rem;color:var(--text-secondary);margin:0;">
+            Sent directly to the <strong>Galaxy Reboot Owner Dashboard</strong>! Our technician team has received your booking notification and will update you shortly.
+          </p>
+        `;
+        bookingSuccessBox.querySelectorAll('[data-copy-text]').forEach((btn) => {
+          btn.addEventListener('click', () => copyTextWithToast(btn.dataset.copyText, `Copied ${btn.dataset.copyText}!`));
+        });
+        bookingSuccessBox.hidden = false;
+      }
       if (via === 'email') {
         const subject = encodeURIComponent(
           bookingCode ? `Service Booking ${bookingCode} — Galaxy Reboot` : 'Service Booking Request — Galaxy Reboot'
         );
         window.location.href = `mailto:${BUSINESS_CONFIG.email}?subject=${subject}&body=${encodeURIComponent(summary)}`;
       } else {
-        if (bookingSuccessBox) {
-          bookingSuccessBox.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong style="font-family:var(--font-display);font-size:1.05rem;">Booking Confirmed: ${escapeHtml(bookingCode || 'Saved')}</strong>
-              ${bookingCode ? `<button type="button" class="track-copy-btn" data-copy-text="${escapeHtml(bookingCode)}">Copy Booking ID</button>` : ''}
-            </div>
-            <p style="font-size:0.88rem;color:var(--text-secondary);margin:0;">
-              Sent directly to the <strong>Galaxy Reboot Owner Dashboard</strong>! Our technician team has received your booking notification and will update you shortly.
-            </p>
-          `;
-          bookingSuccessBox.querySelectorAll('[data-copy-text]').forEach((btn) => {
-            btn.addEventListener('click', () => copyTextWithToast(btn.dataset.copyText, `Copied ${btn.dataset.copyText}!`));
-          });
-          bookingSuccessBox.hidden = false;
-        }
         showToast(bookingCode ? `Booking ${bookingCode} sent to Owner Dashboard!` : 'Booking sent to Owner Dashboard!');
       }
       loadAccountSession();
@@ -906,17 +933,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      requireCustomerAuth('Sign in with your mobile number to book a doorstep or lab service.', () => {
-        executeBookingSubmit('direct');
-      });
+      executeBookingSubmit('direct');
     });
   }
 
   if (emailBtn) {
     emailBtn.addEventListener('click', () => {
-      requireCustomerAuth('Sign in with your mobile number to book a doorstep or lab service.', () => {
-        executeBookingSubmit('email');
-      });
+      executeBookingSubmit('email');
     });
   }
   // Customer Reviews (/api/reviews)
@@ -1000,8 +1023,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const service = document.getElementById('review-service').value;
       const rating = Number(reviewRatingInput.value) || 5;
       const feedback = document.getElementById('review-feedback').value.trim();
+      const website = document.getElementById('review-website')?.value || '';
 
-      if (!name || !feedback) return showToast('Please enter your name and feedback.');
+      if (!name || feedback.length < 10) return showToast('Please enter your name and at least 10 characters of feedback.');
 
       reviewSubmitBtn.disabled = true;
       reviewSubmitBtn.textContent = 'Posting...';
@@ -1009,18 +1033,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const res = await fetch(REVIEWS_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, area, service, rating, feedback })
+          body: JSON.stringify({ name, area, service, rating, feedback, website })
         });
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not submit review.');
 
         reviewForm.reset();
         reviewRatingInput.value = '5';
         updateStarUI(5);
         showToast('Thank you! Your review is live.');
         loadReviews();
-      } catch {
-        showToast('Could not submit review right now.');
+      } catch (err) {
+        showToast(err.message || 'Could not submit review right now.');
       } finally {
         reviewSubmitBtn.disabled = false;
         reviewSubmitBtn.textContent = 'Post Review';
@@ -1117,6 +1141,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let storeProducts = [];
   let razorpayEnabled = false;
   let activeCategory = 'All';
+  let activeSort = 'featured';
+  const quickFilters = new Set();
   let searchQuery = '';
   let visibleProductsLimit = PRODUCTS_PAGE_SIZE;
   let cart = [];
@@ -1320,11 +1346,28 @@ document.addEventListener('DOMContentLoaded', () => {
       const catMatch = matchesCategory(p.category, activeCategory);
       const textMatch =
         !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q);
-      return catMatch && textMatch;
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.category || '').toLowerCase().includes(q) ||
+        String(p.brand || '').toLowerCase().includes(q) ||
+        String(p.highlights_json || '').toLowerCase().includes(q) ||
+        String(p.description || '').toLowerCase().includes(q);
+      if (!catMatch || !textMatch) return false;
+      if (quickFilters.has('instock') && Number(p.stock || 0) <= 0) return false;
+      if (quickFilters.has('freeship') && Number(p.free_shipping || 0) !== 1) return false;
+      if (quickFilters.has('cod') && Number(p.cod_available ?? 1) !== 1) return false;
+      if (quickFilters.has('new') && !String(p.condition || '').toLowerCase().includes('new')) return false;
+      return true;
     });
+
+    if (activeSort === 'price-asc') {
+      filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (activeSort === 'price-desc') {
+      filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    } else if (activeSort === 'rating-desc') {
+      filtered.sort((a, b) => Number(b.avg_rating || 0) - Number(a.avg_rating || 0) || Number(b.review_count || 0) - Number(a.review_count || 0));
+    } else if (activeSort === 'newest') {
+      filtered.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+    }
 
     productsGrid.innerHTML = '';
     if (!filtered.length) {
@@ -1347,12 +1390,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const card = document.createElement('article');
       card.className = 'product-card';
 
-      const media = document.createElement('div');
+      const productHref = `./product.html?id=${encodeURIComponent(p.id)}`;
+      const media = document.createElement('a');
+      media.href = productHref;
       media.className = 'product-media clickable';
-      media.title = 'Click for full photos, video & details';
-      media.addEventListener('click', () => {
-        window.location.href = `./product.html?id=${p.id}`;
-      });
+      media.title = `View ${p.name} — photos, video & specs`;
       if (p.image_url) {
         const img = document.createElement('img');
         img.src = p.image_url;
@@ -1408,12 +1450,10 @@ document.addEventListener('DOMContentLoaded', () => {
       catEl.className = 'product-cat';
       catEl.textContent = p.seller_id && p.seller_name ? `${p.category} • Sold by ${p.seller_name}` : p.category;
 
-      const titleEl = document.createElement('h3');
+      const titleEl = document.createElement('a');
+      titleEl.href = productHref;
       titleEl.className = 'product-title clickable';
       titleEl.textContent = p.name;
-      titleEl.addEventListener('click', () => {
-        window.location.href = `./product.html?id=${p.id}`;
-      });
 
       const ratingLine = document.createElement('div');
       ratingLine.className = 'card-rating-line';
@@ -1587,54 +1627,52 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function addToCart(product, openDrawerAfter, addQty = 1) {
-    requireCustomerAuth('Sign in or create a free account to add items and place orders.', () => {
-      const existing = cart.find((c) => Number(c.id) === Number(product.id));
-      const maxStock = Number(product.stock) || 1;
-      const requestedQty = Math.max(1, Number(addQty) || 1);
-      const isInHouse = !product.seller_id;
-      const nextSpecNote = isInHouse ? String(product.spec_note || '').trim().slice(0, 200) : '';
-      if (existing) {
-        if (existing.qty >= maxStock) {
-          if (nextSpecNote) {
-            existing.spec_note = nextSpecNote;
-            saveCart();
-            renderCart();
-          }
-          showToast(`Maximum available stock (${maxStock}) reached.`);
-          if (openDrawerAfter) openCart();
-          return;
+    const existing = cart.find((c) => Number(c.id) === Number(product.id));
+    const maxStock = Number(product.stock) || 1;
+    const requestedQty = Math.max(1, Number(addQty) || 1);
+    const isInHouse = !product.seller_id;
+    const nextSpecNote = isInHouse ? String(product.spec_note || '').trim().slice(0, 200) : '';
+    if (existing) {
+      if (existing.qty >= maxStock) {
+        if (nextSpecNote) {
+          existing.spec_note = nextSpecNote;
+          saveCart();
+          renderCart();
         }
-        existing.qty = Math.min(maxStock, existing.qty + requestedQty);
-        existing.category = product.category || existing.category || '';
-        existing.weight_kg = Number(product.weight_kg ?? existing.weight_kg ?? 0);
-        existing.free_shipping = Number(product.free_shipping ?? existing.free_shipping ?? 0);
-        existing.cod_available = Number(product.cod_available ?? 1);
-        existing.seller_id = product.seller_id || null;
-        if (nextSpecNote) existing.spec_note = nextSpecNote;
-        if (!isInHouse) existing.spec_note = '';
-      } else {
-        cart.push({
-          id: product.id,
-          name: product.name,
-          category: product.category || '',
-          weight_kg: Number(product.weight_kg || 0),
-          free_shipping: Number(product.free_shipping || 0),
-          price: Number(product.price),
-          stock: maxStock,
-          cod_available: Number(product.cod_available ?? 1),
-          seller_id: product.seller_id || null,
-          spec_note: nextSpecNote,
-          qty: Math.min(maxStock, requestedQty)
-        });
+        showToast(`Maximum available stock (${maxStock}) reached.`);
+        if (openDrawerAfter) openCart();
+        return;
       }
-      saveCart();
-      renderCart();
-      if (openDrawerAfter) {
-        openCart();
-      } else {
-        showToast(`${product.name} added to cart!`);
-      }
-    });
+      existing.qty = Math.min(maxStock, existing.qty + requestedQty);
+      existing.category = product.category || existing.category || '';
+      existing.weight_kg = Number(product.weight_kg ?? existing.weight_kg ?? 0);
+      existing.free_shipping = Number(product.free_shipping ?? existing.free_shipping ?? 0);
+      existing.cod_available = Number(product.cod_available ?? 1);
+      existing.seller_id = product.seller_id || null;
+      if (nextSpecNote) existing.spec_note = nextSpecNote;
+      if (!isInHouse) existing.spec_note = '';
+    } else {
+      cart.push({
+        id: product.id,
+        name: product.name,
+        category: product.category || '',
+        weight_kg: Number(product.weight_kg || 0),
+        free_shipping: Number(product.free_shipping || 0),
+        price: Number(product.price),
+        stock: maxStock,
+        cod_available: Number(product.cod_available ?? 1),
+        seller_id: product.seller_id || null,
+        spec_note: nextSpecNote,
+        qty: Math.min(maxStock, requestedQty)
+      });
+    }
+    saveCart();
+    renderCart();
+    if (openDrawerAfter) {
+      openCart();
+    } else {
+      showToast(`${product.name} added to cart!`);
+    }
   }
 
   // Local express hyperlocal PINs within 45 km of Pickup Hub 741249 (Haringhata)
@@ -1665,7 +1703,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const mode = getSelectedDeliveryMode();
     const wantInstall = Boolean(document.getElementById('checkout-install')?.checked);
     const hasPin = /^\d{6}$/.test(pin);
-    const inWb = !hasPin || /^7[0-4]\d{4}$/.test(pin);
+    const p3 = Number(pin.slice(0, 3));
+    const inWb = !hasPin || (/^7[0-4]\d{4}$/.test(pin) && p3 !== 737 && p3 !== 744);
     const isCod = pay === 'Cash on Delivery (COD)';
     const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
     const billable = cart.filter((i) => Number(i.free_shipping || 0) !== 1);
@@ -1693,7 +1732,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const stdPrepaid = allFree ? 0 : ((inWb ? 69 : 109) + slabs * (inWb ? 25 : 35) + basePack);
     const stdTotal = stdPrepaid + codSur;
     const quickEligible = (allFree ? true : billedKg <= 5.0) && hasPin && isNearbyPincode(pin);
-    const quickPrepaid = (119 + slabs * 20) + basePack;
+    const tierZoneBase = billedKg > 2 ? 159 : billedKg > 0.5 ? 139 : 119;
+    const quickPrepaid = (tierZoneBase + slabs * 20) + basePack;
     const quickTotal = quickPrepaid + codSur;
     const useSameDay = mode === 'Same-Day Bike Delivery' && quickEligible;
     return {
@@ -1999,8 +2039,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (checkoutForm) checkoutForm.hidden = false;
 
     let subtotal = 0;
+    const prodMap = new Map(storeProducts.map((p) => [Number(p.id), p]));
     cart.forEach((item, idx) => {
-      subtotal += Number(item.price) * Number(item.qty);
+      if ((!item.name || !Number.isFinite(Number(item.price))) && prodMap.has(Number(item.id))) {
+        const prod = prodMap.get(Number(item.id));
+        item.name = prod.name;
+        item.price = Number(prod.price);
+        item.stock = Math.max(0, Number(prod.stock) || 0);
+        item.category = prod.category || '';
+        item.weight_kg = Number(prod.weight_kg || 0);
+        item.free_shipping = Number(prod.free_shipping || 0);
+        item.cod_available = Number(prod.cod_available ?? 1);
+        item.seller_id = prod.seller_id || null;
+      }
+      const itemPrice = Number(item.price) || 0;
+      const itemName = item.name || `Item #${item.id}`;
+      subtotal += itemPrice * Number(item.qty);
       const row = document.createElement('div');
       row.className = 'cart-item-row';
 
@@ -2008,11 +2062,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const title = document.createElement('div');
       title.style.fontWeight = '700';
       title.style.fontSize = '0.9rem';
-      title.textContent = item.name;
+      title.textContent = itemName;
       const sub = document.createElement('div');
       sub.style.fontSize = '0.82rem';
       sub.style.color = 'var(--text-muted)';
-      sub.textContent = `${formatINR(item.price)} × ${item.qty} = ${formatINR(item.price * item.qty)}`;
+      sub.textContent = `${formatINR(itemPrice)} × ${item.qty} = ${formatINR(itemPrice * item.qty)}`;
       info.append(title, sub);
       if (!item.seller_id) {
         const specInput = document.createElement('input');
@@ -2085,6 +2139,13 @@ document.addEventListener('DOMContentLoaded', () => {
     updateDeliverySegments();
     updateTotalsDisplayOnly();
     updateCartBadge();
+    if (appliedPromo && appliedPromo.code && cart.length > 0) {
+      const promoCheckSig = `${appliedPromo.code}:${subtotal}:${getShippingFee()}`;
+      if (renderCart._lastPromoSig !== promoCheckSig) {
+        renderCart._lastPromoSig = promoCheckSig;
+        validateCheckoutPromo(appliedPromo.code, true);
+      }
+    }
   }
 
   function openCart() {
@@ -2105,16 +2166,63 @@ document.addEventListener('DOMContentLoaded', () => {
   if (checkoutPincodeInput) {
     checkoutPincodeInput.addEventListener('input', () => {
       updateDeliverySegments();
-      renderCart();
+      updateTotalsDisplayOnly();
     });
   }
   document.querySelectorAll('input[name="checkout-delivery"]').forEach((r) => {
-    r.addEventListener('change', renderCart);
+    r.addEventListener('change', () => {
+      updateDeliverySegments();
+      updateTotalsDisplayOnly();
+    });
   });
   document.querySelectorAll('input[name="checkout-payment"]').forEach((r) => {
-    r.addEventListener('change', renderCart);
+    r.addEventListener('change', () => {
+      updateDeliverySegments();
+      updateTotalsDisplayOnly();
+    });
   });
-  document.getElementById('checkout-install')?.addEventListener('change', renderCart);
+  document.getElementById('checkout-install')?.addEventListener('change', () => {
+    updateDeliverySegments();
+    updateTotalsDisplayOnly();
+  });
+
+  const shopSortSelect = document.getElementById('shop-sort');
+  if (shopSortSelect) {
+    shopSortSelect.addEventListener('change', () => {
+      activeSort = shopSortSelect.value || 'featured';
+      visibleProductsLimit = PRODUCTS_PAGE_SIZE;
+      renderProducts();
+    });
+  }
+
+  document.querySelectorAll('#shop-quick-filters .quick-filter-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const key = chip.dataset.qfilter;
+      if (!key) return;
+      if (quickFilters.has(key)) {
+        quickFilters.delete(key);
+        chip.classList.remove('active');
+        chip.setAttribute('aria-pressed', 'false');
+      } else {
+        quickFilters.add(key);
+        chip.classList.add('active');
+        chip.setAttribute('aria-pressed', 'true');
+      }
+      visibleProductsLimit = PRODUCTS_PAGE_SIZE;
+      renderProducts();
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (infoBackdrop && !infoBackdrop.hidden) {
+        pendingAuthAction = null;
+        infoBackdrop.hidden = true;
+      } else if (cartDrawer && !cartDrawer.hidden) {
+        closeCart();
+      }
+    }
+  });
 
   const shopCategorySelect = document.getElementById('shop-category-select');
   function applyCategoryFilter(cat, scrollTabIntoView) {
@@ -2738,10 +2846,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (bookingNotice) {
       bookingNotice.classList.toggle('verified', Boolean(currentUser));
       bookingNotice.innerHTML = currentUser
-        ? `<span><strong>✓ Signed in as ${escapeHtml(currentUser.name)}</strong> (${escapeHtml(currentUser.phone)}) — ready to book</span>`
-        : `<span><strong>Account Required:</strong> Sign in with your mobile number to confirm your doorstep booking.</span><button type="button" class="btn btn-ghost btn-sm" id="booking-signin-shortcut">Sign In</button>`;
+        ? `<span><strong>✓ Signed in as ${escapeHtml(currentUser.name)}</strong> (${escapeHtml(currentUser.phone)}) — saved to your account</span>`
+        : `<span><strong>Quick Booking:</strong> Book directly as a guest or sign in to track in your account.</span><button type="button" class="btn btn-ghost btn-sm" id="booking-signin-shortcut">Sign In</button>`;
       document.getElementById('booking-signin-shortcut')?.addEventListener('click', () => {
-        renderAccountAuthModal('Sign in with your mobile number to book a service.');
+        renderAccountAuthModal('Sign in to save bookings to your account history.');
       });
     }
 
@@ -2871,6 +2979,25 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <button type="submit" class="btn btn-primary btn-sm" id="modal-auth-submit" style="width:100%;margin-top:4px;">Log In →</button>
+        <button type="button" class="policy-link" id="modal-forgot-btn" style="align-self:flex-end;">Forgot Password?</button>
+      </form>
+      <form id="modal-forgot-form" class="auth-modal-form" hidden>
+        <div class="field">
+          <label for="modal-fp-phone">Registered 10-Digit Mobile Number</label>
+          <input id="modal-fp-phone" type="tel" autocomplete="tel" placeholder="e.g. 9876543210" required />
+        </div>
+        <div id="modal-fp-step2" hidden style="display:flex;flex-direction:column;gap:10px;">
+          <div class="field">
+            <label for="modal-fp-otp">6-Digit Reset OTP</label>
+            <input id="modal-fp-otp" type="text" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" />
+          </div>
+          <div class="field">
+            <label for="modal-fp-pass">New Password (Min 6 chars)</label>
+            <input id="modal-fp-pass" type="password" minlength="6" autocomplete="new-password" placeholder="New password" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" id="modal-fp-submit" style="width:100%;">Send Reset OTP →</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="modal-fp-back">← Back to Login</button>
       </form>
       <div id="modal-auth-status" style="margin-top:10px;font-size:0.88rem;color:#fca5a5;"></div>`
     );
@@ -2893,6 +3020,75 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitBtn = document.getElementById('modal-auth-submit');
     const form = document.getElementById('modal-auth-form');
     const statusEl = document.getElementById('modal-auth-status');
+    const forgotBtn = document.getElementById('modal-forgot-btn');
+    const forgotForm = document.getElementById('modal-forgot-form');
+    const fpPhone = document.getElementById('modal-fp-phone');
+    const fpStep2 = document.getElementById('modal-fp-step2');
+    const fpOtp = document.getElementById('modal-fp-otp');
+    const fpPass = document.getElementById('modal-fp-pass');
+    const fpSubmit = document.getElementById('modal-fp-submit');
+    const fpBack = document.getElementById('modal-fp-back');
+    let fpAwaitingOtp = false;
+
+    forgotBtn?.addEventListener('click', () => {
+      if (form) form.hidden = true;
+      if (forgotForm) forgotForm.hidden = false;
+      fpAwaitingOtp = false;
+      if (fpStep2) fpStep2.hidden = true;
+      if (fpSubmit) fpSubmit.textContent = 'Send Reset OTP →';
+      if (phoneInput?.value && fpPhone) fpPhone.value = phoneInput.value;
+      statusEl.textContent = '';
+    });
+
+    fpBack?.addEventListener('click', () => {
+      if (forgotForm) forgotForm.hidden = true;
+      if (form) form.hidden = false;
+      statusEl.textContent = '';
+    });
+
+    forgotForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (fpSubmit) fpSubmit.disabled = true;
+      statusEl.style.color = '#7dd3fc';
+      statusEl.textContent = fpAwaitingOtp ? 'Updating password...' : 'Sending reset OTP...';
+      try {
+        const payload = { phone: fpPhone.value.trim() };
+        if (fpAwaitingOtp) {
+          payload.otp = fpOtp.value.trim();
+          payload.new_password = fpPass.value;
+        }
+        const res = await fetch('/api/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          statusEl.style.color = '#fca5a5';
+          statusEl.textContent = data.error || 'Could not reset password.';
+          return;
+        }
+        if (data.requiresOtp) {
+          fpAwaitingOtp = true;
+          if (fpStep2) fpStep2.hidden = false;
+          if (fpOtp) fpOtp.required = true;
+          if (fpPass) fpPass.required = true;
+          if (fpSubmit) fpSubmit.textContent = 'Verify OTP & Update Password →';
+          statusEl.style.color = '#6ee7b7';
+          statusEl.textContent = data.message || 'Enter the 6-digit reset OTP.';
+          return;
+        }
+        statusEl.style.color = '#6ee7b7';
+        statusEl.textContent = data.message || 'Password updated! Please log in.';
+        if (forgotForm) forgotForm.hidden = true;
+        if (form) form.hidden = false;
+      } catch {
+        statusEl.style.color = '#fca5a5';
+        statusEl.textContent = 'Network error. Please try again.';
+      } finally {
+        if (fpSubmit) fpSubmit.disabled = false;
+      }
+    });
 
     function resetOtpStep() {
       awaitingOtp = false;

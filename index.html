@@ -14,7 +14,7 @@
   />
   <meta name="author" content="Galaxy Reboot" />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://galaxy-reboot.pages.dev/" />
+  <link rel="canonical" href="https://www.galaxyreboot.com/" />
 
   <meta property="og:title" content="Galaxy Reboot — Doorstep Laptop &amp; Desktop PC Service | Kalyani &amp; Kolkata" />
   <meta
@@ -22,8 +22,8 @@
     content="Fast, honest doorstep care for laptops and desktop PCs: full dusting, thermal paste, hardware upgrades, Windows OS + FREE MS Office, and genuine parts store."
   />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://galaxy-reboot.pages.dev/" />
-  <meta property="og:image" content="https://galaxy-reboot.pages.dev/assets/logo.png" />
+  <meta property="og:url" content="https://www.galaxyreboot.com/" />
+  <meta property="og:image" content="https://www.galaxyreboot.com/assets/logo.png" />
 
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Galaxy Reboot — Doorstep Laptop &amp; Desktop PC Service" />
@@ -31,16 +31,16 @@
     name="twitter:description"
     content="Doorstep PC servicing, hardware upgrades, Windows OS + free MS Office, and tested parts across Haringhata, Kalyani, Nadia &amp; Kolkata."
   />
-  <meta name="twitter:image" content="https://galaxy-reboot.pages.dev/assets/logo.png" />
+  <meta name="twitter:image" content="https://www.galaxyreboot.com/assets/logo.png" />
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     "name": "Galaxy Reboot",
-    "url": "https://galaxy-reboot.pages.dev/",
-    "logo": "https://galaxy-reboot.pages.dev/assets/logo.png",
-    "image": "https://galaxy-reboot.pages.dev/assets/logo.png",
+    "url": "https://www.galaxyreboot.com/",
+    "logo": "https://www.galaxyreboot.com/assets/logo.png",
+    "image": "https://www.galaxyreboot.com/assets/logo.png",
     "description": "Trusted doorstep laptop and desktop PC servicing, hardware upgrades, Windows OS installation with free MS Office, chip-level lab pick-up, and PC parts store.",
     "telephone": "+91-8918552814",
     "email": "galaxy.reboot.shop@gmail.com",
@@ -58,6 +58,7 @@
   }
   </script>
   <meta name="theme-color" content="#0b1324" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
@@ -69,7 +70,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=29" />
+  <link rel="stylesheet" href="./styles.css?v=30" />
 </head>
 <body>
   <!-- Animated Galaxy-Circuit Backdrop -->
@@ -360,16 +361,29 @@
               <option value="Keyboards, Mice &amp; Webcams">Keyboards, Mice &amp; Webcams</option>
               <option value="Cables, Adapters &amp; Accessories">Cables, Adapters &amp; Accessories</option>
             </select>
+            <select id="shop-sort" class="shop-category-select" style="min-width:155px;max-width:190px;" aria-label="Sort products">
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="rating-desc">Top Rated</option>
+              <option value="newest">Newest First</option>
+            </select>
             <input
               type="search"
               id="shop-search"
               class="shop-search-input"
-              placeholder="Search phones, TV, AC, SSD, laptop..."
+              placeholder="Search brand, model, SSD, laptop..."
               aria-label="Search store products"
             />
             <button type="button" class="btn btn-ghost btn-sm" id="open-track-btn">
               Track Order
             </button>
+          </div>
+          <div class="shop-quick-filters" id="shop-quick-filters" aria-label="Quick product filters">
+            <button type="button" class="quick-filter-chip" data-qfilter="instock" aria-pressed="false">In Stock Only</button>
+            <button type="button" class="quick-filter-chip" data-qfilter="freeship" aria-pressed="false">Free Delivery</button>
+            <button type="button" class="quick-filter-chip" data-qfilter="cod" aria-pressed="false">COD Available</button>
+            <button type="button" class="quick-filter-chip" data-qfilter="new" aria-pressed="false">Brand New</button>
           </div>
         </div>
 
@@ -807,6 +821,10 @@
             ></textarea>
           </div>
 
+          <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+            <label for="review-website">Website</label>
+            <input type="text" id="review-website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
           <div style="margin-top: 18px;">
             <button type="submit" class="btn btn-primary" id="review-submit-btn">
               Post Review
@@ -1123,7 +1141,7 @@
             </div>
 
             <div id="booking-auth-notice" class="auth-gate-banner">
-              <span><strong>Account Verification:</strong> Sign in with your mobile number to confirm your doorstep booking.</span>
+              <span><strong>Quick Booking:</strong> Book instantly as a guest or sign in to save to your account history.</span>
               <button type="button" class="btn btn-ghost btn-sm" id="booking-signin-shortcut">Sign In</button>
             </div>
 
@@ -1224,7 +1242,7 @@
 
   <!-- Slide-Out Cart & Checkout Drawer -->
   <div class="drawer-backdrop" id="cart-backdrop" hidden></div>
-  <aside class="cart-drawer" id="cart-drawer" aria-label="Shopping Cart" hidden>
+  <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping Cart" hidden>
     <div class="cart-drawer-header">
       <div>
         <h3 style="font-family: var(--font-display); font-size: 1.25rem;">Your Order Cart</h3>
@@ -1396,6 +1414,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-  <script src="./app.js?v=29"></script>
+  <script src="./app.js?v=30"></script>
 </body>
 </html>

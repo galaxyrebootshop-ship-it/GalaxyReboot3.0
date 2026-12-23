@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1324">
   <title>Customer Account – Galaxy Reboot</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css?v=30">
   <style>
     .auth-shell {
       min-height: 100vh;
@@ -122,6 +126,26 @@
           </div>
 
           <button type="submit" class="btn btn-primary" id="auth-submit-btn" style="width:100%;margin-top:4px;">Log In</button>
+          <button type="button" class="policy-link" id="forgot-pass-btn" style="align-self:flex-end;margin-top:4px;">Forgot Password?</button>
+        </form>
+
+        <form id="forgot-form" class="auth-form" hidden>
+          <div class="field">
+            <label for="fp-phone">Registered 10-Digit Mobile Number</label>
+            <input type="tel" id="fp-phone" required placeholder="e.g. 9876543210" autocomplete="tel">
+          </div>
+          <div id="fp-step2" hidden style="display:flex;flex-direction:column;gap:10px;">
+            <div class="field">
+              <label for="fp-otp">6-Digit Reset OTP</label>
+              <input type="text" id="fp-otp" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP">
+            </div>
+            <div class="field">
+              <label for="fp-new-pass">New Password (Min 6 chars)</label>
+              <input type="password" id="fp-new-pass" minlength="6" placeholder="New password" autocomplete="new-password">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="fp-submit-btn" style="width:100%;">Send Reset OTP</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="fp-back-btn">← Back to Login</button>
         </form>
       </div>
 

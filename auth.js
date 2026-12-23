@@ -160,5 +160,70 @@
     }
   });
 
+  const forgotBtn = document.getElementById('forgot-pass-btn');
+  const forgotForm = document.getElementById('forgot-form');
+  const fpPhone = document.getElementById('fp-phone');
+  const fpStep2 = document.getElementById('fp-step2');
+  const fpOtp = document.getElementById('fp-otp');
+  const fpNewPass = document.getElementById('fp-new-pass');
+  const fpSubmitBtn = document.getElementById('fp-submit-btn');
+  const fpBackBtn = document.getElementById('fp-back-btn');
+  let fpAwaitingOtp = false;
+
+  forgotBtn?.addEventListener('click', () => {
+    form.hidden = true;
+    forgotForm.hidden = false;
+    fpAwaitingOtp = false;
+    fpStep2.hidden = true;
+    fpSubmitBtn.textContent = 'Send Reset OTP';
+    if (phoneInput?.value && fpPhone) fpPhone.value = phoneInput.value;
+    statusEl.textContent = '';
+  });
+
+  fpBackBtn?.addEventListener('click', () => {
+    forgotForm.hidden = true;
+    form.hidden = false;
+    statusEl.textContent = '';
+  });
+
+  forgotForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    fpSubmitBtn.disabled = true;
+    statusEl.textContent = fpAwaitingOtp ? 'Updating password...' : 'Sending reset OTP...';
+    try {
+      const payload = { phone: fpPhone.value.trim() };
+      if (fpAwaitingOtp) {
+        payload.otp = fpOtp.value.trim();
+        payload.new_password = fpNewPass.value;
+      }
+      const res = await fetch('/api/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        statusEl.textContent = data.error || 'Could not reset password.';
+        return;
+      }
+      if (data.requiresOtp) {
+        fpAwaitingOtp = true;
+        fpStep2.hidden = false;
+        fpOtp.required = true;
+        fpNewPass.required = true;
+        fpSubmitBtn.textContent = 'Verify OTP & Update Password';
+        statusEl.textContent = data.message || 'Enter the 6-digit reset OTP.';
+        return;
+      }
+      statusEl.textContent = data.message || 'Password updated! Please log in.';
+      forgotForm.hidden = true;
+      form.hidden = false;
+    } catch {
+      statusEl.textContent = 'Network error. Please try again.';
+    } finally {
+      fpSubmitBtn.disabled = false;
+    }
+  });
+
   checkSession();
 })();

@@ -1,12 +1,12 @@
-const CACHE_NAME = 'galaxy-reboot-v29';
+const CACHE_NAME = 'galaxy-reboot-v30';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './product.html',
   './login.html',
-  './styles.css?v=29',
-  './app.js?v=29',
-  './product-page.js?v=29',
+  './styles.css?v=30',
+  './app.js?v=30',
+  './product-page.js?v=30',
   './media-uploader.js',
   './auth.js',
   './manifest.json',
@@ -46,6 +46,7 @@ self.addEventListener('fetch', (event) => {
     lowerPath.startsWith('/api/') ||
     lowerPath.startsWith('/admin') ||
     lowerPath.startsWith('/seller') ||
+    lowerPath.startsWith('/creator') ||
     lowerPath.startsWith('/marketing')
   ) {
     return;

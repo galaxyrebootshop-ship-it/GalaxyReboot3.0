@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=29" />
+  <link rel="stylesheet" href="./styles.css?v=30" />
 </head>
 <body>
   <canvas id="galaxy-canvas" aria-hidden="true"></canvas>
@@ -121,7 +121,7 @@
                 <input type="text" id="pdp-pin-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit PIN (e.g. 741249)" />
                 <button type="button" id="pdp-pin-btn" class="btn btn-ghost btn-sm">Check</button>
               </div>
-              <div id="pdp-pin-result" class="pdp-pin-result">Standard All-India courier ₹69 (2–5 days) • Same-Day Bike ₹99 in nearby Nadia &amp; Kolkata</div>
+              <div id="pdp-pin-result" class="pdp-pin-result">Enter 6-digit PIN above for exact Standard or Same-Day Bike delivery rate</div>
             </div>
 
             <!-- Galaxy Reboot In-House Variant / Exact Spec Request (hidden for partner shop items) -->
@@ -237,7 +237,7 @@
 
   <!-- Shared Slide-Out Cart & Checkout Drawer -->
   <div class="drawer-backdrop" id="cart-backdrop" hidden></div>
-  <aside class="cart-drawer" id="cart-drawer" aria-label="Shopping Cart" hidden>
+  <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping Cart" hidden>
     <div class="cart-drawer-header">
       <div>
         <h3 style="font-family:var(--font-display);font-size:1.25rem;">Your Order Cart</h3>
@@ -376,7 +376,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-  <script src="./app.js?v=29"></script>
-  <script src="./product-page.js?v=29"></script>
+  <script src="./app.js?v=30"></script>
+  <script src="./product-page.js?v=30"></script>
 </body>
 </html>

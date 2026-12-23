@@ -324,7 +324,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (soldOut) {
       if (addBtn) addBtn.textContent = 'Currently Sold Out';
+      if (buyBtn) buyBtn.textContent = 'Out of Stock';
       if (mobileAddBtn) mobileAddBtn.textContent = 'Sold Out';
+      if (mobileBuyBtn) mobileBuyBtn.textContent = 'Out of Stock';
     }
 
     let highlights = [];

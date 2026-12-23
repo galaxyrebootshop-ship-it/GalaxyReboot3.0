@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /seller/
+Disallow: /creator/
+Disallow: /marketing/
+Disallow: /api/
+Disallow: /login.html
+
+Sitemap: https://www.galaxyreboot.com/sitemap.xml
