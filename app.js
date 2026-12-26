@@ -200,8 +200,8 @@ function renderServices(category) {
   const items = SERVICE_CATALOG[category] || SERVICE_CATALOG.laptop;
   grid.innerHTML = items
     .map(
-      (item) => `
-      <article class="service-card">
+      (item, idx) => `
+      <article class="service-card spatial-enter" style="--stagger-i:${Math.min(idx, 8)};">
         <div>
           <div class="service-card-top">
             <div class="service-icon-box">${ICONS[item.icon] || ICONS.wrench}</div>
@@ -237,10 +237,11 @@ function renderServices(category) {
   });
 }
 
-function prefillBooking({ category, service, area }) {
+function prefillBooking({ category, service, area, district }) {
   const deviceSelect = document.getElementById('device-type');
   const serviceSelect = document.getElementById('service-needed');
   const areaSelect = document.getElementById('service-area');
+  const districtSelect = document.getElementById('booking-district');
   const notesField = document.getElementById('issue-notes');
 
   if (category && deviceSelect) {
@@ -268,12 +269,26 @@ function prefillBooking({ category, service, area }) {
     }
   }
 
+  if (district && districtSelect) {
+    for (const opt of districtSelect.options) {
+      if (opt.value.toLowerCase() === district.toLowerCase()) {
+        districtSelect.value = opt.value;
+        break;
+      }
+    }
+  }
+
   if (area && areaSelect) {
+    let matched = false;
     for (const opt of areaSelect.options) {
       if (opt.value.toLowerCase().includes(area.toLowerCase())) {
         areaSelect.value = opt.value;
+        matched = true;
         break;
       }
+    }
+    if (!matched) {
+      areaSelect.value = 'Other West Bengal Area';
     }
   }
 
@@ -285,7 +300,7 @@ function prefillBooking({ category, service, area }) {
   if (bookingEl) {
     bookingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  showToast('Selected in booking form below!');
+  showToast(area ? `Selected ${area} in booking form!` : 'Selected in booking form below!');
 }
 
 // 3. Toast Helper
@@ -435,6 +450,115 @@ function initRevealObserver() {
   revealVisibleOrAbove();
 }
 
+// Smooth Numeric Count-Up Helper (respects reduced motion)
+function animateNumericValue(el, from, to, { prefix = '', suffix = '', useComma = false, duration = 620 } = {}) {
+  if (!el) return;
+  const formatVal = (n) => `${prefix}${useComma ? Math.round(n).toLocaleString('en-IN') : Math.round(n)}${suffix}`;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) {
+    el.textContent = formatVal(to);
+    return;
+  }
+  if (el._countRaf) cancelAnimationFrame(el._countRaf);
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = formatVal(from + (to - from) * eased);
+    if (t < 1) {
+      el._countRaf = requestAnimationFrame(step);
+    } else {
+      el._countRaf = null;
+    }
+  }
+  el._countRaf = requestAnimationFrame(step);
+}
+
+function initKpiCountUps() {
+  const grid = document.getElementById('kpi-bento-grid');
+  if (!grid) return;
+  const values = grid.querySelectorAll('.kpi-value[data-count-to]');
+  if (!values.length) return;
+  let ran = false;
+
+  function trigger() {
+    if (ran) return;
+    ran = true;
+    values.forEach((el) => {
+      const target = Number(el.getAttribute('data-count-to') || 0);
+      const prefix = el.getAttribute('data-prefix') || '';
+      const suffix = el.getAttribute('data-suffix') || '';
+      if (target > 0) {
+        animateNumericValue(el, 0, target, { prefix, suffix, duration: 780 });
+      }
+    });
+  }
+
+  if (!('IntersectionObserver' in window)) {
+    trigger();
+    return;
+  }
+  const obs = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        trigger();
+        obs.disconnect();
+      }
+    },
+    { threshold: 0.25 }
+  );
+  obs.observe(grid);
+}
+
+function initNavEnhancements() {
+  const progressBar = document.getElementById('nav-scroll-progress');
+  const navLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+  const sectionPairs = navLinks
+    .map((link) => {
+      const id = link.getAttribute('href').slice(1);
+      const el = id ? document.getElementById(id) : null;
+      return el ? { link, el } : null;
+    })
+    .filter(Boolean);
+
+  function onScroll() {
+    if (progressBar) {
+      const doc = document.documentElement;
+      const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100));
+      progressBar.style.width = `${pct.toFixed(2)}%`;
+    }
+    if (sectionPairs.length) {
+      const marker = window.scrollY + 150;
+      const ordered = [...sectionPairs].sort((a, b) => a.el.offsetTop - b.el.offsetTop);
+      let activeLink = null;
+      for (const pair of ordered) {
+        if (pair.el.offsetTop <= marker) {
+          activeLink = pair.link;
+        }
+      }
+      sectionPairs.forEach((p) => p.link.classList.toggle('active-section', p.link === activeLink));
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}
+
+function initCardSpotlights() {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      const card = e.target?.closest?.('.kpi-bento-card, .promise-card, .service-card, .product-card');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+      card.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+    },
+    { passive: true }
+  );
+}
+
 // 6. Interactive Hero Console Inspector
 function initHeroInspector() {
   const items = document.querySelectorAll('.diag-item[data-inspect]');
@@ -448,6 +572,9 @@ function initHeroInspector() {
       const key = item.getAttribute('data-inspect');
       if (INSPECTOR_DETAILS[key]) {
         box.innerHTML = INSPECTOR_DETAILS[key];
+        box.classList.remove('inspector-swap');
+        void box.offsetWidth;
+        box.classList.add('inspector-swap');
       }
     });
   });
@@ -464,10 +591,20 @@ function initServiceSimulator() {
   const dustGroup = document.getElementById('sim-dust-layer');
   const pasteGlow = document.getElementById('sim-paste-glow');
   const fanSpin = document.getElementById('sim-fan-spin');
+  const barCooling = document.getElementById('sim-bar-cooling');
+  const barAirflow = document.getElementById('sim-bar-airflow');
+  const barQuiet = document.getElementById('sim-bar-quiet');
+  const barSpeed = document.getElementById('sim-bar-speed');
+  const chartTag = document.getElementById('sim-chart-tag');
+  const donutProgress = document.getElementById('sim-donut-progress');
+  const healthScoreEl = document.getElementById('sim-health-score');
+  const healthLabelEl = document.getElementById('sim-health-label');
 
   if (!card || !buttons.length) return;
+  const DONUT_CIRCUMFERENCE = 238.76;
+  let currentVals = { temp: 56, fan: 2150, airflow: 98, health: 98 };
 
-  function applyState(state) {
+  function applyState(state, animate = true) {
     card.setAttribute('data-mode', state);
     buttons.forEach((btn) => {
       const isMatch = btn.getAttribute('data-state') === state;
@@ -475,10 +612,52 @@ function initServiceSimulator() {
       btn.setAttribute('aria-pressed', String(isMatch));
     });
 
+    const target =
+      state === 'before'
+        ? {
+            temp: 92,
+            fan: 4900,
+            airflow: 34,
+            health: 41,
+            bars: { cooling: 32, airflow: 34, quiet: 26, speed: 44 },
+            tag: 'Throttled',
+            healthLabel: 'At Risk'
+          }
+        : {
+            temp: 56,
+            fan: 2150,
+            airflow: 98,
+            health: 98,
+            bars: { cooling: 94, airflow: 98, quiet: 91, speed: 96 },
+            tag: 'Optimal',
+            healthLabel: 'Healthy'
+          };
+
+    if (animate) {
+      animateNumericValue(tempEl, currentVals.temp, target.temp, { suffix: '°C', duration: 540 });
+      animateNumericValue(fanEl, currentVals.fan, target.fan, { suffix: ' RPM', useComma: true, duration: 580 });
+      animateNumericValue(airflowEl, currentVals.airflow, target.airflow, { suffix: '%', duration: 540 });
+      animateNumericValue(healthScoreEl, currentVals.health, target.health, { suffix: '%', duration: 640 });
+    } else {
+      if (tempEl) tempEl.textContent = `${target.temp}°C`;
+      if (fanEl) fanEl.textContent = `${target.fan.toLocaleString('en-IN')} RPM`;
+      if (airflowEl) airflowEl.textContent = `${target.airflow}%`;
+      if (healthScoreEl) healthScoreEl.textContent = `${target.health}%`;
+    }
+    currentVals = { temp: target.temp, fan: target.fan, airflow: target.airflow, health: target.health };
+
+    if (barCooling) barCooling.style.height = `${target.bars.cooling}%`;
+    if (barAirflow) barAirflow.style.height = `${target.bars.airflow}%`;
+    if (barQuiet) barQuiet.style.height = `${target.bars.quiet}%`;
+    if (barSpeed) barSpeed.style.height = `${target.bars.speed}%`;
+    if (chartTag) chartTag.textContent = target.tag;
+    if (healthLabelEl) healthLabelEl.textContent = target.healthLabel;
+    if (donutProgress) {
+      const offset = DONUT_CIRCUMFERENCE * (1 - target.health / 100);
+      donutProgress.style.strokeDashoffset = offset.toFixed(2);
+    }
+
     if (state === 'before') {
-      if (tempEl) tempEl.textContent = '92°C';
-      if (fanEl) fanEl.textContent = '4,900 RPM';
-      if (airflowEl) airflowEl.textContent = '34%';
       if (statusLabel) {
         statusLabel.textContent = 'DUST CLOGGED • DRY PASTE • THERMAL THROTTLING';
         statusLabel.style.color = '#fca5a5';
@@ -487,9 +666,6 @@ function initServiceSimulator() {
       if (pasteGlow) pasteGlow.setAttribute('fill', '#64748b');
       if (fanSpin) fanSpin.setAttribute('dur', '0.9s');
     } else {
-      if (tempEl) tempEl.textContent = '56°C';
-      if (fanEl) fanEl.textContent = '2,150 RPM';
-      if (airflowEl) airflowEl.textContent = '98%';
       if (statusLabel) {
         statusLabel.textContent = 'CLEAN PORTS & CONNECTORS • FRESH THERMAL PASTE';
         statusLabel.style.color = '#6ee7b7';
@@ -501,10 +677,10 @@ function initServiceSimulator() {
   }
 
   buttons.forEach((btn) => {
-    btn.addEventListener('click', () => applyState(btn.getAttribute('data-state')));
+    btn.addEventListener('click', () => applyState(btn.getAttribute('data-state'), true));
   });
 
-  applyState('after');
+  applyState('after', false);
 }
 
 // 8. Interactive Custom Service Bundle Builder
@@ -603,6 +779,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initGalaxyCanvas();
   initRevealObserver();
+  initKpiCountUps();
+  initNavEnhancements();
+  initCardSpotlights();
   initHeroInspector();
   initServiceSimulator();
   initBundleBuilder();
@@ -652,12 +831,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Coverage area chip click -> prefill booking area
-  document.querySelectorAll('.area-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const area = chip.getAttribute('data-area');
-      prefillBooking({ area });
-    });
+  // Coverage area chip & West Bengal SVG map pin clicks -> prefill booking area & district
+  document.querySelectorAll('.area-chip, .wb-map-node').forEach((node) => {
+    const handlePick = () => {
+      const area = node.getAttribute('data-area');
+      const district = node.getAttribute('data-district');
+      prefillBooking({ area, district });
+    };
+    node.addEventListener('click', handlePick);
+    if (node.classList.contains('wb-map-node')) {
+      node.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handlePick();
+        }
+      });
+    }
   });
 
   // FAQ accordion
@@ -1552,9 +1741,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalFiltered = filtered.length;
     const visibleProducts = filtered.slice(0, visibleProductsLimit);
 
-    visibleProducts.forEach((p) => {
+    visibleProducts.forEach((p, idx) => {
       const card = document.createElement('article');
-      card.className = 'product-card';
+      card.className = 'product-card spatial-enter';
+      card.style.setProperty('--stagger-i', String(Math.min(idx, 10)));
 
       const productHref = `./product.html?id=${encodeURIComponent(p.id)}`;
       const media = document.createElement('a');
